@@ -298,19 +298,33 @@ level=bass=mid=treb=0;dance=0;quranVoiceScore=0;quranQuiet=0;if(quranMode)setQur
 const qS=document.getElementById('qSurah'),qR=document.getElementById('qReciter'),qSl=document.getElementById('qSleep'),baqBtn=document.getElementById('baqarah'),tasBtn=document.getElementById('tasbeeh');
 const SILENT='data:audio/wav;base64,UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 let reciteOn=false,qAyahs=[],qIdx=0,qToken=0,qName='',curAyah=null,sleepT=0,qAlt=false,qUrl=null,qA=false;
-const qPlayer=new Audio();qPlayer.playsInline=true;
+const qPlayer=new Audio();qPlayer.playsInline=true;qPlayer.preload='auto';
 fetch('https://api.alquran.cloud/v1/surah').then(r=>r.json()).then(j=>{const v=qS.value;qS.replaceChildren(...j.data.map(x=>new Option(x.number+'. '+x.name,x.number)));qS.value=v}).catch(()=>{});
 function baqUI(on){reciteOn=on;baqBtn.classList.toggle('active',on);baqBtn.setAttribute('aria-pressed',String(on));baqBtn.textContent=on?'⏸ إيقاف التلاوة':'📖 تشغيل التلاوة';}
 // كل آية تتسمع مرة بتتحفظ على الموبايل وتشتغل بعد كده من غير نت
 let qBlocked=false;
 async function audioSrc(url){if(navigator.onLine!==false)return url;try{const r=await(await caches.open('quran-audio')).match(url);if(r){const u=URL.createObjectURL(await r.blob());if(qUrl)URL.revokeObjectURL(qUrl);qUrl=u;return u}}catch(e){}return url}
 function qPlay(){qPlayer.play().then(()=>{if(qBlocked){qBlocked=false;baqUI(true)}}).catch(err=>{if(!reciteOn)return;qBlocked=true;baqBtn.textContent='▶ اضغط لتكملة التلاوة';msg(err&&err.name==='NotAllowedError'?'🔇 المتصفح منع الصوت — اضغط زرار التلاوة في لوحة القرآن':'⚠️ الصوت ما اشتغلش — اتأكد من النت ومن صوت الموبايل');panel(true)})}
-function warm(url){caches.open('quran-audio').then(c=>c.match(url).then(r=>r||fetch(url).then(x=>x.ok&&c.put(url,x)))).catch(()=>{})}
+// تجهيز الصوت القادم في الخلفية، بحد أقصى آيتين لتجنب استهلاك البيانات
+const qWarmSet=new Set();
+function warm(url){
+ if(!url||qWarmSet.has(url)||navigator.onLine===false)return;
+ qWarmSet.add(url);
+ caches.open('quran-audio').then(async c=>{
+   if(await c.match(url))return;
+   const r=await fetch(url,{cache:'force-cache'});
+   if(r.ok)await c.put(url,r);
+ }).catch(()=>{}).finally(()=>{qWarmSet.delete(url)});
+}
 async function playAyah(tok){if(tok!==qToken)return;
  if(qIdx>=qAyahs.length){stopRecite();msg('انتهت السورة — وقت التسبيح 📿');startTasbeeh();return}
  const a=qAyahs[qIdx];qAlt=false;let tx=a.text;if(+qS.value!==1&&a.numberInSurah===1&&/^\ufeff?بِسْمِ/.test(tx))tx=tx.replace(/^\ufeff?/,'').split(' ').slice(4).join(' ');curAyah={text:tx,ref:qName+' — آية '+a.numberInSurah};fishSend({type:'q-ayah',text:curAyah.text,ref:curAyah.ref});
- const src=await audioSrc(a.audio);if(tok!==qToken)return;qPlayer.src=src;qPlay();warm(a.audio);
- const nx=qAyahs[qIdx+1];if(nx)warm(nx.audio);}
+ const nx=qAyahs[qIdx+1],nx2=qAyahs[qIdx+2];
+ // شغّل الآية الحالية فورًا، وجهّز الآيتين التاليتين في الخلفية
+ const src=await audioSrc(a.audio);if(tok!==qToken)return;
+ qPlayer.src=src;qPlayer.load();qPlay();
+ if(nx)warm(nx.audio);if(nx2)warm(nx2.audio);
+}
 qPlayer.onended=()=>{if(!reciteOn||qPlayer.src===SILENT)return;qIdx++;playAyah(qToken)};
 qPlayer.onerror=()=>{if(!reciteOn||qPlayer.src===SILENT)return;const a=qAyahs[qIdx];
  if(!a){reciteEnd('تعذر تحميل التلاوة — تأكد من الإنترنت');return}
@@ -320,12 +334,36 @@ function armSleep(){clearTimeout(sleepT);const m=+qSl.value;if(reciteOn&&m)sleep
 qSl.onchange=armSleep;
 async function startRecite(){
  if(au&&!au.paused){fadeOut(au);pb.textContent='▶ شغّل'}
- stopTasbeeh();const tok=++qToken;qPlayer.src=SILENT;qPlayer.play().catch(()=>{}); // فتح الصوت داخل ضغطة المستخدم
+ stopTasbeeh();const tok=++qToken;qAyahs=[];qIdx=0;qName='';qPlayer.src=SILENT;qPlayer.play().catch(()=>{}); // فتح الصوت داخل ضغطة المستخدم
  baqUI(true);setQuran(true,false);emo='calm';mvT=0;curAyah=null;armSleep();msg('⏳ جاري تحميل السورة...');
- try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);const r=await fetch(`https://api.alquran.cloud/v1/surah/${qS.value}/${qR.value}`,{signal:ac.signal}),j=await r.json();clearTimeout(to);if(j.code!==200)throw 0;if(tok!==qToken)return;
-  qAyahs=j.data.ayahs;qName=j.data.name;qIdx=0;msg('📖 '+qName+' — '+qR.selectedOptions[0].text);playAyah(tok);}
- catch(e){if(tok!==qToken)return;qAyahs=[];qIdx=0;qPlayer.src='https://server8.mp3quran.net/afs/'+String(qS.value).padStart(3,'0')+'.mp3';
-  qPlayer.play().then(()=>msg('📖 التلاوة شغالة بصوت العفاسي (مصدر احتياطي بدون عرض الآيات)')).catch(()=>reciteEnd('تعذر تحميل التلاوة — تأكد من الإنترنت'));}
+ const surahUrl=`https://api.alquran.cloud/v1/surah/${qS.value}/${qR.value}`;
+ const cacheKey=`https://fish-quran.local/surah/${qS.value}/${qR.value}`;
+ try{
+  let j=null;
+  // افتح النسخة المحفوظة فورًا إن وُجدت، بدل انتظار الشبكة كل مرة
+  try{const c=await caches.open('quran-text-fast'),hit=await c.match(cacheKey);if(hit)j=await hit.json()}catch(e){}
+  if(j&&j.code===200&&tok===qToken){
+   qAyahs=j.data.ayahs;qName=j.data.name;qIdx=0;
+   msg('📖 '+qName+' — '+qR.selectedOptions[0].text);playAyah(tok);
+  }
+  if(navigator.onLine!==false){
+   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),9000);
+   try{
+    const r=await fetch(surahUrl,{signal:ac.signal,cache:'force-cache'});
+    const fresh=await r.json();if(fresh.code!==200)throw 0;
+    clearTimeout(to);
+    try{const c=await caches.open('quran-text-fast');await c.put(cacheKey,new Response(JSON.stringify(fresh),{headers:{'Content-Type':'application/json'}}))}catch(e){}
+    if(tok!==qToken)return;
+    // حدّث بيانات السورة فقط إذا لم نبدأ تشغيل نسخة محفوظة بعد
+    if(!j||!qAyahs.length){qAyahs=fresh.data.ayahs;qName=fresh.data.name;qIdx=0;msg('📖 '+qName+' — '+qR.selectedOptions[0].text);playAyah(tok)}
+   }catch(e){clearTimeout(to);if(!j)throw e}
+  }else if(!j)throw new Error('offline');
+ }catch(e){
+  if(tok!==qToken)return;
+  if(qAyahs.length){msg('📖 تشغيل النسخة المحفوظة');return}
+  qAyahs=[];qIdx=0;qPlayer.src='https://server8.mp3quran.net/afs/'+String(qS.value).padStart(3,'0')+'.mp3';
+  qPlayer.play().then(()=>msg('📖 التلاوة شغالة بصوت العفاسي (مصدر احتياطي بدون عرض الآيات)')).catch(()=>reciteEnd('تعذر تحميل التلاوة — تأكد من الإنترنت'));
+ }
 }
 function stopRecite(){qToken++;qBlocked=false;try{qPlayer.pause()}catch(e){}clearTimeout(sleepT);if(reciteOn)fishSend({type:'q-off'});curAyah=null;baqUI(false);}
 function fadeOut(el,cb){if(!el||el.paused){cb&&cb();return}let v=el.volume;const iv=setInterval(()=>{v-=.08;if(v<=0){clearInterval(iv);el.pause();el.volume=1;cb&&cb()}else{try{el.volume=v}catch(e){}}},120);}
