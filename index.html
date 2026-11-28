@@ -12,8 +12,8 @@ html,body{height:100%;margin:0;background:#021a2b;color:var(--ink);font-family:C
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .ui{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(92%,400px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:12px 14px;text-align:center;transition:opacity .6s}
 .ui.min{opacity:.25}.ui.min:hover{opacity:1}
-#showMenu{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:10;display:none;padding:10px 15px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);box-shadow:0 4px 18px #0005}
-#showMenu.visible{display:block}
+#showMenu{position:fixed;right:14px;top:14px;z-index:9999;display:none;padding:10px 15px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);box-shadow:0 4px 18px #0005}
+#showMenu.visible{display:block}\n#hideMenu{position:fixed;right:14px;top:14px;z-index:9998;display:block;padding:10px 15px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.25);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 4px 18px #0005}
 h1{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:1.9rem;margin:0}
 p{margin:2px 0 10px;font-size:.9rem;opacity:.85}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -36,7 +36,7 @@ input[type=file]{display:none}
   <label>البحر <select id="sT"><option value="ocean">🌊 عادي</option><option value="night">🌙 بالليل</option><option value="coral">🪸 شعاب مرجانية</option><option value="arctic">🧊 قطبي</option></select></label>
   <label>العرض الصوتي <input type="checkbox" id="sV"></label>
 </div>
-<button id="showMenu" type="button" aria-label="إظهار القائمة" >☰ إظهار القائمة</button>
+<button id="showMenu" type="button" aria-label="إظهار القائمة">☰ إظهار القائمة</button>\n<button id="hideMenu" type="button" aria-label="إخفاء القائمة">✕ إخفاء القائمة</button>
 <div class="ui" id="ui">
   <h1 id="title">رقصة الأسماك</h1>
   <p id="msg">شغّل أغنية والسمك هيرقص على إحساسها. اكتب كلمة، أو ارسم، أو قوده بصباعك</p>
@@ -45,7 +45,7 @@ input[type=file]{display:none}
     <label class="btn">🎵 اختار أغنية<input id="file" type="file" accept="audio/*"></label>
     <button id="play" hidden>▶ شغّل</button>
     <button id="fs" aria-label="ملء الشاشة">⛶</button>
-    <button id="gear" aria-label="الإعدادات">⚙️</button><button id="hideMenu" type="button" aria-label="إخفاء القائمة">إخفاء القائمة</button>
+    <button id="gear" aria-label="الإعدادات">⚙️</button>
   </div>
   <div class="row" style="margin-top:8px"><input id="txt" placeholder="اسم، أو أسامي بينهم فاصلة" maxlength="80"><button id="wr" aria-label="السمك يكتبها">✍️</button><button id="md">👆 دفع</button><button id="rec" aria-label="سجّل فيديو">⏺</button></div>
   <p id="col" style="margin:6px 0 0"></p>
