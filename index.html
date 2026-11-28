@@ -155,7 +155,7 @@ function fishHandleConnection(conn){
     f.ph=R()*TAU;f.tr=[];f.a=fromLeft?0:PI;
     shock.push({x:fromLeft?0:W,y:f.y,r:12,a:.8,h:190});
   });
-  conn.on('close',()=>{if(fishConn===conn)fishConn=null;fishConnected=false;fishStatus('🟠 الاتصال اتقفل — أعد الربط بالكود');});
+  conn.on('close',()=>{if(fishConn===conn)fishConn=null;fishConnected=false;if(remoteQuran)onRemoteQuran({type:'q-off'});fishStatus('🟠 الاتصال اتقفل — أعد الربط بالكود');});
   conn.on('error',()=>{if(fishConn===conn)fishConn=null;fishConnected=false;fishStatus('⚠️ حصلت مشكلة في الاتصال');});
 }
 document.getElementById('fishCreate').addEventListener('click',()=>{
@@ -306,10 +306,10 @@ async function audioSrc(url){try{const c=await caches.open('quran-audio');let r=
 function warm(url){caches.open('quran-audio').then(c=>c.match(url).then(r=>r||fetch(url).then(x=>x.ok&&c.put(url,x)))).catch(()=>{})}
 async function playAyah(tok){if(tok!==qToken)return;
  if(qIdx>=qAyahs.length){stopRecite();msg('انتهت السورة — وقت التسبيح 📿');startTasbeeh();return}
- const a=qAyahs[qIdx];qAlt=false;curAyah={text:a.text,ref:qName+' — آية '+a.numberInSurah};fishSend({type:'q-ayah',text:curAyah.text,ref:curAyah.ref});
+ const a=qAyahs[qIdx];qAlt=false;let tx=a.text;if(+qS.value!==1&&a.numberInSurah===1&&/^\ufeff?بِسْمِ/.test(tx))tx=tx.replace(/^\ufeff?/,'').split(' ').slice(4).join(' ');curAyah={text:tx,ref:qName+' — آية '+a.numberInSurah};fishSend({type:'q-ayah',text:curAyah.text,ref:curAyah.ref});
  const src=await audioSrc(a.audio);if(tok!==qToken)return;qPlayer.src=src;qPlayer.play().catch(()=>{});
  const nx=qAyahs[qIdx+1];if(nx)warm(nx.audio);}
-qPlayer.onended=()=>{if(!reciteOn)return;qIdx++;playAyah(qToken)};
+qPlayer.onended=()=>{if(!reciteOn||qPlayer.src===SILENT)return;qIdx++;playAyah(qToken)};
 qPlayer.onerror=()=>{if(!reciteOn||qPlayer.src===SILENT)return;const a=qAyahs[qIdx];
  if(!a){reciteEnd('تعذر تحميل التلاوة — تأكد من الإنترنت');return}
  if(!qAlt&&a.audioSecondary&&a.audioSecondary[0]){qAlt=true;qPlayer.src=a.audioSecondary[0];qPlayer.play().catch(()=>{});return}
@@ -347,7 +347,8 @@ cv.addEventListener('pointerdown',e=>{
  if(quranMode){let b=null,bd=90;for(const f of fish){const d=Math.hypot(f.x-e.clientX,f.y-e.clientY);if(d<bd){bd=d;b=f}}if(b){b.glow=1;shock.push({x:b.x,y:b.y,r:6,a:.5,h:45})}}});
 // ===== مواقيت الصلاة (الهيئة المصرية: فجر 19.5° وعشاء 17.5°، عصر شافعي) =====
 const PLACE={lat:30.5586,lng:31.0100,name:'شبين الكوم'},PR_N=['الفجر','الظهر','العصر','المغرب','العشاء'];
-let prOn=localStorage.getItem('fishPr')!=='0',nextPr=null,prAlerted=0;const sP=document.getElementById('sP');sP.checked=prOn;
+let prOn=true;try{prOn=localStorage.getItem('fishPr')!=='0'}catch(e){}
+let nextPr=null,prAlerted=0;const sP=document.getElementById('sP');sP.checked=prOn;
 sP.onchange=e=>{prOn=e.target.checked;try{localStorage.setItem('fishPr',prOn?'1':'0')}catch(x){}updPrayer()};
 function prTimes(day){const r=Math.PI/180,base=Date.UTC(day.getFullYear(),day.getMonth(),day.getDate()),d=(base-Date.UTC(2000,0,1,12))/864e5,
  g=(357.529+.98560028*d)*r,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=(23.439-3.6e-7*d)*r,
