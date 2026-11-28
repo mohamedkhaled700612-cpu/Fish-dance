@@ -13,7 +13,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .ui{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(92%,400px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:12px 14px;text-align:center;transition:opacity .6s}
 .ui.min{opacity:.25}.ui.min:hover{opacity:1}
 #showMenu{position:fixed;right:14px;top:14px;z-index:9999;display:none;padding:10px 15px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);box-shadow:0 4px 18px #0005}
-#showMenu.visible{display:block}\n#hideMenu{position:fixed;right:14px;top:14px;z-index:9998;display:block;padding:10px 15px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.25);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 4px 18px #0005}
+#showMenu.visible{display:block}
+#hideMenu{position:fixed;right:14px;top:14px;z-index:9998;display:block;padding:10px 15px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.25);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 4px 18px #0005}
 h1{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:1.9rem;margin:0}
 p{margin:2px 0 10px;font-size:.9rem;opacity:.85}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -24,6 +25,7 @@ button,label.btn{font:700 .95rem Cairo,sans-serif;border:0;border-radius:999px;p
 label.btn{background:var(--ink);color:#033}
 button:focus-visible,label.btn:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 input[type=file]{display:none}
+#quranMode.active{background:#d8c28a;color:#182016;box-shadow:0 0 18px rgba(230,205,140,.55)}
 #txt{font:1rem Cairo,sans-serif;border:0;border-radius:999px;padding:8px 12px;width:7.5em;background:rgba(255,255,255,.92);color:#033}
 </style>
 </head>
@@ -36,12 +38,13 @@ input[type=file]{display:none}
   <label>البحر <select id="sT"><option value="ocean">🌊 عادي</option><option value="night">🌙 بالليل</option><option value="coral">🪸 شعاب مرجانية</option><option value="arctic">🧊 قطبي</option></select></label>
   <label>العرض الصوتي <input type="checkbox" id="sV"></label>
 </div>
-<button id="showMenu" type="button" aria-label="إظهار القائمة">☰ إظهار القائمة</button>\n<button id="hideMenu" type="button" aria-label="إخفاء القائمة">✕ إخفاء القائمة</button>
+<button id="showMenu" type="button" aria-label="إظهار القائمة">☰ إظهار القائمة</button>
+<button id="hideMenu" type="button" aria-label="إخفاء القائمة">✕ إخفاء القائمة</button>
 <div class="ui" id="ui">
   <h1 id="title">رقصة الأسماك</h1>
   <p id="msg">شغّل أغنية والسمك هيرقص على إحساسها. اكتب كلمة، أو ارسم، أو قوده بصباعك</p>
   <div class="row">
-    <button id="mic">🎤 المايك</button>
+    <button id="quranMode" type="button" aria-pressed="false">🤲 وضع القرآن تلقائي</button><button id="mic">🎤 المايك</button>
     <label class="btn">🎵 اختار أغنية<input id="file" type="file" accept="audio/*"></label>
     <button id="play" hidden>▶ شغّل</button>
     <button id="fs" aria-label="ملء الشاشة">⛶</button>
@@ -76,6 +79,51 @@ const UNIT={circle:u=>[Math.cos(u*TAU),Math.sin(u*TAU)],
  tear:u=>{const a=u*TAU;return[.75*Math.sin(a)*Math.sin(a/2),.1-Math.cos(a)*.95]}};
 const ROT={circle:1,star:1,rose:1,rose5:1,galaxy:1};
 let cx,cy,Rr,rot=0,bp=0,spd=1;
+
+// ===== وضع القرآن: الأسماك ترسم هيئة مصلٍّ في القيام والركوع والسجود =====
+let quranMode=false,quranAuto=true,quranVoiceScore=0,quranQuiet=0,quranManualOffUntil=0;
+const prayerPoses=[
+ // قيام: رأس، جذع، ذراعان، وساقان
+ [[0,-.78,0,-.62],[0,-.62,0,-.02],[0,-.48,-.34,-.18],[-.34,-.18,-.42,-.02],[0,-.48,.34,-.18],[.34,-.18,.42,-.02],[0,-.02,-.16,.48],[-.16,.48,-.2,.82],[0,-.02,.16,.48],[.16,.48,.2,.82]],
+ // ركوع: الظهر أفقي واليدان إلى الأمام
+ [[-.02,-.52,-.02,-.36],[-.02,-.36,.38,-.28],[.38,-.28,.58,-.25],[.12,-.34,.42,-.05],[.42,-.05,.5,.02],[-.02,-.36,-.28,-.12],[-.28,-.12,-.34,-.02],[.12,-.34,.3,.02],[.3,.02,.25,.1],[-.02,-.36,-.18,.12],[-.18,.12,-.2,.72],[.12,-.34,.28,.12],[.28,.12,.32,.72]],
+ // سجود: الجبهة واليدان على الأرض والظهر مائل مع ثني الركبتين
+ [[-.62,.35,-.48,.28],[-.48,.28,-.28,.22],[-.28,.22,.18,.02],[.18,.02,.38,.12],[.38,.12,.55,.34],[-.28,.22,-.48,.42],[-.48,.42,-.58,.48],[-.2,.17,-.42,.55],[-.42,.55,-.58,.58],[.08,.06,.3,.38],[.3,.38,.42,.58],[.18,.02,.34,-.16]]
+];
+function prayerTarget(i,t){
+ const phase=(t/4200)%3,from=Math.floor(phase),mix=(phase-from);
+ const ease=mix*mix*(3-2*mix),a=prayerPoses[from],b=prayerPoses[(from+1)%3];
+ // Sample every fish along the combined line segments, weighted by segment length.
+ const lines=[];
+ for(let k=0;k<Math.max(a.length,b.length);k++){
+  const p=a[k%a.length],q=b[k%b.length];
+  const x1=p[0]+(q[0]-p[0])*ease,y1=p[1]+(q[1]-p[1])*ease;
+  const x2=p[2]+(q[2]-p[2])*ease,y2=p[3]+(q[3]-p[3])*ease;
+  lines.push([x1,y1,x2,y2,Math.hypot(x2-x1,y2-y1)]);
+ }
+ // Add a small circular head, which follows the upper end of each posture.
+ const headY=from===0?-0.9:from===1?-.58:.27, headX=from===2?-.68:from===1?-.12:0;
+ for(let k=0;k<16;k++){
+  const a1=k*Math.PI*2/16,a2=(k+1)*Math.PI*2/16;
+  lines.push([headX+Math.cos(a1)*.105,headY+Math.sin(a1)*.105,
+              headX+Math.cos(a2)*.105,headY+Math.sin(a2)*.105,
+              .105*Math.PI*2/16]);
+ }
+ const total=lines.reduce((v,l)=>v+l[4],0),distance=(i/(N-1||1))*total;
+ let d=distance;
+ for(const l of lines){if(d<=l[4]){const f=l[4]?d/l[4]:0;const scale=Math.min(W,H)*.34;
+  return [cx+(l[0]+(l[2]-l[0])*f)*scale,cy+(l[1]+(l[3]-l[1])*f)*scale];}d-=l[4];}
+ return [cx,cy];
+}
+document.getElementById('quranMode').onclick=()=>{
+ quranMode=!quranMode;
+ const b=document.getElementById('quranMode');
+ b.classList.toggle('active',quranMode);
+ b.setAttribute('aria-pressed',String(quranMode));
+ if(quranMode){quranManualOffUntil=0;emo='calm';mvT=0;msg('🤍 وضع القرآن: الأسماك تتشكل في هيئة مصلٍّ بين القيام والركوع والسجود');}
+ else{quranManualOffUntil=performance.now()+15000;msg('تم إيقاف وضع القرآن يدويًا');nextMove();}
+};
+
 function target(m,i,t){const u=i/N;
  if(UNIT[m]){let[p,q]=UNIT[m](u);if(ROT[m]){const c=Math.cos(rot),s=Math.sin(rot);[p,q]=[p*c-q*s,p*s+q*c]}return[cx+p*Rr,cy+q*Rr]}
  if(m=='text'&&tPts.length){const q=tPts[i%tPts.length];return[cx+q[0]*Rr*1.5,cy+q[1]*Rr*1.5]}
@@ -119,7 +167,17 @@ function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.lengt
  const sv=CFG.s;S*=sv;b*=sv;m*=sv;h*=sv;level+=(S/n/255-level)*.3;bass=b/1530;mid=m/8670;treb=h/20400;
  eS+=(level-eS)*.008;cS+=((S?cw/S/n:0)-cS)*.008;tS+=(treb-tS)*.008;
  fl/=n*255;fluxA+=(fl-fluxA)*.05;if(fl>fluxA*1.6&&fl>.015)onR+=.03;onR*=.995;
- bavg+=(bass-bavg)*.05;dance=Math.max(0,Math.min(1,dance+(level>.05?.04:-.01)))}
+ bavg+=(bass-bavg)*.05;dance=Math.max(0,Math.min(1,dance+(level>.05?.04:-.01)));
+ // Heuristic: detect sustained voice-like audio (mid-band dominant, limited bass).
+ // This cannot identify Quran with certainty; it only detects a recitation-like voice profile.
+ const voiceLike=level>.018&&mid>.018&&mid>bass*1.15&&treb>.006&&bass<.24;
+ quranVoiceScore=Math.max(0,Math.min(1,quranVoiceScore+(voiceLike?.035:-.012)));
+ if(voiceLike)quranQuiet=0;else quranQuiet++;
+ if(quranAuto&&performance.now()>quranManualOffUntil){
+   if(!quranMode&&quranVoiceScore>.72){quranMode=true;emo='calm';mvT=0;document.getElementById('quranMode').classList.add('active');document.getElementById('quranMode').setAttribute('aria-pressed','true');msg('🤍 تم رصد صوت تلاوة محتمل — وضع القرآن يعمل تلقائيًا');}
+   if(quranMode&&quranQuiet>420&&quranVoiceScore<.12){quranMode=false;document.getElementById('quranMode').classList.remove('active');document.getElementById('quranMode').setAttribute('aria-pressed','false');msg('انتهى الصوت — عادت رقصة الأسماك');nextMove();}
+ }
+}
 function classify(dt){if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e;nextMove()}return}const bv=bpm||100;
  const sc={sad:(95-bv)/25+(.11-cS)*18+(.16-eS)*8-onR*2,hype:(bv-118)/20+(eS-.25)*10+(tS-.12)*12+onR,happy:(bv-100)/25+(cS-.11)*18+onR*.5,calm:.3};
  let best='calm';for(const k in sc)if(sc[k]>sc[best])best=k;
@@ -216,11 +274,11 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  Rr=R0*(1+bass*E.pl*.6+burst*.4);
  ctx.save();ctx.translate((R()-.5)*shake,(R()-.5)*shake);scene(t);drawViz();drawDolph(t,dt);drawOcto(t);drawJellies(t);if(emo=='sad'&&dance>.3)rainFx(t);
  ctx.lineWidth=4;for(let k=shock.length-1;k>=0;k--){const w=shock[k];w.r+=14*dt;w.a-=.025*dt;if(w.a<=0){shock.splice(k,1);continue}ctx.strokeStyle=`hsla(${w.h},100%,70%,${w.a})`;ctx.beginPath();ctx.arc(w.x??cx,w.y??cy,w.r,0,TAU);ctx.stroke()}
- document.getElementById('title').textContent=dance>.5?E.n+'  '+(bpm||'..')+' BPM':'رقصة الأسماك';
- const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=sh?10:dance>.5?E.sp:2.2,kk=E.k*dance,damp=1-E.k*4*dance;
+ document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':(dance>.5?E.n+'  '+(bpm||'..')+' BPM':'رقصة الأسماك');
+ const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=quranMode?1.35:(sh?10:dance>.5?E.sp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
  for(let i=0;i<N;i++){const f=fish[i];
   if(dance<.5){f.vx+=Math.cos(t*.0007+f.ox)*.05;f.vy+=Math.sin(t*.0009+f.ox*2)*.04;if(f.x<50)f.vx+=.12;if(f.x>W-50)f.vx-=.12;if(f.y<60)f.vy+=.12;if(f.y>H-150)f.vy-=.12}
-  if(dance>0||sh){const[tx,ty]=target(mv,i,t),k2=sh?.03:kk,d2=sh?.88:damp;f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
+  if(quranMode||dance>0||sh){const[tx,ty]=quranMode?prayerTarget(i,t):target(mv,i,t),k2=quranMode?.055:(sh?.03:kk),d2=quranMode?.90:(sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
   if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
   const sp=Math.hypot(f.vx,f.vy);if(sp>mx){f.vx*=mx/sp;f.vy*=mx/sp}
   f.x+=f.vx*dt;f.y+=f.vy*dt;
@@ -229,7 +287,8 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
   const hu=E.glow<0?(hueG+f.ox*60)%360:E.glow;
   if(dance>.3&&!lowQ){ctx.strokeStyle=`hsla(${hu},100%,65%,${.3*dance})`;ctx.lineWidth=3*f.sz;ctx.beginPath();ctx.moveTo(f.tr[0],f.tr[1]);for(let q=2;q<f.tr.length;q+=2)ctx.lineTo(f.tr[q],f.tr[q+1]);ctx.stroke()}
   f.ph+=(.15+level*2*spd+sp*.06)*dt;drawFish(f,hu)}
- if(E.tint&&dance>.3){ctx.fillStyle=E.tint;ctx.globalAlpha=dance;ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1}
+ if(quranMode){const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,Math.min(W,H)*.48);glow.addColorStop(0,'rgba(231,207,151,.12)');glow.addColorStop(1,'rgba(231,207,151,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H)}
+ if(E.tint&&dance>.3&&!quranMode){ctx.fillStyle=E.tint;ctx.globalAlpha=dance;ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1}
  ctx.globalCompositeOperation='lighter';for(let k=sparks.length-1;k>=0;k--){const q=sparks[k];q.l-=.02*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.vy<0||q.h!=210){q.vx*=.95;q.vy*=.95;q.y-=.5*dt}if(q.l<=0||q.y>H){sparks.splice(k,1);continue}ctx.fillStyle=`hsla(${q.h},100%,75%,${Math.min(1,q.l)})`;ctx.beginPath();ctx.arc(q.x,q.y,2.5*Math.min(1,q.l)+1,0,TAU);ctx.fill()}
  ctx.restore();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
