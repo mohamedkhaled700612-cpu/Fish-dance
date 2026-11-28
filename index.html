@@ -25,7 +25,9 @@ button,label.btn{font:700 .95rem Cairo,sans-serif;border:0;border-radius:999px;p
 label.btn{background:var(--ink);color:#033}
 button:focus-visible,label.btn:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 input[type=file]{display:none}
+#quranMode{width:100%;min-height:48px;background:rgba(216,194,138,.18);border:1px solid rgba(216,194,138,.65);color:#f5e8c4;font-size:1rem;order:0}
 #quranMode.active{background:#d8c28a;color:#182016;box-shadow:0 0 18px rgba(230,205,140,.55)}
+.quran-row{margin-bottom:8px}
 #txt{font:1rem Cairo,sans-serif;border:0;border-radius:999px;padding:8px 12px;width:7.5em;background:rgba(255,255,255,.92);color:#033}
 </style>
 </head>
@@ -43,8 +45,11 @@ input[type=file]{display:none}
 <div class="ui" id="ui">
   <h1 id="title">رقصة الأسماك</h1>
   <p id="msg">شغّل أغنية والسمك هيرقص على إحساسها. اكتب كلمة، أو ارسم، أو قوده بصباعك</p>
+  <div class="row quran-row">
+    <button id="quranMode" type="button" aria-pressed="false">🤲 تشغيل وضع القرآن</button>
+  </div>
   <div class="row">
-    <button id="quranMode" type="button" aria-pressed="false">🤲 وضع القرآن تلقائي</button><button id="mic">🎤 المايك</button>
+    <button id="mic">🎤 المايك</button>
     <label class="btn">🎵 اختار أغنية<input id="file" type="file" accept="audio/*"></label>
     <button id="play" hidden>▶ شغّل</button>
     <button id="fs" aria-label="ملء الشاشة">⛶</button>
@@ -120,7 +125,7 @@ document.getElementById('quranMode').onclick=()=>{
  const b=document.getElementById('quranMode');
  b.classList.toggle('active',quranMode);
  b.setAttribute('aria-pressed',String(quranMode));
- if(quranMode){quranManualOffUntil=0;emo='calm';mvT=0;msg('🤍 وضع القرآن: الأسماك تتشكل في هيئة مصلٍّ بين القيام والركوع والسجود');}
+ if(quranMode){quranManualOffUntil=0;emo='calm';mvT=0;msg('🤍 وضع القرآن يعمل: تتشكل الأسماك في هيئة مصلٍّ بين القيام والركوع والسجود');}
  else{quranManualOffUntil=performance.now()+15000;msg('تم إيقاف وضع القرآن يدويًا');nextMove();}
 };
 
