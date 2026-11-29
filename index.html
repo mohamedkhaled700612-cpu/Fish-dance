@@ -15,6 +15,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #showMenu{position:fixed;right:14px;top:14px;z-index:9999;display:none;padding:10px 15px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);box-shadow:0 4px 18px #0005}
 #showMenu.visible{display:block}
 #musicControls[hidden]{display:none!important}
+#musicPlayer{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:7px;align-items:center;padding:9px 10px;margin-top:7px;border:1px solid rgba(220,250,255,.2);border-radius:16px;background:rgba(0,18,34,.48)}
+#musicPlayer[hidden]{display:none!important}#musicPlayer .trackline{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.72rem;opacity:.9}
+#musicSeek{width:100%;min-width:0;accent-color:#ffb27d;direction:ltr}#musicVolume{width:76px;accent-color:#ffb27d;direction:ltr}
+#musicPlayer .time{font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap}#musicPlayer button{padding:7px 12px;font-size:.8rem}
+#ambienceBtn{background:rgba(90,190,210,.16);color:#dffaff;border:1px solid rgba(160,235,245,.4);border-radius:14px;margin:6px auto;font-size:.8rem}
+
 #hideMenu{position:fixed;right:14px;top:14px;z-index:9998;display:block;padding:10px 15px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.25);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 4px 18px #0005}
 h1{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:1.9rem;margin:0}
 p{margin:2px 0 10px;font-size:.9rem;opacity:.85}
@@ -107,6 +113,7 @@ input[type=file]{display:none}
 <div class="ui" id="ui">
   <h1 id="title">رقصة الأسماك</h1>
   <p id="msg">شغّل أغنية والسمك هيرقص على إحساسها. اكتب كلمة، أو ارسم، أو قوده بصباعك</p>
+  <button id="ambienceBtn" type="button" aria-pressed="true">🌊 مؤثرات البحر: مفعّلة</button>
   <div class="quick-actions" aria-label="مساعدة وتثبيت التطبيق">
     <button id="howToBtn" type="button">❔ كيفية اللعب</button>
     <button id="installAppBtn" type="button">📲 تثبيت كتطبيق</button>
@@ -129,6 +136,12 @@ input[type=file]{display:none}
     <button id="mic">🎤 المايك</button>
     <label class="btn">🎵 اختار أغنية<input id="file" type="file" accept="audio/*"></label>
     <button id="play" hidden>▶ شغّل</button>
+  </div>
+  <div id="musicPlayer" hidden aria-label="مشغل الأغاني الاحترافي">
+    <button id="musicToggle" type="button" aria-label="تشغيل أو إيقاف">▶</button>
+    <div class="trackline"><span id="musicCurrent" class="time">0:00</span><input id="musicSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="موضع الأغنية"><span id="musicDuration" class="time">0:00</span></div>
+    <label style="font-size:.72rem;display:flex;align-items:center;gap:4px">🔊 <input id="musicVolume" type="range" min="0" max="1" value="1" step=".01" aria-label="مستوى الصوت"></label>
+    <button id="musicStop" type="button" aria-label="إيقاف الأغنية">■</button>
   </div>
   <div class="row">
     <button id="fs" aria-label="ملء الشاشة">⛶</button>
@@ -270,10 +283,13 @@ function quranCircleTarget(i,t,kind){
 let allahPts=[];
 function quranTarget(i,t){
  const r=Math.min(W,H)*.32,u=i/(N||1),pulse=qWaqfHold ? .88 : 1+Math.max(0,1-(performance.now()-qFormationPulse)/900)*.12;
- if(!quranMode)return quranCircleTarget(i,t,0);{const q=qSpecial(i,t);if(q)return q}
+ if(!quranMode)return quranCircleTarget(i,t,0);
+ // في الوقف الحقيقي بين مقطعين صوتيين تثبت الأسماك في أماكنها مع تنفس بصري خفيف.
+ if(qWaqfHold&&fish[i])return[fish[i].x,fish[i].y];
+ {const q=qSpecial(i,t);if(q)return q}
  if(tasbeehOn){const rc=Math.min(33,N);if(i<rc){const a=-Math.PI/2+i/rc*TAU;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]}const a=i*2.4+t*.0002,rr=r*.4*Math.sqrt((i-rc+1)/(N-rc||1));return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr]}
  // تتغير التشكيلات ببطء، مع إبقاء حركات القيام والركوع والسجود الموجودة.
- const block=Math.floor(t/15000),phase=block%6,style=qReciterStyle;
+ const block=Math.floor(t/18000),phase=block%8,style=qReciterStyle;
  if(phase===0){const blk=Math.floor(t/12600);if(blk%2===0&&Math.floor((t/5600)%3)===2){if(allahPts.length!==N)allahPts=textPoints('الله');const p=allahPts[i],sc=Math.min(W,H)*.75;return[cx+p[0]*sc,cy+p[1]*sc]}return prayerTarget(i,t)}
  if(phase===1){ // موجة التلاوة: صفوف متعرجة تنتقل بينها موجة ناعمة
    const cols=Math.max(4,Math.ceil(Math.sqrt(N*W/Math.max(H,1)))),row=Math.floor(i/cols),col=i%cols;
@@ -288,6 +304,26 @@ function quranTarget(i,t){
  if(phase===3){ // التفاف حلزوني هادئ
    const a=u*TAU*3+t*.00016*(style%2?-.8:1),rr=r*(.12+u*.92)*pulse;
    return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr];
+ }
+ if(phase===4){ // قوسان واسعتان بتموّج بطيء وهادئ
+   const side=i%2,idx=Math.floor(i/2),cnt=Math.ceil(N/2),a=(idx/(cnt-1||1))*Math.PI;
+   const rr=r*(.78+.08*Math.sin(t*.00032+idx*.12));
+   return[cx+Math.cos(Math.PI+a)*rr,cy+Math.sin(Math.PI+a)*rr*.72+(side? r*.2:-r*.2)+Math.sin(t*.00042+idx*.08)*r*.035];
+ }
+ if(phase===5){ // انتشار نجمي واسع ثم عودة ناعمة إلى المركز
+   const gather=.5+.5*Math.sin(t*.00016),a=u*TAU+style*.2,rr=r*(.22+gather*.72)*pulse;
+   const wave=Math.sin(a*3+t*.00045)*r*.045;
+   return[cx+Math.cos(a)*(rr+wave),cy+Math.sin(a)*(rr+wave)*.78];
+ }
+ if(phase===6){ // قوسان متقابلان واسعتان تتحرك عليهما الأسماك ببطء
+   const side=i%2,idx=Math.floor(i/2),cnt=Math.ceil(N/2),v=idx/(cnt-1||1),a=v*Math.PI;
+   const rr=r*(.88+.045*Math.sin(t*.00024+idx*.09));
+   return[cx+(side?1:-1)*Math.cos(a)*rr,cy-Math.sin(a)*rr*.62+(side?1:-1)*r*.13];
+ }
+ if(phase===7){ // حلزون مزدوج هادئ يفتح المساحة ثم يقترب من المركز
+   const lane=i%2,v=Math.floor(i/2)/Math.ceil(N/2),a=v*TAU*1.65+t*.000075*(lane?-1:1)+lane*Math.PI;
+   const gather=.5+.5*Math.sin(t*.00011),rr=r*(.18+v*.76)*(.78+gather*.22)*pulse;
+   return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.72];
  }
  // استجابة جماعية: تتقارب الأسماك ثم تنتشر في دائرة متزامنة
  const gather=.5+.5*Math.sin(t*.00022),a=u*TAU+t*.0001*(style%2?-1:1),rr=r*(.24+gather*.62)*pulse;
@@ -356,9 +392,12 @@ const EMO={
  happy:{n:'😄 مبهجة',m:['conga','bounce','wave','star','couples','smile','fountain','checker','infinity','butterfly','dna'],sp:11,k:.03,r:.5,tint:'rgba(255,210,90,.06)',glow:-1,shk:4,pl:.25,ch:8},
  hype:{n:'🔥 حماس',m:['vortex','burst','star','rose','conga','bounce','galaxy','atom','funnel','dna','fountain','checker','ripple'],sp:16,k:.04,r:.9,tint:'',glow:-1,shk:14,pl:.4,ch:4}};
 let emo='calm',cand='calm',candT=0,mv='circle',mvT=0;
-function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=='draw'))return;const a=EMO[emo].m;let n;do n=a[R()*a.length|0];while(n===mv||(mvRec&&a.length>5&&mvRec.includes(n)));mv=n;mvT=0;if(mvRec){mvRec.push(n);if(mvRec.length>4)mvRec.shift()}}
+function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=='draw'))return;let a=EMO[emo].m;
+ // أثناء الأغاني نختار حركة مناسبة لقوة المقطع بدل التبديل العشوائي غير المرتبط بالموسيقى.
+ if(!quranMode&&dance>.35&&an){const pools={soft:['breathe','softOrbit','calmDrift','waveStack','tide','ring2','bloom'],groove:['syncWave','flower8','spiralBloom','comet','orbit2','kaleido','swing','ripple'],party:['beatBurst','partyRing','risingArc','fireworks','shout','clap','tanoura','zigzag']};a=(pools[musicSegment]||[]).concat(a.filter(x=>!['softOrbit','calmDrift','syncWave','beatBurst','partyRing','risingArc'].includes(x)));}
+ let n;do n=a[R()*a.length|0];while(n===mv||(mvRec&&a.length>5&&mvRec.includes(n)));mv=n;mvT=0;if(mvRec){mvRec.push(n);if(mvRec.length>4)mvRec.shift()}}
 // ===== الصوت =====
-let an=null,data,prev,level=0,bass=0,bavg=0,mid=0,treb=0,dance=0,eS=.1,cS=.1,tS=.1,fluxA=0,onR=0,bpm=0,lastBeat=0,beatN=0,flash=0,burst=0,shake=0,hueG=0;const ints=[];
+let an=null,data,prev,level=0,bass=0,bavg=0,mid=0,treb=0,dance=0,eS=.1,cS=.1,tS=.1,fluxA=0,onR=0,bpm=0,lastBeat=0,beatN=0,flash=0,burst=0,shake=0,hueG=0;const ints=[];let musicSegment='soft',musicSegmentSince=0,musicPulse=0,musicDropUntil=0;
 function setup(src){const ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.6;data=new Uint8Array(an.frequencyBinCount);prev=new Uint8Array(data.length);src(ac).connect(an);recDest=ac.createMediaStreamDestination();an.connect(recDest);document.getElementById('ui').classList.add('min');try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}return ac}
 const msg=t=>{document.getElementById('msg').textContent=t;window.toast&&toast(t)};
 // تفعيل أدوات الأغاني بكلمة مرور على هذا الجهاز فقط.
@@ -534,11 +573,22 @@ function prayerNear(){if(!nextPr)return false;const m=(nextPr.at-Date.now())/6e4
 function prayerQuiet(){if(prOn&&prayerNear()&&au&&!au.paused&&prPaused!==+nextPr.at){prPaused=+nextPr.at;fadeOut(au,()=>{pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min')});msg('🕌 الأغنية هديت لاقتراب أذان '+nextPr.n+' — تقدر تكملها بعد الصلاة');}}
 updPrayer();setInterval(()=>{updPrayer();prayerQuiet()},20000);
 let au,fac,fileAn=null;const pb=document.getElementById('play');
-function ensure(){if(!au){au=new Audio();au.loop=true;au.playsInline=true;fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
+function ensure(){if(!au){au=new Audio();au.loop=true;au.playsInline=true;['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>au.addEventListener(ev,syncMusicPlayer));fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
 document.querySelector('label.btn').addEventListener('pointerdown',ensure);
 async function go(){if(!isPrimaryMusicDevice)return;if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
-document.getElementById('file').onchange=e=>{if(!isPrimaryMusicDevice){e.target.value='';return}const f=e.target.files[0];if(!f)return;ensure();au.src=URL.createObjectURL(f);msg('🎵 '+f.name);go();gotSong()};
+document.getElementById('file').onchange=e=>{if(!isPrimaryMusicDevice){e.target.value='';return}const f=e.target.files[0];if(!f)return;musicSegment='soft';musicSegmentSince=performance.now();ensure();au.src=URL.createObjectURL(f);musicPlayer.hidden=false;msg('🎵 '+f.name);syncMusicPlayer();go();gotSong()};
 pb.onclick=()=>{if(au.paused)go();else{au.pause();pb.textContent='▶ شغّل'}};
+// مشغل الأغاني: تقدم، استكمال، مستوى الصوت، وإيقاف واضح.
+const musicPlayer=document.getElementById('musicPlayer'),musicToggle=document.getElementById('musicToggle'),musicSeek=document.getElementById('musicSeek'),musicCurrent=document.getElementById('musicCurrent'),musicDuration=document.getElementById('musicDuration'),musicVolume=document.getElementById('musicVolume');
+const timeLabel=v=>{if(!Number.isFinite(v)||v<0)return'0:00';const m=Math.floor(v/60),sec=Math.floor(v%60);return m+':'+String(sec).padStart(2,'0')};
+function syncMusicPlayer(){if(!isPrimaryMusicDevice)return;const ready=!!(au&&au.src);musicPlayer.hidden=!ready;if(!ready)return;const dur=Number.isFinite(au.duration)?au.duration:0;musicCurrent.textContent=timeLabel(au.currentTime);musicDuration.textContent=timeLabel(dur);if(!musicSeeking&&dur)musicSeek.value=String(Math.round(au.currentTime/dur*1000));musicToggle.textContent=au.paused?'▶':'⏸';}
+let musicSeeking=false;musicToggle.onclick=()=>{if(!au)return;if(au.paused)go();else{au.pause();pb.textContent='▶ شغّل';syncMusicPlayer()}};
+musicSeek.addEventListener('input',()=>{musicSeeking=true;if(au&&Number.isFinite(au.duration)){musicCurrent.textContent=timeLabel(+musicSeek.value/1000*au.duration)}});
+musicSeek.addEventListener('change',()=>{if(au&&Number.isFinite(au.duration))au.currentTime=(+musicSeek.value/1000)*au.duration;musicSeeking=false;syncMusicPlayer()});
+musicVolume.addEventListener('input',()=>{if(au)au.volume=+musicVolume.value});
+document.getElementById('musicStop').onclick=()=>{if(au){au.pause();try{au.currentTime=0}catch(e){}pb.textContent='▶ شغّل';syncMusicPlayer()}};
+['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>{if(au)au.addEventListener(ev,syncMusicPlayer)});
+
 function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.length;let S=0,b=0,m=0,h=0,cw=0,fl=0;
  for(let i=0;i<n;i++){const d=data[i];S+=d;cw+=i*d;if(i<6)b+=d;else if(i<40)m+=d;else if(i<120)h+=d;const df=d-prev[i];if(df>0)fl+=df}prev.set(data);
  const sv=CFG.s;S*=sv;b*=sv;m*=sv;h*=sv;level+=(S/n/255-level)*.3;bass=b/1530;mid=m/8670;treb=h/20400;
@@ -565,6 +615,8 @@ function scene(t){
  if(!bgC){bgC=document.createElement('canvas');bgC.width=cv.width;bgC.height=cv.height;const b=bgC.getContext('2d');b.setTransform(cv.width/W,0,0,cv.width/W,0,0);const g=b.createLinearGradient(0,0,0,H);const T=TH();g.addColorStop(0,T.g[0]);g.addColorStop(.55,T.g[1]);g.addColorStop(1,T.g[2]);b.fillStyle=g;b.fillRect(0,0,W,H);b.fillStyle=T.sand;b.beginPath();b.moveTo(0,H);for(let x=0;x<=W;x+=20)b.lineTo(x,H-28-Math.sin(x*.01)*10);b.lineTo(W,H);b.fill();bgExtra(b)}ctx.drawImage(bgC,-16-tX*14,-16-tY*14,W+32,H+32);
  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(180,240,255,'+TH().ray+')';for(let i=0;i<5;i++){const x=W*(i+.5)/5+Math.sin(t*.0003+i)*60;ctx.beginPath();ctx.moveTo(x-30,0);ctx.lineTo(x+30,0);ctx.lineTo(x+140,H*.8);ctx.lineTo(x-80,H*.8);ctx.fill()}
  if(dance>.2){const E=EMO[emo],hu=E.glow<0?hueG:E.glow,rg=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.min(W,H)*.6);rg.addColorStop(0,`hsla(${hu},90%,60%,${.15*dance+flash*.25})`);rg.addColorStop(1,'hsla(0,0%,0%,0)');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H)}
+ // أضواء حفلة ناعمة تتبدل مع الإيقاع ولا تعمل في وضع القرآن.
+ if(musicSegment==='party'&&dance>.28){ctx.save();ctx.globalCompositeOperation='screen';const a=.025+dance*.045+musicPulse*.035;for(let k=0;k<4;k++){const x=(k+.5)/4*W+Math.sin(t*.0012+k*2.1)*W*.08;ctx.fillStyle=`hsla(${(hueG+k*82)%360},95%,65%,${a})`;ctx.beginPath();ctx.moveTo(x-12,0);ctx.lineTo(x+12,0);ctx.lineTo(x+W*.16,H*.68);ctx.lineTo(x-W*.16,H*.68);ctx.closePath();ctx.fill()}if(t<musicDropUntil){ctx.strokeStyle=`rgba(255,245,220,${.08+musicPulse*.08})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,Math.min(W,H)*(.12+bp*.5),0,TAU);ctx.stroke()}ctx.restore()}
  ctx.restore();
  ctx.lineCap='round';ctx.lineWidth=7;for(const w of weeds){ctx.strokeStyle=TH().weed[w.c];ctx.beginPath();ctx.moveTo(w.x,H-25);for(let k=1;k<=6;k++)ctx.lineTo(w.x+Math.sin(t*.0015*spd+w.p+k*.6)*k*4*(1+bass*2*dance),H-25-w.h*k/6);ctx.stroke()}
  ctx.strokeStyle='rgba(220,250,255,.5)';ctx.lineWidth=1;ctx.beginPath();for(const b of bubbles){b.y-=b.v*(1+level*3);b.x+=Math.sin(b.y*.03)*.3;if(b.y<-10){b.y=H;b.x=R()*W}ctx.moveTo(b.x+b.r,b.y);ctx.arc(b.x,b.y,b.r,0,TAU)}ctx.stroke()}
@@ -653,7 +705,7 @@ function drawAyah(text,ref){ctx.save();ctx.textAlign='center';ctx.direction='rtl
  for(let k=0;k<7;k++){ctx.font=`700 ${fs}px Amiri,'Noto Naskh Arabic',Cairo,serif`;L=wrapLines(text,W*.88);if(L.length*fs*1.7<H*.36||fs<12)break;fs*=.87}
  const lh=fs*1.7,y0=H*.07+fs;ctx.shadowColor='rgba(244,216,166,.6)';ctx.shadowBlur=14;ctx.fillStyle='rgba(246,231,199,.92)';
  L.forEach((l,k)=>ctx.fillText(l,W/2,y0+k*lh));ctx.shadowBlur=0;ctx.globalAlpha=.75;ctx.font=`600 ${Math.max(12,Math.min(16,fs*.55))}px Cairo,sans-serif`;ctx.fillText(ref,W/2,y0+L.length*lh);ctx.restore()}
-function drawVerse(t){if(tasbeehOn){drawTasbeeh();return}if(curAyah){drawAyahW(curAyah.text,curAyah.ref);return}const per=10000,k=Math.floor(t/per)%QURAN_VERSES.length,f=(t%per)/per,al=Math.min(1,f*5,(1-f)*5)*.85,[v,ref]=QURAN_VERSES[k];
+function drawVerse(t){if(tasbeehOn){drawTasbeeh();return}if(curAyah){drawAyahW(curAyah.text,curAyah.ref);return}if(reciteOn)return;const per=10000,k=Math.floor(t/per)%QURAN_VERSES.length,f=(t%per)/per,al=Math.min(1,f*5,(1-f)*5)*.85,[v,ref]=QURAN_VERSES[k];
  ctx.save();ctx.textAlign='center';ctx.direction='rtl';ctx.globalAlpha=al;ctx.shadowColor='rgba(244,216,166,.6)';ctx.shadowBlur=18;ctx.fillStyle='#f6e7c7';
  ctx.font=`700 ${Math.max(20,Math.min(40,W*.065))}px Amiri, 'Noto Naskh Arabic', Cairo, serif`;ctx.fillText('﴿ '+v+' ﴾',W/2,H*.3,W*.92);
  ctx.shadowBlur=0;ctx.globalAlpha=al*.75;ctx.font=`600 ${Math.max(12,Math.min(16,W*.035))}px Cairo, sans-serif`;ctx.fillText(ref,W/2,H*.3+Math.max(26,Math.min(44,W*.07)));ctx.restore();}
@@ -720,7 +772,10 @@ function blip(v,f0){if(!amb)return;const ac=amb.ac,o=ac.createOscillator(),g=ac.
 function ambStep(t){if(!amb)return;const busy=qA||dance>.3||reciteOn||tasbeehOn||(typeof au!=='undefined'&&!au.paused);const v=ambOn&&!busy?.05:0;if(v!==amb.lvl){amb.lvl=v;amb.g.gain.setTargetAtTime(v,amb.ac.currentTime,.8)}if(v&&t>amb.nb){amb.nb=t+2500+Math.random()*5000;blip(.02,300+Math.random()*400);if(Math.random()<.5)setTimeout(()=>blip(.015,450+Math.random()*300),110)}}
 document.addEventListener('pointerdown',()=>{tiltAsk();ambInit();amb&&amb.ac.resume()},{capture:true});
 cv.addEventListener('pointerdown',()=>{if(amb&&amb.lvl>0)blip(.06,420)});
-{const b=document.createElement('button');b.type='button';const L=()=>b.textContent=ambOn?'🔊 أصوات المية':'🔇 أصوات المية';L();b.onclick=()=>{ambOn=!ambOn;try{localStorage.setItem('fishAmb',ambOn?'1':'0')}catch(e){}if(ambOn)ambInit();else if(amb){amb.lvl=-1;amb.g.gain.setTargetAtTime(0,amb.ac.currentTime,.2)}L()};document.getElementById('msg').after(b)}
+const ambienceBtn=document.getElementById('ambienceBtn');
+function syncAmbienceButton(){ambienceBtn.textContent=ambOn?'🌊 مؤثرات البحر: مفعّلة':'🌊 مؤثرات البحر: متوقفة';ambienceBtn.setAttribute('aria-pressed',String(ambOn))}
+syncAmbienceButton();ambienceBtn.onclick=()=>{ambOn=!ambOn;try{localStorage.setItem('fishAmb',ambOn?'1':'0')}catch(e){}if(ambOn)ambInit();else if(amb){amb.lvl=-1;amb.g.gain.setTargetAtTime(0,amb.ac.currentTime,.2)}syncAmbienceButton();toast(ambOn?'رجعت أجواء البحر وأصواته':'تم إيقاف مؤثرات البحر')};
+function drawOceanMood(t){if(!ambOn||quranMode)return;ctx.save();ctx.globalCompositeOperation='screen';for(let k=0;k<5;k++){const x=(k+.5)/5*W+Math.sin(t*.00018+k*2)*W*.035;ctx.fillStyle=`rgba(90,205,225,${.018+.012*Math.sin(t*.0007+k)})`;ctx.beginPath();ctx.moveTo(x-22,-5);ctx.lineTo(x+22,-5);ctx.lineTo(x+W*.11,H*.72);ctx.lineTo(x-W*.11,H*.72);ctx.closePath();ctx.fill()}if(dance>.25&&beatN%2===0){const rr=18+(t%1200)*.035;ctx.strokeStyle=`rgba(145,235,245,${.035+dance*.025})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(cx,cy+H*.2,rr*2.2,rr,0,0,TAU);ctx.stroke()}ctx.restore()}
 // --- المقدمة أول مرة ---
 let introOn=false,introEnd=0,introPts=[];
 function introStart(){try{if(localStorage.getItem('fishIntro1'))return;localStorage.setItem('fishIntro1','1')}catch(e){}introOn=true;introEnd=performance.now()+4500;introPts=textPoints('أهلاً');['أهلاً بيك 🐟','☰ بيفتح القائمة: أغاني، قرآن، وربط موبايلين','شغّل أغنية أو المايك 🎤 والسمك يرقص عليها','ميّل الموبايل… والمية هتتحرك معاك'].forEach((x,k)=>setTimeout(()=>toast(x),400+k*3300))}
@@ -732,7 +787,7 @@ let qRefPrev='',qMarkN=0,qMarkT=-1e9,qMarkPts=[],qSajT=-1e9,qEndT=-1e9,qEndPts=[
 const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]),C0=Math.PI*.3,C1=Math.PI*1.4,crs=()=>[W*.5,H*.8,Math.min(W,H)*.07];
 function qSurahEnd(){qEndT=performance.now();qEndPts=textPoints(qName.replace(/^سورة\s*/,''))}
 function qWatch(t){const ref=reciteOn&&curAyah?curAyah.ref:'';if(ref===qRefPrev)return;const m=/آية (\d+)/.exec(qRefPrev),n=/آية (\d+)/.exec(ref);
- if(m&&ref){qMarkN=+m[1];qMarkT=t;qMarkPts=textPoints(arNum(qMarkN))}qRefPrev=ref;
+ if(m&&ref){qMarkN=+m[1];qMarkT=t;qMarkPts=textPoints(arNum(qMarkN));pulseFishFormation()}qRefPrev=ref;
  if(n){const a=+n[1],s=SAJ[+qS.value];qProg=a/(qAyahs.length||a);if(s&&[].concat(s).includes(a)){qSajT=t;toast('🤍 آية سجدة — '+qName+' '+arNum(a))}}}
 function qSpecial(i,t){const r=Math.min(W,H)*.32;
  if(t-qEndT<5500&&qEndPts.length){const p=qEndPts[i]||[0,0],s=Math.min(W,H)*.8;return[cx+p[0]*s,cy+p[1]*s]}
@@ -798,28 +853,42 @@ orbit2:(i,u,t)=>{const a=t*.0025*spd+(i%2)*PI,b=u*TAU*2+t*.006,r=Rr*(.2+.12*(1-b
 bloom:(i,u,t)=>{const r=Rr*Math.sqrt(u)*(.55+level*.9),a=i*2.39996+rot;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]},
 tide:(i,u,t)=>{const c=i%3;return[cx+(u-.5)*2.5*Rr,cy+(c-1)*Rr*.32+Math.sin(t*.0018*spd-u*6+c)*Rr*.18+Math.sin(t*.02+i)*treb*8]},
 ring2:(i,u,t)=>{const g=i%2,a=(i>>1)/Math.ceil(N/2)*TAU+(g?-1:1)*rot*1.2,r=Rr*(g?.95+treb*.35:.45+bass*.5);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]},
-pulseheart:(i,u,t)=>{const a=u*TAU,s=(1+bass*.35+(1-bp)*.12)*Rr*.06;return[cx+16*Math.sin(a)**3*s,cy-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*s]}};
-EMO.sad.m.push('breathe','lanterns','tide','pulseheart');
-EMO.calm.m.push('breathe','lanterns','bloom','kaleido','pulseheart','tide','ring2');
-EMO.happy.m.push('flower8','clap','fireworks','eq','stadium','orbit2','swing','bloom','kaleido');
-EMO.hype.m.push('tanoura','eq','fireworks','zigzag','shout','clap','orbit2','heartbeat','kaleido','flower8');
-EMO.tarab={n:'🎻 طربي',m:['swing','tanoura','pulseheart','ring2','breathe','couples','wave','infinity','rose5','lanterns','flower8','kaleido'],sp:7,k:.018,r:.3,tint:'rgba(255,170,80,.07)',glow:32,shk:0,pl:.18,ch:16};
+pulseheart:(i,u,t)=>{const a=u*TAU,s=(1+bass*.35+(1-bp)*.12)*Rr*.06;return[cx+16*Math.sin(a)**3*s,cy-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*s]},
+waveStack:(i,u,t)=>{const row=i%5,col=Math.floor(i/5),rows=Math.ceil(N/5),x=(col/(rows-1||1)-.5)*2.35*Rr;return[cx+x,cy+(row-2)*Rr*.23+Math.sin(col*.34-t*.004*spd+row*.7)*Rr*(.12+bass*.22)]},
+spiralBloom:(i,u,t)=>{const a=u*TAU*4+rot*.65+t*.0008*spd,r=Rr*(.12+.86*u)*(1+.08*Math.sin(t*.002+i*.13));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.78]},
+comet:(i,u,t)=>{const arm=i%4,rank=Math.floor(i/4),v=rank/Math.ceil(N/4),a=t*.0014*spd+arm*TAU/4,headX=cx+Math.cos(a)*Rr*.78,headY=cy+Math.sin(a)*Rr*.55;return[headX-Math.cos(a)*v*Rr*.72+Math.sin(a)*Math.sin(v*5)*18,headY-Math.sin(a)*v*Rr*.52+Math.cos(a)*Math.sin(v*5)*18]},
+ripple:(i,u,t)=>{const ring=i%6,k=Math.floor(i/6),cnt=Math.ceil(N/6),a=k/cnt*TAU+rot*.25,r=Rr*(.18+ring*.145)+Math.sin(t*.003-ring*.8)*Rr*.045*(.3+level);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.8]},
+wavePulse:(i,u,t)=>{const x=(u-.5)*2.35*Rr,y=Math.sin(u*TAU*2-t*.002*spd)*Rr*.42+Math.sin(u*TAU*5+t*.003)*Rr*.1;return[cx+x,cy+y*(.55+mid)]},
+softOrbit:(i,u,t)=>{const ring=i%3,a=u*TAU*1.5+(ring-1)*.16+t*.00022*(ring===1?-.45:.45),r=Rr*(.34+ring*.3)+Math.sin(t*.00055+u*TAU)*Rr*.035;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+calmDrift:(i,u,t)=>{const x=(u-.5)*2.15*Rr,y=Math.sin(u*TAU*1.4+t*.00048)*Rr*.25+Math.sin(t*.0007+i*.22)*Rr*.055;return[cx+x,cy+y]},
+syncWave:(i,u,t)=>{const row=i%4,col=Math.floor(i/4),rows=Math.ceil(N/4),x=(col/(rows-1||1)-.5)*2.25*Rr,phase=col*.25+row*.5;return[cx+x,cy+(row-1.5)*Rr*.22+Math.sin(t*.0032*spd-phase)*Rr*(.16+bass*.23)]},
+beatBurst:(i,u,t)=>{const arm=i%8,rank=Math.floor(i/8),count=Math.ceil(N/8),a=arm*TAU/8+rot*.35,r=Rr*(.16+.82*(rank/(count-1||1)))*(.72+.28*Math.sin(Math.PI*bp));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.78]},
+partyRing:(i,u,t)=>{const ring=i%4,k=Math.floor(i/4),cnt=Math.ceil(N/4),a=k/cnt*TAU+rot*(ring%2?-.8:1),r=Rr*(.32+ring*.22)*(1+.1*Math.sin(beatN*.7+ring));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.8]},
+risingArc:(i,u,t)=>{const side=i%2?1:-1,k=Math.floor(i/2),v=k/Math.ceil(N/2),a=v*Math.PI;return[cx+side*Math.cos(a)*Rr*.9,cy+Math.sin(a)*Rr*.72-(.12+.2*bp)*Rr]}};
+EMO.sad.m.push('breathe','lanterns','tide','pulseheart','waveStack','ripple');
+EMO.calm.m.push('softOrbit','calmDrift','syncWave','breathe','lanterns','bloom','kaleido','pulseheart','tide','ring2','waveStack','spiralBloom','ripple');
+EMO.happy.m.push('syncWave','partyRing','risingArc','flower8','clap','fireworks','eq','stadium','orbit2','swing','bloom','kaleido','comet','wavePulse');
+EMO.hype.m.push('beatBurst','partyRing','risingArc','tanoura','eq','fireworks','zigzag','shout','clap','orbit2','heartbeat','kaleido','flower8','comet','spiralBloom','wavePulse');
+EMO.tarab={n:'🎻 طربي',m:['swing','tanoura','pulseheart','ring2','breathe','couples','wave','infinity','rose5','lanterns','flower8','kaleido','waveStack','ripple','spiralBloom'],sp:7,k:.018,r:.3,tint:'rgba(255,170,80,.07)',glow:32,shk:0,pl:.18,ch:16};
 function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
  const beat=an&&bass>bavg*1.2&&bass>.22&&t-lastBeat>170;
  if(beat){const iv=t-lastBeat;if(iv>250&&iv<1500){ints.push(iv);if(ints.length>20)ints.shift();const so=[...ints].sort((a,b)=>a-b);let v=60000/so[so.length>>1];while(v<75)v*=2;while(v>170)v/=2;bpm=Math.round(v)}
-  lastBeat=t;beatN++;
+  lastBeat=t;beatN++;if(beatN%4===0){for(let z=0;z<Math.min(N,24);z++){const f=fish[(z*7)%N];if(f)f.glow=Math.max(f.glow||0,.35+bass*.35)}}
   if(emo!='sad'){flash=1;burst=E.pl*2.5;shake=E.shk*dance;if(emo!='calm')shock.push({r:R0*.3,a:1,h:hueG});const c=emo=='hype'?12:emo=='happy'?6:2;for(let k=0;k<c;k++){const q=R()*TAU;sparks.push({x:cx+Math.cos(q)*R0,y:cy+Math.sin(q)*R0,vx:Math.cos(q)*4,vy:Math.sin(q)*4,l:1,h:(hueG+k*30)%360})}}
-  if(dance>.5&&beatN%E.ch==0)nextMove();if(dance>.5&&(emo=='hype'||emo=='happy')&&beatN%16==0)jumpD()}
+  if(dance>.5&&beatN%E.ch==0)nextMove();if(dance>.5&&musicSegment!=='soft'&&beatN%4===0){musicPulse=1;for(let z=0;z<Math.min(N,36);z++){const f=fish[(z*11)%N];if(f){f.glow=Math.max(f.glow||0,.22+bass*.28);f.vy-=Math.min(1.8,bass*1.2)}}}if(dance>.5&&(emo=='hype'||emo=='happy'||musicSegment==='party')&&beatN%16==0)jumpD()}
  if(dance>.5)classify(dt);dropCheck(t);tiltStep();ambStep(t);
  if(mv=='text'&&names.length>1){nmT+=dt;if(nmT>220){nmT=0;nameI++;tPts=textPoints(names[nameI%names.length]);mvT=-900}}
  mvT+=dt;if(dance>.5&&mvT>700)nextMove();
  if(emo=='sad'&&dance>.5&&R()<.08)sparks.push({x:R()*W,y:-5,vx:0,vy:1.5+R(),l:1.6,h:210});
  bp=bpm?Math.min(1,(t-lastBeat)/(60000/bpm)):0;
+ // تقسيم الأغنية إلى هادئ / إيقاعي / حماسي من الطاقة والترددات والسرعة.
+ if(an&&dance>.12){const energy=level*1.4+bass*.55+mid*.35,desired=(energy>.4||((bpm||0)>122&&energy>.28))?'party':(energy>.16||(bpm||0)>88?'groove':'soft');if(desired!==musicSegment&&t-musicSegmentSince>2300){musicSegment=desired;musicSegmentSince=t;mvT=0;nextMove();if(desired==='party'){musicPulse=1;musicDropUntil=t+1800;}}}else{musicSegment='soft';musicSegmentSince=t}
+ musicPulse*=.91;
  flash*=.88;burst*=.86;shake*=.85;hueG=(hueG+(.5+level*8*spd)*dt)%360;
  rot+=E.r*TAU*(bpm||100)/60/8*dt/60*(beatN%16<8?1:-1);
  Rr=R0*(1+bass*E.pl*.6+burst*.4);secK+=((dance>.5&&lvS>.02?Math.max(.72,Math.min(1.35,.7+.3*lvF/lvS)):1)-secK)*.03;Rr*=secK;
- ctx.save();ctx.translate((R()-.5)*shake,(R()-.5)*shake);if(quranMode){drawQuranWorld(t);qExtra(t)}else{scene(t);drawViz();drawDolph(t,dt);drawOcto(t);drawJellies(t);}if(emo=='sad'&&dance>.3)rainFx(t);
+ ctx.save();ctx.translate((R()-.5)*shake,(R()-.5)*shake);if(quranMode){drawQuranWorld(t);qExtra(t)}else{scene(t);drawOceanMood(t);drawViz();drawDolph(t,dt);drawOcto(t);drawJellies(t);}if(emo=='sad'&&dance>.3)rainFx(t);
  ctx.lineWidth=4;for(let k=shock.length-1;k>=0;k--){const w=shock[k];w.r+=14*dt;w.a-=.025*dt;if(w.a<=0){shock.splice(k,1);continue}ctx.strokeStyle=`hsla(${w.h},100%,70%,${w.a})`;ctx.beginPath();ctx.arc(w.x??cx,w.y??cy,w.r,0,TAU);ctx.stroke()}
  document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':(dance>.5?E.n+'  '+(bpm||'..')+' BPM':'رقصة الأسماك');
  const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=qA?(qWaqfHold?.55:1.35):(sh?10:dance>.5?E.sp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
