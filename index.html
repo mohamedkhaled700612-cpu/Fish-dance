@@ -862,16 +862,28 @@ requestAnimationFrame(loop);
  [how,installHelp].forEach(d=>d.addEventListener('click',e=>{if(e.target===d)close(d)}));
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){close(how);close(installHelp)}});
  let deferredPrompt=null;const installBtn=document.getElementById('installAppBtn');
- const ua=navigator.userAgent||'';const isIOS=/iPad|iPhone|iPod/.test(ua)&&!window.MSStream;
- window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.textContent='📲 تثبيت كتطبيق';});
+ const ua=navigator.userAgent||'';const isIOS=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+ const isStandalone=()=>((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true);
+ const showHelp=(message,steps)=>{document.getElementById('installHelpText').textContent=message;document.getElementById('installSteps').innerHTML=steps;open(installHelp)};
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.textContent='📲 تثبيت كتطبيق';installBtn.disabled=false;});
  window.addEventListener('appinstalled',()=>{deferredPrompt=null;installBtn.textContent='✅ التطبيق مثبت';installBtn.disabled=true;});
- installBtn.addEventListener('click',async()=>{
-  if(deferredPrompt){try{deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;return}catch(e){}}
-  if(isIOS){document.getElementById('installHelpText').textContent='على iPhone أو iPad: افتح قائمة المشاركة في Safari ثم اختر «إضافة إلى الشاشة الرئيسية».';document.getElementById('installSteps').innerHTML='<li>افتح الموقع في Safari.</li><li>اضغط زر المشاركة ⬆️.</li><li>اختر «إضافة إلى الشاشة الرئيسية»، ثم اضغط «إضافة».</li>'}
-  else{document.getElementById('installHelpText').textContent='التثبيت المباشر غير متاح حاليًا من هذا المتصفح. جرّب Chrome واتبع الخطوات التالية:';document.getElementById('installSteps').innerHTML='<li>افتح الموقع في Chrome عبر رابط HTTPS.</li><li>اضغط قائمة المتصفح ⋮.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» ثم أكّد.</li>'}
-  open(installHelp);
+ installBtn.addEventListener('click',()=>{
+  if(isStandalone()){installBtn.textContent='✅ التطبيق مثبت';installBtn.disabled=true;return;}
+  if(deferredPrompt){
+   const promptEvent=deferredPrompt;deferredPrompt=null;
+   try{
+    const promptResult=promptEvent.prompt();
+    Promise.resolve(promptResult).then(()=>promptEvent.userChoice).then(choice=>{
+     if(choice&&choice.outcome==='accepted'){installBtn.textContent='⏳ جارٍ تثبيت التطبيق';}
+     else{installBtn.textContent='📲 تثبيت كتطبيق';}
+    }).catch(()=>{installBtn.textContent='📲 تثبيت كتطبيق';});
+   }catch(error){installBtn.textContent='📲 تثبيت كتطبيق';}
+   return;
+  }
+  if(isIOS){showHelp('على iPhone أو iPad لا يتيح Safari نافذة تثبيت تلقائية من زر الموقع. استخدم قائمة المشاركة لإضافة التطبيق للشاشة الرئيسية.','<li>افتح الموقع في Safari.</li><li>اضغط زر المشاركة ⬆️.</li><li>اختر «إضافة إلى الشاشة الرئيسية»، ثم اضغط «إضافة».</li>');}
+  else{showHelp('المتصفح لم يرسل نافذة التثبيت المباشر لهذا الموقع حتى الآن. افتحه من Chrome عبر HTTPS، وانتظر تحميل الصفحة، ثم جرّب الزر مرة أخرى. إذا لم تظهر النافذة، استخدم قائمة Chrome.','<li>تأكد أن رابط الموقع يبدأ بـ HTTPS.</li><li>افتح قائمة Chrome ⋮.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، ثم أكّد.</li>');}
  });
- if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches){installBtn.textContent='✅ التطبيق مثبت';installBtn.disabled=true;}
+ if(isStandalone()){installBtn.textContent='✅ التطبيق مثبت';installBtn.disabled=true;}
 })();
 </script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>

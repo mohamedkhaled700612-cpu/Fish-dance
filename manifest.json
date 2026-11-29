@@ -2,7 +2,7 @@
   "name": "رقصة الأسماك — وضع القرآن الروحاني",
   "short_name": "الأسماك والقرآن",
   "start_url": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "any",
   "background_color": "#06132b",
   "theme_color": "#142344",
@@ -27,5 +27,7 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "id": "./",
+  "scope": "./"
 }
