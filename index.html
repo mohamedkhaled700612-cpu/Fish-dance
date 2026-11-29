@@ -35,6 +35,7 @@ input[type=file]{display:none}
 #qrBox{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,10,20,.7)}.qrCard{background:#f7f1e3;color:#102030;border-radius:22px;padding:18px;text-align:center;width:min(86%,320px)}.qrCard img{width:100%;image-rendering:pixelated;background:#fff;border-radius:10px}.qrCard p{font:700 1.6rem Cairo,sans-serif;letter-spacing:.2em;margin:8px 0}
 .quran-row select{min-height:40px;border:0;border-radius:18px;padding:0 10px;font:600 .88rem Cairo,sans-serif;max-width:48%}#tasbeeh.active{background:#d8c28a;color:#182016}#stopListen{background:rgba(200,70,70,.25);border:1px solid rgba(230,120,120,.7)}
 #txt{font:1rem Cairo,sans-serif;border:0;border-radius:999px;padding:8px 12px;width:7.5em;background:rgba(255,255,255,.92);color:#033}
+#qPanel #dailyAyah,#qPanel #dailyListen,#dailyInfo{grid-column:1/-1}#dailyListen.active{background:#d8c28a;color:#182016}#dailyNotify.active{background:#d8c28a;color:#182016}
 </style>
 </head>
 <body>
@@ -63,7 +64,12 @@ input[type=file]{display:none}
     <button id="qStatsToggle" class="qTool" type="button" aria-expanded="false">📊 إحصائيات الاستماع</button>
     <div id="qStatsBox" hidden></div>
     <select id="qSleep" aria-label="مؤقت النوم"><option value="0">⏲ بدون مؤقت</option><option value="15">⏲ 15 دقيقة</option><option value="30">⏲ 30 دقيقة</option><option value="60">⏲ ساعة</option></select>
+    <button id="wordGlow" class="qTool" type="button" aria-pressed="true">✨ تنوير الكلمات: شغال</button>
     <button id="tasbeeh" type="button">📿 تسبيح</button>
+    <button id="dailyAyah" type="button">🌅 آية اليوم</button>
+    <button id="dailyListen" type="button" aria-pressed="false">🔊 اسمع آية اليوم</button>
+    <button id="dailyNotify" class="qTool" type="button" aria-pressed="false">🔔 تذكير كل صباح</button>
+    <p id="dailyInfo" class="qInfo" aria-live="polite">آية جديدة كل يوم من المصحف، والسمك بيلف حواليها</p>
 </div>
 <div id="qrBox" role="dialog" aria-label="ربط بالـ QR" hidden><div class="qrCard"><strong>صوّر الكود بكاميرا الهاتف التاني</strong><img id="qrImg" alt="QR للانضمام للغرفة"><p id="qrCode"></p><button id="qrClose" type="button">تم</button></div></div>
 <div class="ui" id="ui">
@@ -419,8 +425,16 @@ async function startRecite(){
  if(qFullMode)saveQuranResume(true);
  if(au&&!au.paused){fadeOut(au);pb.textContent='▶ شغّل'}
  stopTasbeeh();const tok=++qToken;qUnlock.play().then(()=>{qUnlock.pause();qUnlock.currentTime=0}).catch(()=>{});
- baqUI(true);setQuran(true,false);emo='calm';mvT=0;curAyah=null;qLastTimed=-1;qFullMode=false;qTimings=[];qWaqfHold=false;qReciterStyle=['islam_sobhi','yasser_dosari'].includes(qR.value)?1:0;updateReciterInfo();updateSyncInfo('جاري تحميل توقيتات الآيات');armSleep();msg('⏳ تجهيز التلاوة المتواصلة...');
- try{
+ if(typeof dPlaying!=='undefined'&&dPlaying)stopDailyAudio();baqUI(true);setQuran(true,false);emo='calm';mvT=0;curAyah=null;qLastTimed=-1;qFullMode=false;qTimings=[];qWaqfHold=false;qReciterStyle=['islam_sobhi','yasser_dosari'].includes(qR.value)?1:0;updateReciterInfo();updateSyncInfo('جاري تحميل توقيتات الآيات');armSleep();msg('⏳ تجهيز التلاوة المتواصلة...');
+  window.qcActive=null;
+  try{
+  if(window.qcWanted&&qcWanted()){const qc=await qcPrepare(qS.value).catch(()=>null);if(tok!==qToken)return;
+   if(qc){window.qcActive=qc;qAyahs=[];qName=qc.name;qIdx=0;qFullMode=true;qActiveSurah=String(qS.value);qActiveReciter=String(qR.value);updateReciterInfo(qc.reciter);qResolvedReciter=qc.reciter;
+    const src=await audioSrc(qc.url);if(tok!==qToken)return;if(qPlayer.src!==src){qPlayer.src=src;qPlayer.load()}
+    const saved=readQuranResume();const at=saved&&saved.surah===String(qS.value)&&saved.reciter===String(qR.value)&&+saved.time>3?+saved.time:0;
+    if(at){const seek=()=>{if(tok!==qToken)return;try{qPlayer.currentTime=at}catch(e){}qPlay()};if(qPlayer.readyState>=1)seek();else qPlayer.addEventListener('loadedmetadata',seek,{once:true})}else{qPlayer.currentTime=0;qPlay()}
+    msg('✨ '+qName+' — الكلمات بتنوّر مع التلاوة');updateSyncInfo('تنوير الكلمات شغال');return}
+   updateSyncInfo('تنوير الكلمات مش متاح دلوقتي — عرض الآية كاملة')}
   const prepared=await (qPreparedPromise||queueSurahPreload());const {j,full}=prepared;if(tok!==qToken)return;
   qAyahs=j.data.ayahs;qName=j.data.name;qIdx=0;qFullMode=true;qActiveSurah=String(qS.value);qActiveReciter=String(qR.value);qPlayer.preload='auto';updateReciterInfo(full.reciter);qResolvedReciter=full.reciter;
   const src=await audioSrc(full.url);if(tok!==qToken)return;
@@ -429,7 +443,11 @@ async function startRecite(){
   if(resumeAt){const seek=()=>{if(tok!==qToken)return;try{qPlayer.currentTime=Math.min(resumeAt,Math.max(0,(qPlayer.duration||resumeAt)-1))}catch(e){}qPlay()};if(qPlayer.readyState>=1)seek();else qPlayer.addEventListener('loadedmetadata',seek,{once:true});}
   else{qPlayer.currentTime=0;qPlay()}
   msg(resumeAt?'⏯ استكمال من آخر موضع محفوظ — '+qName+' ('+Math.floor(resumeAt/60)+':'+String(Math.floor(resumeAt%60)).padStart(2,'0')+')':'📖 '+qName+' — '+qR.selectedOptions[0].text+' | تشغيل متواصل');
-  full.timingsPromise.then(t=>{if(tok!==qToken||!qFullMode)return;qTimings=Array.isArray(t)?t:[];if(qTimings.length){updateSyncInfo('جاهزة — عرض الآية حسب التوقيت المتاح');updateTimedAyah()}else updateSyncInfo('التوقيت غير متاح لهذا التسجيل؛ لن نخمن الآيات')});
+  full.timingsPromise.then(t=>{if(tok!==qToken||!qFullMode)return;qTimings=Array.isArray(t)?t:[];if(qTimings.length){updateSyncInfo('جاهزة — عرض الآية حسب التوقيت المتاح');updateTimedAyah()}else if(!['islam_sobhi','yasser_dosari'].includes(qR.value)){
+    // التسجيل الكامل مالوش توقيت آيات: نحوّل لتشغيل آية بآية علشان الآية المعروضة تبقى هي اللي بتتقرا بالظبط
+    updateSyncInfo('تحويل لتشغيل آية بآية لمزامنة دقيقة');qFullMode=false;try{qPlayer.pause()}catch(e){}
+    fetch(`https://api.alquran.cloud/v1/surah/${qS.value}/${qR.value}`).then(r=>r.json()).then(j=>{if(tok!==qToken)return;if(j.code!==200)throw Error('fallback');qAyahs=j.data.ayahs;qName=j.data.name;qIdx=0;msg('📖 '+qName+' — آية بآية');playAyah(tok)}).catch(()=>{if(tok===qToken)reciteEnd('تعذر تحميل التلاوة — تأكد من الإنترنت')})}
+   else updateSyncInfo('القارئ ده مالوش توقيت آيات؛ هيظهر اسم السورة بس بدل ما نخمن الآية')});
  }catch(e){if(tok!==qToken)return;qFullMode=false;qTimings=[];qAyahs=[];qIdx=0;
   // رجوع آمن للنظام السابق إذا تعذر مصدر السورة أو توقيتاتها
   try{if(['islam_sobhi','yasser_dosari'].includes(qR.value))throw Error('custom reciter fallback disabled');const r=await fetch(`https://api.alquran.cloud/v1/surah/${qS.value}/${qR.value}`);const j=await r.json();if(tok!==qToken)return;if(j.code!==200)throw Error('fallback');qAyahs=j.data.ayahs;qName=j.data.name;qIdx=0;msg('📖 تشغيل احتياطي — '+qName);playAyah(tok)}catch(x){if(tok===qToken)reciteEnd('تعذر تحميل التلاوة — تأكد من الإنترنت');}
@@ -479,7 +497,7 @@ updPrayer();setInterval(()=>{updPrayer();prayerQuiet()},20000);
 let au,fac,fileAn=null;const pb=document.getElementById('play');
 function ensure(){if(!au){au=new Audio();au.loop=true;au.playsInline=true;fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
 document.querySelector('label.btn').addEventListener('pointerdown',ensure);
-async function go(){if(!isPrimaryMusicDevice)return;if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
+async function go(){if(!isPrimaryMusicDevice)return;if(typeof dPlaying!=='undefined'&&dPlaying)stopDailyAudio();if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
 document.getElementById('file').onchange=e=>{if(!isPrimaryMusicDevice){e.target.value='';return}const f=e.target.files[0];if(!f)return;ensure();au.src=URL.createObjectURL(f);msg('🎵 '+f.name);go();gotSong()};
 pb.onclick=()=>{if(au.paused)go();else{au.pause();pb.textContent='▶ شغّل'}};
 function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.length;let S=0,b=0,m=0,h=0,cw=0,fl=0;
@@ -596,10 +614,9 @@ function drawAyah(text,ref){ctx.save();ctx.textAlign='center';ctx.direction='rtl
  for(let k=0;k<7;k++){ctx.font=`700 ${fs}px Amiri,'Noto Naskh Arabic',Cairo,serif`;L=wrapLines(text,W*.88);if(L.length*fs*1.7<H*.36||fs<12)break;fs*=.87}
  const lh=fs*1.7,y0=H*.07+fs;ctx.shadowColor='rgba(244,216,166,.6)';ctx.shadowBlur=14;ctx.fillStyle='rgba(246,231,199,.92)';
  L.forEach((l,k)=>ctx.fillText(l,W/2,y0+k*lh));ctx.shadowBlur=0;ctx.globalAlpha=.75;ctx.font=`600 ${Math.max(12,Math.min(16,fs*.55))}px Cairo,sans-serif`;ctx.fillText(ref,W/2,y0+L.length*lh);ctx.restore()}
-function drawVerse(t){if(tasbeehOn){drawTasbeeh();return}if(curAyah){drawAyah(curAyah.text,curAyah.ref);return}const per=10000,k=Math.floor(t/per)%QURAN_VERSES.length,f=(t%per)/per,al=Math.min(1,f*5,(1-f)*5)*.85,[v,ref]=QURAN_VERSES[k];
- ctx.save();ctx.textAlign='center';ctx.direction='rtl';ctx.globalAlpha=al;ctx.shadowColor='rgba(244,216,166,.6)';ctx.shadowBlur=18;ctx.fillStyle='#f6e7c7';
- ctx.font=`700 ${Math.max(20,Math.min(40,W*.065))}px Amiri, 'Noto Naskh Arabic', Cairo, serif`;ctx.fillText('﴿ '+v+' ﴾',W/2,H*.3,W*.92);
- ctx.shadowBlur=0;ctx.globalAlpha=al*.75;ctx.font=`600 ${Math.max(12,Math.min(16,W*.035))}px Cairo, sans-serif`;ctx.fillText(ref,W/2,H*.3+Math.max(26,Math.min(44,W*.07)));ctx.restore();}
+function drawVerse(t){if(tasbeehOn){drawTasbeeh();return}if(window.qcActive&&reciteOn&&qFullMode&&window.qcDraw&&qcDraw())return;if(curAyah){drawAyah(curAyah.text,curAyah.ref);return}
+ // مفيش آيات عشوائية: يظهر بس اللي بيتقرا فعلاً. قبل أول آية (الاستعاذة) أو لو التوقيت مش متاح، يظهر اسم السورة بس
+ if((reciteOn||remoteQuran)&&qName)drawAyah(qName,qR.selectedOptions[0]?.text||'')}
 function drawQuranWorld(t){
  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#06132b');g.addColorStop(.55,'#142344');g.addColorStop(1,'#080e20');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  const mx=W*.78,my=H*.17,mr=Math.min(W,H)*.065;let halo=ctx.createRadialGradient(mx,my,1,mx,my,mr*3.4);halo.addColorStop(0,'rgba(244,218,166,.24)');halo.addColorStop(1,'rgba(244,218,166,0)');ctx.fillStyle=halo;ctx.fillRect(mx-mr*3.4,my-mr*3.4,mr*6.8,mr*6.8);
@@ -686,6 +703,127 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  if(qA&&!quranMode&&nextPr)drawAyah((nextPr.at>Date.now()?'اقترب أذان ':'حان وقت صلاة ')+nextPr.n,PLACE.name);
  ctx.restore();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+</script>
+<script>
+// ===== آية اليوم: آية ثابتة لكل يوم من نص المصحف (alquran.cloud) =====
+const DAILY_KEY='fishDailyAyah',DAILY_ON='fishDailyNotify';
+function dayKey(){return new Date().toLocaleDateString('en-CA')}
+function dayAyahNum(k,shift=0){const d=Math.floor(Date.parse(k)/864e5);return((d*7919+shift*131)%6236+6236)%6236+1}
+async function fetchDailyAyah(){
+ const k=dayKey();try{const c=JSON.parse(localStorage.getItem(DAILY_KEY)||'null');if(c&&c.day===k&&c.n)return c}catch(e){}
+ for(let t=0;t<5;t++){const r=await fetch(`https://api.alquran.cloud/v1/ayah/${dayAyahNum(k,t)}/quran-uthmani`);const j=await r.json();if(j.code!==200)throw Error('ayah');
+  let tx=j.data.text;if(j.data.numberInSurah===1&&j.data.surah.number!==1&&/^\ufeff?بِسْمِ/.test(tx))tx=tx.replace(/^\ufeff?/,'').split(' ').slice(4).join(' ');
+  if(tx.length<40&&t<4)continue; // نتجنب الحروف المقطعة والآيات القصيرة جداً
+  const a={day:k,n:j.data.number,sajda:!!j.data.sajda,text:tx,ref:j.data.surah.name+' — آية '+j.data.numberInSurah};try{localStorage.setItem(DAILY_KEY,JSON.stringify(a))}catch(e){}return a}
+}
+let dailyT=0;
+async function showDailyAyah(auto){
+ if(reciteOn||tasbeehOn){if(!auto)msg('وقّف التلاوة/التسبيح الأول عشان تشوف آية اليوم');return false}
+ if(!auto&&typeof au!=='undefined'&&au&&!au.paused){if(!confirm('الأغنية شغالة. توقفها وتعرض آية اليوم؟'))return false;fadeOut(au);pb.textContent='▶ شغّل'}
+ try{const a=await fetchDailyAyah();curAyah={text:a.text,ref:'🌅 آية اليوم — '+a.ref};setQuran(true,false);pulseFishFormation();panel(false);msg('🌅 آية اليوم');
+  clearTimeout(dailyT);dailyT=setTimeout(()=>{if(!reciteOn&&!dPlaying&&curAyah&&curAyah.ref.startsWith('🌅')){curAyah=null;setQuran(false);msg('')}},auto?30000:60000);return true}
+ catch(e){msg('تعذر تحميل آية اليوم — تأكد من الإنترنت');return false}
+}
+function dailyUI(){const on=localStorage.getItem(DAILY_ON)==='1',b=document.getElementById('dailyNotify');b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));b.textContent=on?'🔔 التذكير الصباحي شغال':'🔔 تذكير كل صباح'}
+async function toggleDailyNotify(){
+ const info=document.getElementById('dailyInfo');
+ if(localStorage.getItem(DAILY_ON)==='1'){localStorage.setItem(DAILY_ON,'0');try{const r=await navigator.serviceWorker.ready;await r.periodicSync?.unregister('daily-ayah')}catch(e){}dailyUI();info.textContent='التذكير اتقفل';return}
+ if(!('Notification'in window)){info.textContent='الموبايل ده مش بيدعم الإشعارات';return}
+ if(await Notification.requestPermission()!=='granted'){info.textContent='لازم تسمح بالإشعارات من إعدادات المتصفح';return}
+ localStorage.setItem(DAILY_ON,'1');dailyUI();
+ let bg=false;try{const r=await navigator.serviceWorker.ready;if('periodicSync'in r){const st=await navigator.permissions.query({name:'periodic-background-sync'});if(st.state==='granted'){await r.periodicSync.register('daily-ayah',{minInterval:12*36e5});bg=true}}}catch(e){}
+ info.textContent=bg?'هيوصلك إشعار بآية اليوم الصبح. المتصفح بيحدد التوقيت بالظبط، فممكن يتأخر شوية.':'الإشعار في الخلفية مش متاح هنا (محتاج كروم أندرويد والتطبيق متثبّت). آية اليوم هتظهر أول ما تفتح اللعبة كل يوم.'
+}
+
+// ===== الاستماع لآية اليوم: السمك يتنفس مع صوت القارئ =====
+let dPlayer=null,dCtx=null,dAn=null,dBuf=null,dVoice=0,dSil=0,dSajdaUntil=0,dPlaying=false,dLastGlow=0;
+function makeDailyPlayer(cors){const p=new Audio();p.playsInline=true;p.setAttribute('playsinline','');dAn=null;
+ if(cors){p.crossOrigin='anonymous';try{dCtx=dCtx||new(window.AudioContext||window.webkitAudioContext)();const src=dCtx.createMediaElementSource(p);dAn=dCtx.createAnalyser();dAn.fftSize=1024;dBuf=new Float32Array(dAn.fftSize);src.connect(dAn);dAn.connect(dCtx.destination)}catch(e){dAn=null}}
+ return p}
+function dailyListenUI(on){const b=document.getElementById('dailyListen');b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));b.textContent=on?'⏹ إيقاف الاستماع لآية اليوم':'🔊 اسمع آية اليوم'}
+function stopDailyAudio(){dPlaying=false;if(dPlayer){dPlayer.pause();dPlayer.removeAttribute('src');dPlayer.load()}dailyListenUI(false)}
+function dTick(){if(!dPlaying)return;const now=performance.now();let lv;
+ if(dAn){dAn.getFloatTimeDomainData(dBuf);let s=0;for(let i=0;i<dBuf.length;i++)s+=dBuf[i]*dBuf[i];lv=Math.min(1,Math.sqrt(s/dBuf.length)*7)}
+ else lv=.45+.35*Math.sin(now/1700); // لو المتصفح منع تحليل الصوت: تنفّس هادي ثابت
+ if(lv>dVoice+.25&&now-dLastGlow>1400){dLastGlow=now;pulseFishFormation()} // بداية مقطع جديد في التلاوة
+ dVoice+=(lv-dVoice)*(lv>dVoice?.2:.05);dSil=lv<.05?dSil+1:0;requestAnimationFrame(dTick)}
+async function playDailyAyah(){
+ if(dPlaying){stopDailyAudio();msg('');return}
+ if(!await showDailyAyah(false))return;clearTimeout(dailyT);
+ const info=document.getElementById('dailyInfo');
+ try{const a=await fetchDailyAyah(),ed=/^ar\./.test(qR.value)?qR.value:'ar.alafasy';
+  const j=await(await fetch(`https://api.alquran.cloud/v1/ayah/${a.n}/${ed}`)).json();if(j.code!==200||!j.data.audio)throw Error('audio');
+  const url=j.data.audio.replace(/^http:/,'https:');
+  const start=cors=>{dPlayer=makeDailyPlayer(cors);dPlayer.src=url;
+   dPlayer.onerror=()=>{if(cors&&dPlaying)start(false);else{stopDailyAudio();msg('تعذر تشغيل الصوت — تأكد من الإنترنت')}};
+   dPlayer.onended=()=>{stopDailyAudio();
+    if(a.sajda){dSajdaUntil=performance.now()+8000;msg('۩ آية سجدة')}
+    dailyT=setTimeout(()=>{if(!reciteOn&&curAyah&&curAyah.ref.startsWith('🌅')){curAyah=null;setQuran(false);msg('')}},a.sajda?12000:9000)};
+   if(dCtx&&dCtx.state!=='running')dCtx.resume();
+   return dPlayer.play()};
+  dPlaying=true;dailyListenUI(true);await start(true);dTick();msg('🔊 آية اليوم بصوت '+(j.data.edition?.name||'القارئ'))}
+ catch(e){stopDailyAudio();info.textContent='تعذر تشغيل آية اليوم بالصوت — تأكد من الإنترنت'}
+}
+document.getElementById('dailyListen').onclick=playDailyAyah;
+// تعديل تشكيلات القرآن وقت الاستماع: الدوائر تتسع مع الصوت، وتهدأ في الوقف، والسجود عند آية السجدة
+const _quranTarget=quranTarget;
+quranTarget=function(i,t){
+ if(performance.now()<dSajdaUntil)return prayerTarget(i,8400);
+ const p=_quranTarget(i,t);if(!dPlaying)return p;
+ const k=dSil>30?.9:1+dVoice*.12;return[cx+(p[0]-cx)*k,cy+(p[1]-cy)*k]};
+document.getElementById('dailyAyah').onclick=()=>showDailyAyah(false);
+document.getElementById('dailyNotify').onclick=toggleDailyNotify;dailyUI();
+// فتح من الإشعار، أو أول فتحة في اليوم والتذكير شغال
+(function(){const u=new URL(location.href),fromNote=u.searchParams.get('ayah')==='today';if(fromNote)history.replaceState(null,'',u.pathname);
+ const seen=localStorage.getItem('fishDailySeen'),first=seen!==dayKey();
+ if(fromNote||(first&&localStorage.getItem(DAILY_ON)==='1')){localStorage.setItem('fishDailySeen',dayKey());setTimeout(()=>showDailyAyah(true),1200)}})();
+</script>
+<script>
+// ===== تنوير الكلمات: صوت + نص + توقيت كل كلمة من Quran.com (نفس المصدر علشان التوقيت يبقى مظبوط) =====
+const QC='https://api.quran.com/api/v4',qcCache=new Map();let qcRecList=null;
+window.qcWanted=()=>localStorage.getItem('fishWordGlow')!=='0'&&qR.value!=='islam_sobhi';
+function wordGlowUI(){const on=localStorage.getItem('fishWordGlow')!=='0',b=document.getElementById('wordGlow');b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.textContent='✨ تنوير الكلمات: '+(on?'شغال':'مقفول')}
+document.getElementById('wordGlow').onclick=()=>{localStorage.setItem('fishWordGlow',localStorage.getItem('fishWordGlow')==='0'?'1':'0');wordGlowUI();msg('يتطبق من التلاوة الجاية')};wordGlowUI();
+async function qcJson(u){const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()}
+const qcName=r=>String(r.name||r.reciter_name||r.translated_name?.name||'');
+async function qcReciter(){
+ if(!qcRecList)qcRecList=(await qcJson(QC+'/resources/chapter_reciters?language=en')).reciters||[];
+ const terms={alafasy:['afasy'],minshawi:['minshawi'],abdulbasit:['basit'],husary:['husary','hussary'],yasser_dosari:['dussary','dosari','dossari','dusari']}[reciterKey()];if(!terms)throw Error('no reciter');
+ const st=r=>String(r.style?.name||r.style||'').toLowerCase(),all=qcRecList.filter(r=>terms.some(t=>qcName(r).toLowerCase().includes(t)));
+ const r=all.find(x=>!st(x).includes('mujawwad'))||all[0];if(!r)throw Error('no reciter');return r}
+window.qcPrepare=async function(surah){
+ const rec=await qcReciter(),key=rec.id+':'+surah;if(qcCache.has(key))return qcCache.get(key);
+ const af=(await qcJson(`${QC}/chapter_recitations/${rec.id}/${surah}?segments=true`)).audio_file;
+ if(!af?.audio_url||!af.timestamps?.some(x=>x.segments?.some(g=>g.length>=3)))throw Error('no word timings');
+ const words={};let pg=1,tot=1;
+ do{const j=await qcJson(`${QC}/verses/by_chapter/${surah}?words=true&word_fields=text_uthmani&per_page=50&page=${pg}`);
+  for(const v of j.verses||[])words[v.verse_key]=(v.words||[]).map(w=>({p:w.position,t:w.text_uthmani||w.text||'',end:w.char_type_name==='end'}));
+  tot=j.pagination?.total_pages||1;pg++}while(pg<=tot);
+ const ts=af.timestamps.map(x=>({k:x.verse_key,a:+x.timestamp_from,b:+x.timestamp_to,seg:(x.segments||[]).filter(g=>g.length>=3)})).sort((x,y)=>x.a-y.a);
+ const qc={url:af.audio_url,ts,words,name:(qS.selectedOptions[0]?.text||'').replace(/^\d+\.\s*/,''),reciter:qcName(rec)||'القارئ',last:null,boxes:[]};
+ qcCache.set(key,qc);return qc};
+window.qcDraw=function(){const qc=window.qcActive,ms=qPlayer.currentTime*1000;
+ let lo=0,hi=qc.ts.length-1,v=null;while(lo<=hi){const m=(lo+hi)>>1,x=qc.ts[m];if(ms<x.a)hi=m-1;else if(ms>=x.b)lo=m+1;else{v=x;break}}
+ v=v||qc.last;if(!v)return false; // قبل أول آية: يظهر اسم السورة
+ const ws=qc.words[v.k]||[];if(!ws.length)return false;
+ if(v!==qc.last){qc.last=v;curAyah={text:ws.filter(w=>!w.end).map(w=>w.t).join(' '),ref:qName+' — آية '+v.k.split(':')[1]};pulseFishFormation();try{fishSend({type:'q-ayah',text:curAyah.text,ref:curAyah.ref,reciter:qResolvedReciter})}catch(e){}}
+ let cur=-1,done=0;for(const g of v.seg){if(ms>=g[1]&&ms<g[2])cur=g[0];if(ms>=g[2])done=Math.max(done,g[0])}
+ ctx.save();ctx.direction='rtl';ctx.textAlign='right';let fs=Math.max(18,Math.min(34,W*.058)),lines,sp;
+ for(let k=0;k<7;k++){ctx.font=`700 ${fs}px Amiri,'Noto Naskh Arabic',Cairo,serif`;sp=fs*.32;lines=[[]];let lw=0;
+  for(const w of ws){const ww=ctx.measureText(w.t).width;if(lw+ww>W*.88&&lines[lines.length-1].length){lines.push([]);lw=0}lines[lines.length-1].push({w,ww});lw+=ww+sp}
+  if(lines.length*fs*1.7<H*.36||fs<12)break;fs*=.87}
+ const lh=fs*1.7,y0=H*.07+fs;qc.boxes=[];
+ lines.forEach((ln,li)=>{let x=W/2+(ln.reduce((a,b)=>a+b.ww,0)+sp*(ln.length-1))/2;const y=y0+li*lh;
+  for(const {w,ww} of ln){const on=w.p===cur&&!w.end,past=!w.end&&w.p<=done;
+   ctx.shadowColor=on?'rgba(255,214,130,.95)':'rgba(244,216,166,.5)';ctx.shadowBlur=on?24:10;
+   ctx.fillStyle=on?'#ffe08a':past?'rgba(246,231,199,.92)':'rgba(246,231,199,.5)';ctx.fillText(w.t,x,y);
+   const g=!w.end&&v.seg.find(s=>s[0]===w.p);if(g)qc.boxes.push({x1:x-ww,x2:x,y1:y-fs,y2:y+fs*.4,t:g[1]});x-=ww+sp}});
+ ctx.shadowBlur=0;ctx.globalAlpha=.75;ctx.textAlign='center';ctx.font=`600 ${Math.max(12,Math.min(16,fs*.55))}px Cairo,sans-serif`;ctx.fillStyle='rgba(246,231,199,.92)';
+ ctx.fillText(curAyah?.ref||'',W/2,y0+lines.length*lh);ctx.restore();return true};
+// دوس على أي كلمة: التلاوة ترجع لها
+document.getElementById('c').addEventListener('pointerup',e=>{const qc=window.qcActive;if(!qc||!reciteOn||!qFullMode)return;
+ const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height,b=qc.boxes.find(b=>x>=b.x1&&x<=b.x2&&y>=b.y1&&y<=b.y2);
+ if(b){qPlayer.currentTime=b.t/1000;msg('↩ إعادة من الكلمة')}});
 </script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
