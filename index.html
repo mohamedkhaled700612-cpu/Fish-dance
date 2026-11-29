@@ -61,7 +61,10 @@ input[type=file]{display:none}
   <label>العرض الصوتي <input type="checkbox" id="sV"></label>
   <label>تشغيل وضع القرآن تلقائيًا <input type="checkbox" id="qAuto" checked></label>
   <label>تنبيه مواقيت الصلاة <input type="checkbox" id="sP" checked></label>
+  <label>تشغيل الأذان تلقائيًا (يوقف الأغنية/التلاوة ويكمّلها بعده) <input type="checkbox" id="sAdhan" checked></label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="adhanTest" style="flex:1;min-height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:inherit;font:600 .85rem Cairo,sans-serif">🔊 جرّب الأذان</button><button type="button" id="adhanPick" style="flex:1;min-height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:inherit;font:600 .85rem Cairo,sans-serif">🎙️ صوت أذان من الموبايل</button><input type="file" id="adhanFile" accept="audio/*" hidden></div>
 </div>
+<button id="adhanStop" type="button" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:60;min-height:48px;padding:0 22px;border:0;border-radius:24px;background:#d8c28a;color:#182016;font:700 1rem Cairo,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)">⏹ إيقاف الأذان وكمّل</button>
 <button id="showMenu" type="button" aria-label="إظهار القائمة">☰ إظهار القائمة</button>
 <button id="hideMenu" type="button" aria-label="إخفاء القائمة">✕ إخفاء القائمة</button>
 <div id="qPanel" role="dialog" aria-label="لوحة القرآن" hidden>
@@ -567,17 +570,70 @@ function updPrayer(){const el=document.getElementById('prayerLine');if(!prOn){ne
  const now=Date.now();let ts=prTimes(new Date()),k=ts.findIndex(x=>x-now>-12e4);nextPr=k<0?{n:PR_N[0],at:prTimes(new Date(now+864e5))[0]}:{n:PR_N[k],at:ts[k]};
  const m=Math.round((nextPr.at-now)/6e4),tm=nextPr.at.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
  el.textContent=m<=0?`🕌 حان الآن وقت صلاة ${nextPr.n}`:`🕌 ${nextPr.n} ${tm} — بعد ${m>=60?Math.floor(m/60)+' س '+(m%60)+' د':m+' دقيقة'} (${PLACE.name})`;
- if(m<=5&&m>-2&&prAlerted!==+nextPr.at){prAlerted=+nextPr.at;msg(`🕌 اقترب أذان ${nextPr.n}`);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}}}
+ if(m<=5&&m>-2&&prAlerted!==+nextPr.at){prAlerted=+nextPr.at;msg(`🕌 اقترب أذان ${nextPr.n} — هنوقف الصوت وقت الأذان ونكمّله بعده`);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}}}
 let prPaused=0;
 function prayerNear(){if(!nextPr)return false;const m=(nextPr.at-Date.now())/6e4;return m<=5&&m>-2}
-function prayerQuiet(){if(prOn&&prayerNear()&&au&&!au.paused&&prPaused!==+nextPr.at){prPaused=+nextPr.at;fadeOut(au,()=>{pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min')});msg('🕌 الأغنية هديت لاقتراب أذان '+nextPr.n+' — تقدر تكملها بعد الصلاة');}}
-updPrayer();setInterval(()=>{updPrayer();prayerQuiet()},20000);
+// (اتشال التهدئة قبل الأذان بـ5 دقايق: دلوقتي الصوت بيقف وقت الأذان نفسه ويكمّل بعده)
+updPrayer();setInterval(updPrayer,20000);
 let au,fac,fileAn=null;const pb=document.getElementById('play');
-function ensure(){if(!au){au=new Audio();au.loop=true;au.playsInline=true;['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>au.addEventListener(ev,syncMusicPlayer));fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
+function ensure(){if(!au){au=new Audio();au.loop=true;au.playsInline=true;['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>au.addEventListener(ev,syncMusicPlayer));au.addEventListener('play',()=>{if(adhanOn){adhanResume=null;endAdhan()}});fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
 document.querySelector('label.btn').addEventListener('pointerdown',ensure);
-async function go(){if(!isPrimaryMusicDevice)return;if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
+async function go(){if(!isPrimaryMusicDevice)return;if(adhanOn){adhanResume=null;endAdhan()}if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
 document.getElementById('file').onchange=e=>{if(!isPrimaryMusicDevice){e.target.value='';return}const f=e.target.files[0];if(!f)return;musicSegment='soft';musicSegmentSince=performance.now();ensure();au.src=URL.createObjectURL(f);musicPlayer.hidden=false;msg('🎵 '+f.name);syncMusicPlayer();go();gotSong()};
 pb.onclick=()=>{if(au.paused)go();else{au.pause();pb.textContent='▶ شغّل'}};
+// ===== الأذان: يوقف الأغنية أو التلاوة وقت الأذان، يشغّل الأذان، وبعده يكمّل من نفس المكان =====
+const ADHAN_SRC={n:['https://cdn.jsdelivr.net/gh/AalianKhan/adhans@master/adhan.mp3','https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan.mp3','https://www.islamcan.com/audio/adhan/azan1.mp3'],
+ f:['https://cdn.jsdelivr.net/gh/AalianKhan/adhans@master/adhan_fajr.mp3','https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan_fajr.mp3']};
+const ADHAN_CACHE='quran-adhan';
+let adhanOn=false,adhanResume=null,adhanName='',adhanUnlocked=false,adhanEnabled=true,adhanDone=0,adObj=null;
+try{adhanEnabled=localStorage.getItem('fishAdhan')!=='0';adhanDone=+localStorage.getItem('fishAdhanDone')||0}catch(e){}
+const adP=new Audio();adP.playsInline=true;adP.preload='auto';adP.setAttribute('playsinline','');
+const sAd=document.getElementById('sAdhan'),adStop=document.getElementById('adhanStop'),adFile=document.getElementById('adhanFile');sAd.checked=adhanEnabled;
+sAd.onchange=e=>{adhanEnabled=e.target.checked;try{localStorage.setItem('fishAdhan',adhanEnabled?'1':'0')}catch(x){}};
+// نجهّز صوت الأذان أوفلاين مرة واحدة
+async function prepAdhan(fajr){try{const c=await caches.open(ADHAN_CACHE),k=fajr?'./adhan-fajr':'./adhan';if(await c.match(k))return;
+ for(const u of ADHAN_SRC[fajr?'f':'n']){try{const r=await fetch(u,{mode:'cors'});if(r.ok){await c.put(k,new Response(await r.blob(),{headers:{'Content-Type':'audio/mpeg'}}));return}}catch(e){}}}catch(e){}}
+// أول لمسة على الشاشة "تفتح" مشغّل الأذان عشان المتصفح يسمحله يشتغل لوحده بعدين
+function adhanUnlock(){if(adhanUnlocked||adhanOn)return;adhanUnlocked=true;adP.src=SILENT;adP.volume=0;adP.play().then(()=>{adP.pause();adP.volume=1}).catch(()=>{adhanUnlocked=false;adP.volume=1});prepAdhan(false);prepAdhan(true)}
+addEventListener('pointerdown',adhanUnlock,{capture:true});
+async function adhanSources(fajr){const list=[];try{const c=await caches.open(ADHAN_CACHE),r=await c.match('./adhan-custom')||await c.match(fajr?'./adhan-fajr':'./adhan');
+ if(r){if(adObj)URL.revokeObjectURL(adObj);adObj=URL.createObjectURL(await r.blob());list.push(adObj)}}catch(e){}
+ return[...new Set([...list,...ADHAN_SRC[fajr?'f':'n'],...ADHAN_SRC.n])]}
+async function playAdhanSound(){const fajr=adhanName===PR_N[0];
+ for(const u of await adhanSources(fajr)){if(!adhanOn)return true;try{adP.src=u;adP.volume=1;await adP.play();return true}catch(e){if(e&&e.name==='NotAllowedError')return'blocked'}}
+ return false}
+async function startAdhan(name){if(adhanOn)return;adhanOn=true;adhanName=name;
+ adhanResume={song:!!(au&&au.src&&!au.paused),quran:!!(reciteOn&&qPlayer.src&&qPlayer.src!==SILENT&&!qPlayer.paused),tok:qToken};
+ if(adhanResume.song){fadeOut(au,()=>{pb.textContent='▶ شغّل'})}
+ if(adhanResume.quran){fadeOut(qPlayer)}
+ adStop.textContent='⏹ إيقاف الأذان وكمّل';delete adStop.dataset.blocked;adStop.hidden=false;
+ const what=adhanResume.quran?'التلاوة':adhanResume.song?'الأغنية':'';
+ msg(`🕌 حان الآن أذان ${name}`+(what?` — وقّفنا ${what} وهتكمل بعد الأذان`:''));
+ try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(x){}
+ await new Promise(r=>setTimeout(r,what?1500:0)); // نستنى الصوت يهدى الأول
+ if(!adhanOn)return;
+ const r=await playAdhanSound();
+ if(r==='blocked'){adStop.textContent='▶ اضغط لتشغيل الأذان';adStop.dataset.blocked='1';msg('🔇 المتصفح منع صوت الأذان — اضغط الزرار تحت');return}
+ if(r!==true)endAdhan('⚠️ صوت الأذان ما اشتغلش (اتأكد من النت) — كمّلنا اللي كان شغال');}
+function endAdhan(note){if(!adhanOn)return;adhanOn=false;try{adP.pause()}catch(e){}adStop.hidden=true;
+ const r=adhanResume;adhanResume=null;
+ if(!r||(!r.song&&!r.quran)){msg(note||'🤍 انتهى الأذان — اللهم رب هذه الدعوة التامة والصلاة القائمة');return}
+ setTimeout(()=>{
+  if(r.quran&&reciteOn&&r.tok===qToken&&qPlayer.paused){qPlayer.volume=1;qPlay();msg(note||'🤍 انتهى الأذان — نكمّل التلاوة من نفس المكان')}
+  else if(r.song&&au&&au.src&&au.paused&&!reciteOn&&!tasbeehOn){try{fac&&fac.resume()}catch(e){}au.volume=1;au.play().then(()=>{pb.textContent='⏸ إيقاف'}).catch(()=>{pb.textContent='▶ شغّل';pb.hidden=false;msg('دوس ▶ شغّل عشان الأغنية تكمل')});msg(note||'🤍 انتهى الأذان — نكمّل الأغنية من نفس المكان')}
+  else if(note)msg(note)},note?300:2500);}
+adP.onended=()=>{if(adhanOn)endAdhan()};
+adStop.onclick=()=>{if(adStop.dataset.blocked){delete adStop.dataset.blocked;adStop.textContent='⏹ إيقاف الأذان وكمّل';playAdhanSound().then(r=>{if(r!==true)endAdhan('⚠️ صوت الأذان ما اشتغلش — كمّلنا اللي كان شغال')});return}endAdhan()};
+// لو المستخدم شغّل التلاوة بنفسه أثناء الأذان: نقفل الأذان من غير ما نرجّع حاجة
+qPlayer.addEventListener('play',()=>{if(adhanOn&&qPlayer.src!==SILENT){adhanResume=null;endAdhan()}});
+function adhanTick(){if(!prOn||!adhanEnabled||adhanOn||!nextPr||document.hidden)return; // الأذان يشتغل بس والموقع مفتوح قدامك
+const d=Date.now()-nextPr.at;
+ if(d>=0&&d<90000&&adhanDone!==+nextPr.at){adhanDone=+nextPr.at;try{localStorage.setItem('fishAdhanDone',String(adhanDone))}catch(e){}startAdhan(nextPr.n)}}
+setInterval(adhanTick,3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&adhanOn)endAdhan()});
+document.getElementById('adhanTest').onclick=()=>{if(adhanOn)endAdhan();else{adhanUnlock();startAdhan(nextPr?nextPr.n:'الظهر')}};
+document.getElementById('adhanPick').onclick=()=>adFile.click();
+adFile.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const c=await caches.open(ADHAN_CACHE);await c.put('./adhan-custom',new Response(f,{headers:{'Content-Type':f.type||'audio/mpeg'}}));msg('✓ هيتشغّل الأذان ده في مواعيد الصلاة: '+f.name)}catch(x){msg('⚠️ ما قدرتش أحفظ ملف الأذان')}e.target.value=''};
 // مشغل الأغاني: تقدم، استكمال، مستوى الصوت، وإيقاف واضح.
 const musicPlayer=document.getElementById('musicPlayer'),musicToggle=document.getElementById('musicToggle'),musicSeek=document.getElementById('musicSeek'),musicCurrent=document.getElementById('musicCurrent'),musicDuration=document.getElementById('musicDuration'),musicVolume=document.getElementById('musicVolume');
 const timeLabel=v=>{if(!Number.isFinite(v)||v<0)return'0:00';const m=Math.floor(v/60),sec=Math.floor(v%60);return m+':'+String(sec).padStart(2,'0')};
@@ -917,7 +973,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  if(quranMode){const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,Math.min(W,H)*.48);glow.addColorStop(0,'rgba(231,207,151,.12)');glow.addColorStop(1,'rgba(231,207,151,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H)}
  if(E.tint&&dance>.3&&!quranMode){ctx.fillStyle=E.tint;ctx.globalAlpha=dance;ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1}
  ctx.globalCompositeOperation='lighter';for(let k=sparks.length-1;k>=0;k--){const q=sparks[k];q.l-=.02*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.vy<0||q.h!=210){q.vx*=.95;q.vy*=.95;q.y-=.5*dt}if(q.l<=0||q.y>H){sparks.splice(k,1);continue}ctx.fillStyle=`hsla(${q.h},100%,75%,${Math.min(1,q.l)})`;ctx.beginPath();ctx.arc(q.x,q.y,2.5*Math.min(1,q.l)+1,0,TAU);ctx.fill()}
- if(qA&&!quranMode&&nextPr)drawAyah((nextPr.at>Date.now()?'اقترب أذان ':'حان وقت صلاة ')+nextPr.n,PLACE.name);
+ if(adhanOn&&!quranMode)drawAyah('اللهُ أكبر ... حيَّ على الصلاة','🕌 أذان '+adhanName);else if(qA&&!quranMode&&nextPr)drawAyah((nextPr.at>Date.now()?'اقترب أذان ':'حان وقت صلاة ')+nextPr.n,PLACE.name);
  ctx.restore();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
