@@ -42,7 +42,7 @@ input[type=file]{display:none}
 <div id="set" hidden>
   <label>عدد السمك <input type="range" id="sN" min="20" max="90" step="2"></label>
   <label>حساسية المايك <input type="range" id="sS" min=".5" max="3" step=".1"></label>
-  <label>الإحساس <select id="sE"><option value="auto">تلقائي</option><option value="sad">😢 حزينة</option><option value="calm">💗 رايقة</option><option value="happy">😄 مبهجة</option><option value="hype">🔥 حماس</option></select></label>
+  <label>الإحساس <select id="sE"><option value="auto">تلقائي</option><option value="sad">😢 حزينة</option><option value="calm">💗 رايقة</option><option value="happy">😄 مبهجة</option><option value="hype">🔥 حماس</option><option value="tarab">🎻 طربي</option></select></label>
   <label>البحر <select id="sT"><option value="ocean">🌊 عادي</option><option value="night">🌙 بالليل</option><option value="coral">🪸 شعاب مرجانية</option><option value="arctic">🧊 قطبي</option></select></label>
   <label>العرض الصوتي <input type="checkbox" id="sV"></label>
   <label>تشغيل وضع القرآن تلقائيًا <input type="checkbox" id="qAuto" checked></label>
@@ -288,7 +288,7 @@ const qAutoControl=document.getElementById('qAuto');
 qAutoControl.checked=quranAuto;
 qAutoControl.addEventListener('change',e=>{quranAuto=e.target.checked;if(!quranAuto&&quranMode){quranMode=false;const b=document.getElementById('quranMode');b.classList.remove('active');b.setAttribute('aria-pressed','false');}msg(quranAuto?'التشغيل التلقائي مفعّل — تحليل صوتي تقريبي':'التشغيل التلقائي متوقف — يمكنك التشغيل اليدوي');});
 
-function target(m,i,t){const u=i/N;
+function target(m,i,t){const u=i/N;if(MV2&&MV2[m])return MV2[m](i,u,t);
  if(UNIT[m]){let[p,q]=UNIT[m](u);if(ROT[m]){const c=Math.cos(rot),s=Math.sin(rot);[p,q]=[p*c-q*s,p*s+q*c]}return[cx+p*Rr,cy+q*Rr]}
  if(m=='text'&&tPts.length){const q=tPts[i%tPts.length];return[cx+q[0]*Rr*1.5,cy+q[1]*Rr*1.5]}
  if(m=='draw'&&dPts.length)return dPts[i%dPts.length];
@@ -314,7 +314,7 @@ const EMO={
  happy:{n:'😄 مبهجة',m:['conga','bounce','wave','star','couples','smile','fountain','checker','infinity','butterfly','dna'],sp:11,k:.03,r:.5,tint:'rgba(255,210,90,.06)',glow:-1,shk:4,pl:.25,ch:8},
  hype:{n:'🔥 حماس',m:['vortex','burst','star','rose','conga','bounce','galaxy','atom','funnel','dna','fountain','checker','ripple'],sp:16,k:.04,r:.9,tint:'',glow:-1,shk:14,pl:.4,ch:4}};
 let emo='calm',cand='calm',candT=0,mv='circle',mvT=0;
-function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=='draw'))return;const a=EMO[emo].m;let n;do n=a[R()*a.length|0];while(n===mv);mv=n;mvT=0}
+function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=='draw'))return;const a=EMO[emo].m;let n;do n=a[R()*a.length|0];while(n===mv||(mvRec&&a.length>5&&mvRec.includes(n)));mv=n;mvT=0;if(mvRec){mvRec.push(n);if(mvRec.length>4)mvRec.shift()}}
 // ===== الصوت =====
 let an=null,data,prev,level=0,bass=0,bavg=0,mid=0,treb=0,dance=0,eS=.1,cS=.1,tS=.1,fluxA=0,onR=0,bpm=0,lastBeat=0,beatN=0,flash=0,burst=0,shake=0,hueG=0;const ints=[];
 function setup(src){const ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.6;data=new Uint8Array(an.frequencyBinCount);prev=new Uint8Array(data.length);src(ac).connect(an);recDest=ac.createMediaStreamDestination();an.connect(recDest);document.getElementById('ui').classList.add('min');try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}return ac}
@@ -378,6 +378,7 @@ function qPlay(){qPlayer.play().then(()=>{if(qBlocked){qBlocked=false;baqUI(true
 function warm(url){caches.open('quran-audio').then(c=>c.match(url).then(r=>r||fetch(url).then(x=>x.ok&&c.put(url,x)))).catch(()=>{})}
 function reciterKey(){return ({'ar.alafasy':'alafasy','ar.minshawi':'minshawi','ar.abdulbasitmurattal':'abdulbasit','ar.husary':'husary','islam_sobhi':'islam_sobhi','yasser_dosari':'yasser_dosari'})[qR.value]||'alafasy'}
 async function fullSurahSource(surah){
+ {const qd=await qdcSource(surah);if(qd)return qd}
  if(!qReciterCatalog){const r=await fetch('https://mp3quran.net/api/v3/reciters?language=eng');if(!r.ok)throw Error('reciters');const j=await r.json();qReciterCatalog=j.reciters||[];}
  const key=reciterKey(),terms={alafasy:['mishary','alafasy'],minshawi:['minshawi'],abdulbasit:['abdul basit','abdulbasit','basit'],husary:['husary','hosary'],islam_sobhi:['islam sobhi','islam subhi','اسلام صبحي','إسلام صبحي'],yasser_dosari:['yasser al-dosari','yasser dosari','yasir al-dosari','yasir dosari','ياسر الدوسري']}[key];
  let chosen=null,moshaf=null;
@@ -499,7 +500,7 @@ function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.lengt
  }
 }
 function classify(dt){if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e;nextMove()}return}const bv=bpm||100;
- const sc={sad:(95-bv)/25+(.11-cS)*18+(.16-eS)*8-onR*2,hype:(bv-118)/20+(eS-.25)*10+(tS-.12)*12+onR,happy:(bv-100)/25+(cS-.11)*18+onR*.5,calm:.3};
+ const sc={sad:(95-bv)/25+(.11-cS)*18+(.16-eS)*8-onR*2,hype:(bv-118)/20+(eS-.25)*10+(tS-.12)*12+onR,happy:(bv-100)/25+(cS-.11)*18+onR*.5,calm:.3,tarab:.2-Math.abs(bv-98)/35+(mid-bass)*1.5-onR*.4};
  let best='calm';for(const k in sc)if(sc[k]>sc[best])best=k;
  if(best===cand)candT+=dt;else{cand=best;candT=0}
  if(candT>120&&cand!==emo){emo=cand;nextMove();if(emo=='hype'){jumpD();burst=2;flash=1.5;shake=18;for(let k=0;k<4;k++)shock.push({r:Rr*.1*k,a:1,h:k*90})}}}
@@ -596,7 +597,7 @@ function drawAyah(text,ref){ctx.save();ctx.textAlign='center';ctx.direction='rtl
  for(let k=0;k<7;k++){ctx.font=`700 ${fs}px Amiri,'Noto Naskh Arabic',Cairo,serif`;L=wrapLines(text,W*.88);if(L.length*fs*1.7<H*.36||fs<12)break;fs*=.87}
  const lh=fs*1.7,y0=H*.07+fs;ctx.shadowColor='rgba(244,216,166,.6)';ctx.shadowBlur=14;ctx.fillStyle='rgba(246,231,199,.92)';
  L.forEach((l,k)=>ctx.fillText(l,W/2,y0+k*lh));ctx.shadowBlur=0;ctx.globalAlpha=.75;ctx.font=`600 ${Math.max(12,Math.min(16,fs*.55))}px Cairo,sans-serif`;ctx.fillText(ref,W/2,y0+L.length*lh);ctx.restore()}
-function drawVerse(t){if(tasbeehOn){drawTasbeeh();return}if(curAyah){drawAyah(curAyah.text,curAyah.ref);return}const per=10000,k=Math.floor(t/per)%QURAN_VERSES.length,f=(t%per)/per,al=Math.min(1,f*5,(1-f)*5)*.85,[v,ref]=QURAN_VERSES[k];
+function drawVerse(t){if(tasbeehOn){drawTasbeeh();return}if(curAyah){drawAyahW(curAyah.text,curAyah.ref);return}const per=10000,k=Math.floor(t/per)%QURAN_VERSES.length,f=(t%per)/per,al=Math.min(1,f*5,(1-f)*5)*.85,[v,ref]=QURAN_VERSES[k];
  ctx.save();ctx.textAlign='center';ctx.direction='rtl';ctx.globalAlpha=al;ctx.shadowColor='rgba(244,216,166,.6)';ctx.shadowBlur=18;ctx.fillStyle='#f6e7c7';
  ctx.font=`700 ${Math.max(20,Math.min(40,W*.065))}px Amiri, 'Noto Naskh Arabic', Cairo, serif`;ctx.fillText('﴿ '+v+' ﴾',W/2,H*.3,W*.92);
  ctx.shadowBlur=0;ctx.globalAlpha=al*.75;ctx.font=`600 ${Math.max(12,Math.min(16,W*.035))}px Cairo, sans-serif`;ctx.fillText(ref,W/2,H*.3+Math.max(26,Math.min(44,W*.07)));ctx.restore();}
@@ -640,7 +641,7 @@ ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=`rgba(237,216,
 
 let last=performance.now();
 // ===== إضافات: رسائل منبثقة، لحظة الـ Drop، الإمالة، أصوات المية، المقدمة، لحظات القرآن =====
-(()=>{const s=document.createElement('style');s.textContent='#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translate(-50%,-12px);max-width:88vw;padding:10px 18px;border-radius:16px;background:rgba(6,19,43,.85);color:#f6e7c7;font:600 15px Cairo,sans-serif;text-align:center;direction:rtl;z-index:999;opacity:0;transition:.35s;pointer-events:none;border:1px solid rgba(243,217,164,.35)}#toast.on{opacity:1;transform:translate(-50%,0)}';document.head.appendChild(s)})();
+(()=>{const s=document.createElement('style');s.textContent='#toast{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);left:50%;transform:translate(-50%,12px);max-width:88vw;padding:10px 18px;border-radius:16px;background:rgba(6,19,43,.85);color:#f6e7c7;font:600 15px Cairo,sans-serif;text-align:center;direction:rtl;z-index:999;opacity:0;transition:.35s;pointer-events:none;border:1px solid rgba(243,217,164,.35)}#toast.on{opacity:1;transform:translate(-50%,0)}';document.head.appendChild(s)})();
 const $T=document.createElement('div');$T.id='toast';$T.setAttribute('role','status');document.body.appendChild($T);
 const tQ=[];let tBusy=0;
 function toast(t){t=String(t||'').trim();if(!t||tQ.includes(t)||($T.textContent===t&&$T.classList.contains('on')))return;tQ.push(t);if(tQ.length>3)tQ.shift();if(!tBusy)tNext()}
@@ -694,6 +695,59 @@ function qExtra(t){qWatch(t);const r=Math.min(W,H)*.32;ctx.save();
  if(reciteOn&&qProg>0){const[x,y,R]=crs();ctx.strokeStyle='rgba(243,217,164,.18)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,R,C0,C0+C1);ctx.stroke()}
  ctx.restore()}
 
+// ===== كلام الآية فوق خالص مع إضاءة الكلمة اللي بتتقري =====
+// توقيت الكلمات الحقيقي من Quran.com (للعفاسي وعبد الباسط والحصري والمنشاوي)، ولغيرهم تظليل تقريبي مكتوب عليه كده.
+const QDC_ID={alafasy:7,abdulbasit:2,husary:6,minshawi:9};let qWordSeg={},qWordKey='',qTopBtns=null;
+async function qdcSource(surah){const id=QDC_ID[reciterKey()];if(!id)return null;const rec=qR.value;
+ const get=async(u,pick)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),6000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)return null;return pick(await r.json())}catch(e){return null}finally{clearTimeout(tm)}};
+ const f=await get(`https://api.quran.com/api/v4/chapter_recitations/${id}/${surah}?segments=true`,j=>j.audio_file&&{url:j.audio_file.audio_url,ts:j.audio_file.timestamps})||await get(`https://api.qurancdn.com/api/qdc/audio/reciters/${id}/audio_files?chapter=${surah}&segments=true`,j=>j.audio_files&&j.audio_files[0]&&{url:j.audio_files[0].audio_url,ts:j.audio_files[0].verse_timings});
+ if(!f||!f.url||!Array.isArray(f.ts)||!f.ts.some(t=>t.segments&&t.segments.some(g=>g.length>=3)))return null;
+ const seg={},tim=f.ts.map(t=>{const a=+String(t.verse_key).split(':')[1],A=+t.timestamp_from;seg[a]=(t.segments||[]).filter(g=>g.length>=3).map(g=>{const s=g.slice(-3),rel=+s[1]<A-50?A:0;return[+s[0],+s[1]+rel,+s[2]+rel]}).sort((x,y)=>x[1]-y[1]);return{ayah:a,timestamp_from:A,timestamp_to:+t.timestamp_to}});
+ qWordSeg=seg;qWordKey=String(surah)+'|'+rec;
+ return{url:/^https?:/.test(f.url)?f.url:'https://audio.qurancdn.com/'+f.url,timingsPromise:Promise.resolve(tim),reciter:(qR.selectedOptions[0]?.text||'')+' — مزامنة كلمة بكلمة',moshafId:'qdc'+id}}
+function qWordIdx(){const m=reciteOn&&curAyah&&/آية (\d+)/.exec(curAyah.ref);if(!m)return{w:-1,f:-1,exact:0};const a=+m[1],ms=qPlayer.currentTime*1000;
+ if(qFullMode&&qWordKey===qActiveSurah+'|'+qActiveReciter&&qWordSeg[a]&&qWordSeg[a].length){let w=-1;for(const g of qWordSeg[a]){if(ms>=g[1]-40)w=g[0]-1;else break}return{w,f:-1,exact:1}}
+ let f=-1;if(qFullMode){const t=qTimings[qLastTimed];if(t){const A=+(t.start_time??t.startTime??t.timestamp_from??0),B=+(t.end_time??t.endTime??t.timestamp_to??0);f=(ms-A)/Math.max(1,B-A)}}else if(qPlayer.duration)f=qPlayer.currentTime/qPlayer.duration;
+ return{w:-1,f:f<0?-1:Math.min(.999,f),exact:0}}
+function drawAyahW(text,ref){const W2=[];for(const w of text.split(/\s+/).filter(Boolean)){if(/[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC]/.test(w)||!W2.length)W2.push(w);else W2[W2.length-1]+=' '+w}
+ const r=qWordIdx();let cur=Math.min(r.w,W2.length-1);
+ if(!r.exact&&r.f>=0){const L=W2.map(w=>w.replace(/[^\u0621-\u064A\u0671-\u06D3]/g,'').length+1),T=L.reduce((a,b)=>a+b,0);let acc=0;cur=W2.length-1;for(let k=0;k<L.length;k++){acc+=L[k];if(acc/T>r.f){cur=k;break}}}
+ ctx.save();ctx.direction='rtl';ctx.textAlign='right';let fs=Math.max(18,Math.min(34,W*.058)),lines,sp=0;const maxW=W*.9;
+ for(let k=0;k<8;k++){ctx.font=`700 ${fs}px Amiri,'Noto Naskh Arabic',Cairo,serif`;sp=ctx.measureText(' ').width;lines=[];let ln=[],lw=0;
+  W2.forEach((w,i)=>{const ww=ctx.measureText(w).width;if(ln.length&&lw+sp+ww>maxW){lines.push([ln,lw]);ln=[];lw=0}lw+=(ln.length?sp:0)+ww;ln.push([w,ww,i])});if(ln.length)lines.push([ln,lw]);
+  if(lines.length*fs*1.65<H*.3||fs<12)break;fs*=.88}
+ const lh=fs*1.65;let tb=0;for(const e of (qTopBtns||=[...document.querySelectorAll('button')].filter(e=>/القائمة/.test(e.textContent)))){const q=e.getBoundingClientRect();if(q.height&&q.top<H*.2)tb=Math.max(tb,q.bottom)}let y=Math.max(fs+14,tb+8+fs);
+ for(const[ln,lw]of lines){let x=W/2+lw/2;for(const[w,ww,i]of ln){
+  if(i===cur){ctx.save();ctx.fillStyle='rgba(243,217,164,.17)';ctx.beginPath();ctx.roundRect?ctx.roundRect(x-ww-7,y-fs*1.05,ww+14,fs*1.5,fs*.4):ctx.rect(x-ww-7,y-fs*1.05,ww+14,fs*1.5);ctx.fill();ctx.shadowColor='#ffd98a';ctx.shadowBlur=26;ctx.fillStyle='#fff4d2';ctx.fillText(w,x,y);ctx.restore()}
+  else{ctx.shadowColor='rgba(244,216,166,.45)';ctx.shadowBlur=8;ctx.fillStyle=cur<0?'rgba(246,231,199,.92)':i<cur?'rgba(246,231,199,.85)':'rgba(246,231,199,.45)';ctx.fillText(w,x,y)}
+  x-=ww+sp}y+=lh}
+ ctx.shadowBlur=0;ctx.globalAlpha=.75;ctx.textAlign='center';ctx.fillStyle='rgba(246,231,199,.9)';ctx.font=`600 ${Math.max(12,Math.min(16,fs*.55))}px Cairo,sans-serif`;ctx.fillText(ref+(cur>=0&&!r.exact?' · تظليل تقريبي':''),W/2,y-lh*.3);ctx.restore()}
+// ===== حركات أغاني جديدة + إحساس أعلى بالأغنية =====
+// bp = مكان اللحظة بين ضربتين (0 عند الضربة)، bass/mid/treb = قوة الباص والوسط والحاد
+var secK=1,mvRec=[],MV2={
+flower8:(i,u,t)=>{const a=u*TAU+rot,r=Rr*(.28+.72*Math.abs(Math.cos(4*a)))*(1+.22*(1-bp));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]},
+breathe:(i,u,t)=>{const k=i%3,a=u*TAU*3+rot*(k%2?-1:1),r=Rr*(.45+k*.22)*(.8+.35*Math.sin(t*.0012)+mid*.3);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]},
+swing:(i,u,t)=>{const c=i%8,w=i/8|0,rows=Math.ceil(N/8);return[cx+(c/7-.5)*2*Rr+Math.sin(t*.0022*spd+w*.7)*Rr*.28,cy+(w/(rows-1||1)-.5)*1.5*Rr+Math.sin(t*.0044*spd+c)*6]},
+tanoura:(i,u,t)=>{const a=u*TAU*5+t*.006*spd,r=Rr*(.08+u*.95)*(1+.12*Math.sin(t*.003+u*9));return[cx+Math.cos(a)*r,cy-Rr*.75+u*Rr*1.6+Math.sin(a)*r*.2]},
+eq:(i,u,t)=>{const C=12,c=i%C,w=i/C|0,rows=Math.ceil(N/C),v=data?Math.min(1,data[c*3+2]/255*(CFG.s||1)):.3;return[cx+(c/(C-1)-.5)*2.3*Rr,cy+Rr*.85-(w+.5)/rows*v*Rr*1.9]},
+heartbeat:(i,u,t)=>{const x=(u-.5)*2.4,d=x-(bp*2.4-1.2),s=Math.exp(-d*d*60)*(i%2?1:-.5);return[cx+x*Rr,cy-s*Rr*.9]},
+fireworks:(i,u,t)=>{const g=i%6,k=i/6|0,n=Math.ceil(N/6),h=beatN>>1,X=cx+Math.sin(h*7.3+g*2.1)*Rr*.9,Y=cy+Math.cos(g*1.7+h)*Rr*.6,a=k/n*TAU,r=Rr*.55*Math.sqrt(bp);return[X+Math.cos(a)*r,Y+Math.sin(a)*r+bp*bp*Rr*.25]},
+stadium:(i,u,t)=>{const a=u*TAU,ph=Math.max(0,Math.sin(a-t*.004*spd)),r=Rr*(.85+.3*ph**4);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.85]},
+lanterns:(i,u,t)=>{const c=i%9,y=(i*.618+t*.00005*spd)%1;return[cx+(c/8-.5)*2.2*Rr+Math.sin(t*.0015+i)*Rr*.08,cy+Rr*1.1-y*Rr*2.3]},
+kaleido:(i,u,t)=>{const s=i%6,q=(i/6|0)/Math.ceil(N/6),a=(Math.sin(t*.0011*spd+q*4)*.5+q*1.2)*(s%2?-1:1)+s*PI/3+rot*.4,r=Rr*(.2+q*.85);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]},
+zigzag:(i,u,t)=>{const s=(u*7+t*.002*spd)%2,z=s<1?s:2-s;return[cx+(u-.5)*2.4*Rr,cy+(z-.5)*Rr*1.2*(1+bass*.5)]},
+clap:(i,u,t)=>{const sd=i%2?1:-1,n=Math.ceil(N/2);return[cx+sd*Rr*(.08+.9*Math.pow(bp,.6)),cy+((i>>1)/(n-1||1)-.5)*1.6*Rr]},
+shout:(i,u,t)=>{const a=(i%12)/12*TAU+rot*.5,d=((i/12|0)/Math.ceil(N/12)+(1-bp)*.25)%1;return[cx+Math.cos(a)*Rr*(.15+d),cy+Math.sin(a)*Rr*(.15+d)]},
+orbit2:(i,u,t)=>{const a=t*.0025*spd+(i%2)*PI,b=u*TAU*2+t*.006,r=Rr*(.2+.12*(1-bp));return[cx+Math.cos(a)*Rr*.55+Math.cos(b)*r,cy+Math.sin(a)*Rr*.35+Math.sin(b)*r]},
+bloom:(i,u,t)=>{const r=Rr*Math.sqrt(u)*(.55+level*.9),a=i*2.39996+rot;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]},
+tide:(i,u,t)=>{const c=i%3;return[cx+(u-.5)*2.5*Rr,cy+(c-1)*Rr*.32+Math.sin(t*.0018*spd-u*6+c)*Rr*.18+Math.sin(t*.02+i)*treb*8]},
+ring2:(i,u,t)=>{const g=i%2,a=(i>>1)/Math.ceil(N/2)*TAU+(g?-1:1)*rot*1.2,r=Rr*(g?.95+treb*.35:.45+bass*.5);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]},
+pulseheart:(i,u,t)=>{const a=u*TAU,s=(1+bass*.35+(1-bp)*.12)*Rr*.06;return[cx+16*Math.sin(a)**3*s,cy-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*s]}};
+EMO.sad.m.push('breathe','lanterns','tide','pulseheart');
+EMO.calm.m.push('breathe','lanterns','bloom','kaleido','pulseheart','tide','ring2');
+EMO.happy.m.push('flower8','clap','fireworks','eq','stadium','orbit2','swing','bloom','kaleido');
+EMO.hype.m.push('tanoura','eq','fireworks','zigzag','shout','clap','orbit2','heartbeat','kaleido','flower8');
+EMO.tarab={n:'🎻 طربي',m:['swing','tanoura','pulseheart','ring2','breathe','couples','wave','infinity','rose5','lanterns','flower8','kaleido'],sp:7,k:.018,r:.3,tint:'rgba(255,170,80,.07)',glow:32,shk:0,pl:.18,ch:16};
 function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
  const beat=an&&bass>bavg*1.2&&bass>.22&&t-lastBeat>170;
@@ -708,7 +762,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  bp=bpm?Math.min(1,(t-lastBeat)/(60000/bpm)):0;
  flash*=.88;burst*=.86;shake*=.85;hueG=(hueG+(.5+level*8*spd)*dt)%360;
  rot+=E.r*TAU*(bpm||100)/60/8*dt/60*(beatN%16<8?1:-1);
- Rr=R0*(1+bass*E.pl*.6+burst*.4);
+ Rr=R0*(1+bass*E.pl*.6+burst*.4);secK+=((dance>.5&&lvS>.02?Math.max(.72,Math.min(1.35,.7+.3*lvF/lvS)):1)-secK)*.03;Rr*=secK;
  ctx.save();ctx.translate((R()-.5)*shake,(R()-.5)*shake);if(quranMode){drawQuranWorld(t);qExtra(t)}else{scene(t);drawViz();drawDolph(t,dt);drawOcto(t);drawJellies(t);}if(emo=='sad'&&dance>.3)rainFx(t);
  ctx.lineWidth=4;for(let k=shock.length-1;k>=0;k--){const w=shock[k];w.r+=14*dt;w.a-=.025*dt;if(w.a<=0){shock.splice(k,1);continue}ctx.strokeStyle=`hsla(${w.h},100%,70%,${w.a})`;ctx.beginPath();ctx.arc(w.x??cx,w.y??cy,w.r,0,TAU);ctx.stroke()}
  document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':(dance>.5?E.n+'  '+(bpm||'..')+' BPM':'رقصة الأسماك');
