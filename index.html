@@ -639,58 +639,8 @@ ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=`rgba(237,216,
 }
 
 let last=performance.now();
-function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
- cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
- const beat=an&&bass>bavg*1.2&&bass>.22&&t-lastBeat>170;
- if(beat){const iv=t-lastBeat;if(iv>250&&iv<1500){ints.push(iv);if(ints.length>20)ints.shift();const so=[...ints].sort((a,b)=>a-b);let v=60000/so[so.length>>1];while(v<75)v*=2;while(v>170)v/=2;bpm=Math.round(v)}
-  lastBeat=t;beatN++;
-  if(emo!='sad'){flash=1;burst=E.pl*2.5;shake=E.shk*dance;if(emo!='calm')shock.push({r:R0*.3,a:1,h:hueG});const c=emo=='hype'?12:emo=='happy'?6:2;for(let k=0;k<c;k++){const q=R()*TAU;sparks.push({x:cx+Math.cos(q)*R0,y:cy+Math.sin(q)*R0,vx:Math.cos(q)*4,vy:Math.sin(q)*4,l:1,h:(hueG+k*30)%360})}}
-  if(dance>.5&&beatN%E.ch==0)nextMove();if(dance>.5&&(emo=='hype'||emo=='happy')&&beatN%16==0)jumpD()}
- if(dance>.5)classify(dt);dropCheck(t);tiltStep();ambStep(t);
- if(mv=='text'&&names.length>1){nmT+=dt;if(nmT>220){nmT=0;nameI++;tPts=textPoints(names[nameI%names.length]);mvT=-900}}
- mvT+=dt;if(dance>.5&&mvT>700)nextMove();
- if(emo=='sad'&&dance>.5&&R()<.08)sparks.push({x:R()*W,y:-5,vx:0,vy:1.5+R(),l:1.6,h:210});
- bp=bpm?Math.min(1,(t-lastBeat)/(60000/bpm)):0;
- flash*=.88;burst*=.86;shake*=.85;hueG=(hueG+(.5+level*8*spd)*dt)%360;
- rot+=E.r*TAU*(bpm||100)/60/8*dt/60*(beatN%16<8?1:-1);
- Rr=R0*(1+bass*E.pl*.6+burst*.4);
- ctx.save();ctx.translate((R()-.5)*shake,(R()-.5)*shake);if(quranMode){drawQuranWorld(t);qExtra(t)}else{scene(t);drawViz();drawDolph(t,dt);drawOcto(t);drawJellies(t);}if(emo=='sad'&&dance>.3)rainFx(t);
- ctx.lineWidth=4;for(let k=shock.length-1;k>=0;k--){const w=shock[k];w.r+=14*dt;w.a-=.025*dt;if(w.a<=0){shock.splice(k,1);continue}ctx.strokeStyle=`hsla(${w.h},100%,70%,${w.a})`;ctx.beginPath();ctx.arc(w.x??cx,w.y??cy,w.r,0,TAU);ctx.stroke()}
- document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':(dance>.5?E.n+'  '+(bpm||'..')+' BPM':'رقصة الأسماك');
- const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=qA?(qWaqfHold?.55:1.35):(sh?10:dance>.5?E.sp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
- for(let i=0;i<N;i++){
-  const f=fish[i];
-  if(f.hidden)continue;
-  if(f.departing){
-   const d=f.departing,progress=Math.min(1,(t-d.start)/d.duration);
-   f.x=d.fromX+(d.toX-d.fromX)*progress;
-   f.y=d.fromY-Math.sin(progress*Math.PI)*Math.min(95,H*.12);
-   f.ph+=.28*dt;
-   drawFish(f,190);
-   if(progress>=1){f.hidden=true;f.departing=null;}
-   continue;
-  }
-  if(dance<.5){f.vx+=Math.cos(t*.0007+f.ox)*.05;f.vy+=Math.sin(t*.0009+f.ox*2)*.04;if(f.x<50)f.vx+=.12;if(f.x>W-50)f.vx-=.12;if(f.y<60)f.vy+=.12;if(f.y>H-150)f.vy-=.12}
-  if(qA||dance>0||sh||introOn||t-dropT<520){const[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t),k2=qA?(qWaqfHold?.022:.055):(sh||introOn?.03:kk),d2=qA?.90:(sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
-  if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
-  const sp=Math.hypot(f.vx,f.vy);if(sp>mx){f.vx*=mx/sp;f.vy*=mx/sp}
-  f.x+=f.vx*dt;f.y+=f.vy*dt;
-  if(sp>.15){let d=Math.atan2(f.vy,f.vx)-f.a;d=Math.atan2(Math.sin(d),Math.cos(d));f.a+=d*.3}
-  f.tr.push(f.x,f.y);if(f.tr.length>12)f.tr.splice(0,2);
-  const hu=E.glow<0?(hueG+f.ox*60)%360:E.glow;
-  if(dance>.3&&!lowQ){ctx.strokeStyle=`hsla(${hu},100%,65%,${.3*dance})`;ctx.lineWidth=3*f.sz;ctx.beginPath();ctx.moveTo(f.tr[0],f.tr[1]);for(let q=2;q<f.tr.length;q+=2)ctx.lineTo(f.tr[q],f.tr[q+1]);ctx.stroke()}
-  f.ph+=(.15+level*2*spd+sp*.06)*dt;drawFish(f,hu);const gl=Math.max(f.glow||0,tasbeehOn&&i<tasLitN?.8:0);if(gl>.02){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,226,160,${gl*.45})`;ctx.beginPath();ctx.arc(f.x,f.y,18*f.sz,0,TAU);ctx.fill();ctx.restore();f.glow=Math.max(0,(f.glow||0)-.012*dt)}}
- if(quranMode){const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,Math.min(W,H)*.48);glow.addColorStop(0,'rgba(231,207,151,.12)');glow.addColorStop(1,'rgba(231,207,151,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H)}
- if(E.tint&&dance>.3&&!quranMode){ctx.fillStyle=E.tint;ctx.globalAlpha=dance;ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1}
- ctx.globalCompositeOperation='lighter';for(let k=sparks.length-1;k>=0;k--){const q=sparks[k];q.l-=.02*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.vy<0||q.h!=210){q.vx*=.95;q.vy*=.95;q.y-=.5*dt}if(q.l<=0||q.y>H){sparks.splice(k,1);continue}ctx.fillStyle=`hsla(${q.h},100%,75%,${Math.min(1,q.l)})`;ctx.beginPath();ctx.arc(q.x,q.y,2.5*Math.min(1,q.l)+1,0,TAU);ctx.fill()}
- if(qA&&!quranMode&&nextPr)drawAyah((nextPr.at>Date.now()?'اقترب أذان ':'حان وقت صلاة ')+nextPr.n,PLACE.name);
- ctx.restore();requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
-</script>
-<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-<script>
 // ===== إضافات: رسائل منبثقة، لحظة الـ Drop، الإمالة، أصوات المية، المقدمة، لحظات القرآن =====
-(()=>{const s=document.createElement('style');s.textContent='#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translate(-50%,-12px);max-width:88vw;padding:10px 18px;border-radius:16px;background:rgba(6,19,43,.85);color:#f6e7c7;font:600 15px Cairo,sans-serif;text-align:center;direction:rtl;z-index:999;opacity:0;transition:.35s;pointer-events:none;border:1px solid rgba(243,217,164,.35)}#toast.on{opacity:1;transform:translate(-50%,0)}';document.head.appendChild(s)})();
+(()=>{const s=document.createElement('style');s.textContent='#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translate(-50%,-12px);max-width:88vw;padding:10px 18px;border-radius:16px;background:rgba(6,19,43,.85);color:#f6e7c7;font:600 15px Cairo,sans-serif;text-align:center;direction:rtl;z-index:999;opacity:0;transition:.35s;pointer-events:none;border:1px solid rgba(243,217,164,.35)}#toast.on{opacity:1;transform:translate(-50%,0)}';document.head.appendChild(s)})();
 const $T=document.createElement('div');$T.id='toast';$T.setAttribute('role','status');document.body.appendChild($T);
 const tQ=[];let tBusy=0;
 function toast(t){t=String(t||'').trim();if(!t||tQ.includes(t)||($T.textContent===t&&$T.classList.contains('on')))return;tQ.push(t);if(tQ.length>3)tQ.shift();if(!tBusy)tNext()}
@@ -743,6 +693,55 @@ function qExtra(t){qWatch(t);const r=Math.min(W,H)*.32;ctx.save();
  const e=t-qMarkT;if(reciteOn&&e<2800&&qMarkN){ctx.globalAlpha=Math.max(0,Math.min(1,e/400,(2800-e)/500))*.55;ctx.fillStyle='#f3d9a4';ctx.font=`700 ${r*.3|0}px Amiri,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(arNum(qMarkN),cx,cy);ctx.globalAlpha=1}
  if(reciteOn&&qProg>0){const[x,y,R]=crs();ctx.strokeStyle='rgba(243,217,164,.18)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,R,C0,C0+C1);ctx.stroke()}
  ctx.restore()}
+
+function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
+ cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
+ const beat=an&&bass>bavg*1.2&&bass>.22&&t-lastBeat>170;
+ if(beat){const iv=t-lastBeat;if(iv>250&&iv<1500){ints.push(iv);if(ints.length>20)ints.shift();const so=[...ints].sort((a,b)=>a-b);let v=60000/so[so.length>>1];while(v<75)v*=2;while(v>170)v/=2;bpm=Math.round(v)}
+  lastBeat=t;beatN++;
+  if(emo!='sad'){flash=1;burst=E.pl*2.5;shake=E.shk*dance;if(emo!='calm')shock.push({r:R0*.3,a:1,h:hueG});const c=emo=='hype'?12:emo=='happy'?6:2;for(let k=0;k<c;k++){const q=R()*TAU;sparks.push({x:cx+Math.cos(q)*R0,y:cy+Math.sin(q)*R0,vx:Math.cos(q)*4,vy:Math.sin(q)*4,l:1,h:(hueG+k*30)%360})}}
+  if(dance>.5&&beatN%E.ch==0)nextMove();if(dance>.5&&(emo=='hype'||emo=='happy')&&beatN%16==0)jumpD()}
+ if(dance>.5)classify(dt);dropCheck(t);tiltStep();ambStep(t);
+ if(mv=='text'&&names.length>1){nmT+=dt;if(nmT>220){nmT=0;nameI++;tPts=textPoints(names[nameI%names.length]);mvT=-900}}
+ mvT+=dt;if(dance>.5&&mvT>700)nextMove();
+ if(emo=='sad'&&dance>.5&&R()<.08)sparks.push({x:R()*W,y:-5,vx:0,vy:1.5+R(),l:1.6,h:210});
+ bp=bpm?Math.min(1,(t-lastBeat)/(60000/bpm)):0;
+ flash*=.88;burst*=.86;shake*=.85;hueG=(hueG+(.5+level*8*spd)*dt)%360;
+ rot+=E.r*TAU*(bpm||100)/60/8*dt/60*(beatN%16<8?1:-1);
+ Rr=R0*(1+bass*E.pl*.6+burst*.4);
+ ctx.save();ctx.translate((R()-.5)*shake,(R()-.5)*shake);if(quranMode){drawQuranWorld(t);qExtra(t)}else{scene(t);drawViz();drawDolph(t,dt);drawOcto(t);drawJellies(t);}if(emo=='sad'&&dance>.3)rainFx(t);
+ ctx.lineWidth=4;for(let k=shock.length-1;k>=0;k--){const w=shock[k];w.r+=14*dt;w.a-=.025*dt;if(w.a<=0){shock.splice(k,1);continue}ctx.strokeStyle=`hsla(${w.h},100%,70%,${w.a})`;ctx.beginPath();ctx.arc(w.x??cx,w.y??cy,w.r,0,TAU);ctx.stroke()}
+ document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':(dance>.5?E.n+'  '+(bpm||'..')+' BPM':'رقصة الأسماك');
+ const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=qA?(qWaqfHold?.55:1.35):(sh?10:dance>.5?E.sp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
+ for(let i=0;i<N;i++){
+  const f=fish[i];
+  if(f.hidden)continue;
+  if(f.departing){
+   const d=f.departing,progress=Math.min(1,(t-d.start)/d.duration);
+   f.x=d.fromX+(d.toX-d.fromX)*progress;
+   f.y=d.fromY-Math.sin(progress*Math.PI)*Math.min(95,H*.12);
+   f.ph+=.28*dt;
+   drawFish(f,190);
+   if(progress>=1){f.hidden=true;f.departing=null;}
+   continue;
+  }
+  if(dance<.5){f.vx+=Math.cos(t*.0007+f.ox)*.05;f.vy+=Math.sin(t*.0009+f.ox*2)*.04;if(f.x<50)f.vx+=.12;if(f.x>W-50)f.vx-=.12;if(f.y<60)f.vy+=.12;if(f.y>H-150)f.vy-=.12}
+  if(qA||dance>0||sh||introOn||t-dropT<520){const[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t),k2=qA?(qWaqfHold?.022:.055):(sh||introOn?.03:kk),d2=qA?.90:(sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
+  if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
+  const sp=Math.hypot(f.vx,f.vy);if(sp>mx){f.vx*=mx/sp;f.vy*=mx/sp}
+  f.x+=f.vx*dt;f.y+=f.vy*dt;
+  if(sp>.15){let d=Math.atan2(f.vy,f.vx)-f.a;d=Math.atan2(Math.sin(d),Math.cos(d));f.a+=d*.3}
+  f.tr.push(f.x,f.y);if(f.tr.length>12)f.tr.splice(0,2);
+  const hu=E.glow<0?(hueG+f.ox*60)%360:E.glow;
+  if(dance>.3&&!lowQ){ctx.strokeStyle=`hsla(${hu},100%,65%,${.3*dance})`;ctx.lineWidth=3*f.sz;ctx.beginPath();ctx.moveTo(f.tr[0],f.tr[1]);for(let q=2;q<f.tr.length;q+=2)ctx.lineTo(f.tr[q],f.tr[q+1]);ctx.stroke()}
+  f.ph+=(.15+level*2*spd+sp*.06)*dt;drawFish(f,hu);const gl=Math.max(f.glow||0,tasbeehOn&&i<tasLitN?.8:0);if(gl>.02){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,226,160,${gl*.45})`;ctx.beginPath();ctx.arc(f.x,f.y,18*f.sz,0,TAU);ctx.fill();ctx.restore();f.glow=Math.max(0,(f.glow||0)-.012*dt)}}
+ if(quranMode){const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,Math.min(W,H)*.48);glow.addColorStop(0,'rgba(231,207,151,.12)');glow.addColorStop(1,'rgba(231,207,151,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H)}
+ if(E.tint&&dance>.3&&!quranMode){ctx.fillStyle=E.tint;ctx.globalAlpha=dance;ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1}
+ ctx.globalCompositeOperation='lighter';for(let k=sparks.length-1;k>=0;k--){const q=sparks[k];q.l-=.02*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.vy<0||q.h!=210){q.vx*=.95;q.vy*=.95;q.y-=.5*dt}if(q.l<=0||q.y>H){sparks.splice(k,1);continue}ctx.fillStyle=`hsla(${q.h},100%,75%,${Math.min(1,q.l)})`;ctx.beginPath();ctx.arc(q.x,q.y,2.5*Math.min(1,q.l)+1,0,TAU);ctx.fill()}
+ if(qA&&!quranMode&&nextPr)drawAyah((nextPr.at>Date.now()?'اقترب أذان ':'حان وقت صلاة ')+nextPr.n,PLACE.name);
+ ctx.restore();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
 </script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
