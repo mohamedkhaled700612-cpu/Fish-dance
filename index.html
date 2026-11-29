@@ -749,20 +749,21 @@ function dTick(){if(!dPlaying)return;const now=performance.now();let lv;
  dVoice+=(lv-dVoice)*(lv>dVoice?.2:.05);dSil=lv<.05?dSil+1:0;requestAnimationFrame(dTick)}
 async function playDailyAyah(){
  if(dPlaying){stopDailyAudio();msg('');return}
+ // فتح الصوت فوراً مع اللمسة (الآيفون بيمنع التشغيل لو جه بعد تحميل من النت)
+ const unlocked=makeDailyPlayer(true);unlocked.src=SILENT;unlocked.play().catch(()=>{});if(dCtx&&dCtx.state!=='running')dCtx.resume();
  if(!await showDailyAyah(false))return;clearTimeout(dailyT);
  const info=document.getElementById('dailyInfo');
  try{const a=await fetchDailyAyah(),ed=/^ar\./.test(qR.value)?qR.value:'ar.alafasy';
   const j=await(await fetch(`https://api.alquran.cloud/v1/ayah/${a.n}/${ed}`)).json();if(j.code!==200||!j.data.audio)throw Error('audio');
   const url=j.data.audio.replace(/^http:/,'https:');
-  const start=cors=>{dPlayer=makeDailyPlayer(cors);dPlayer.src=url;
-   dPlayer.onerror=()=>{if(cors&&dPlaying)start(false);else{stopDailyAudio();msg('تعذر تشغيل الصوت — تأكد من الإنترنت')}};
+  const start=(cors,el)=>new Promise((res,rej)=>{dPlayer=el||makeDailyPlayer(cors);dPlayer.src=url;
+   dPlayer.onerror=()=>{if(cors&&dPlaying)start(false).then(res,rej);else rej(Error('audio'))}; // لو السيرفر منع تحليل الصوت: نشغّل عادي
    dPlayer.onended=()=>{stopDailyAudio();
     if(a.sajda){dSajdaUntil=performance.now()+8000;msg('۩ آية سجدة')}
     dailyT=setTimeout(()=>{if(!reciteOn&&curAyah&&curAyah.ref.startsWith('🌅')){curAyah=null;setQuran(false);msg('')}},a.sajda?12000:9000)};
-   if(dCtx&&dCtx.state!=='running')dCtx.resume();
-   return dPlayer.play()};
-  dPlaying=true;dailyListenUI(true);await start(true);dTick();msg('🔊 آية اليوم بصوت '+(j.data.edition?.name||'القارئ'))}
- catch(e){stopDailyAudio();info.textContent='تعذر تشغيل آية اليوم بالصوت — تأكد من الإنترنت'}
+   dPlayer.play().then(res).catch(e=>{if(e&&e.name==='NotAllowedError')rej(e)})});
+  dPlaying=true;dailyListenUI(true);dTick();await start(true,unlocked);msg('🔊 آية اليوم بصوت '+(j.data.edition?.name||'القارئ'))}
+ catch(e){stopDailyAudio();info.textContent=e&&e.name==='NotAllowedError'?'المتصفح منع تشغيل الصوت — دوس الزرار تاني':'تعذر تشغيل آية اليوم بالصوت — تأكد من الإنترنت';msg(info.textContent)}
 }
 document.getElementById('dailyListen').onclick=playDailyAyah;
 // تعديل تشكيلات القرآن وقت الاستماع: الدوائر تتسع مع الصوت، وتهدأ في الوقف، والسجود عند آية السجدة
