@@ -35,6 +35,14 @@ input[type=file]{display:none}
 #qrBox{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,10,20,.7)}.qrCard{background:#f7f1e3;color:#102030;border-radius:22px;padding:18px;text-align:center;width:min(86%,320px)}.qrCard img{width:100%;image-rendering:pixelated;background:#fff;border-radius:10px}.qrCard p{font:700 1.6rem Cairo,sans-serif;letter-spacing:.2em;margin:8px 0}
 .quran-row select{min-height:40px;border:0;border-radius:18px;padding:0 10px;font:600 .88rem Cairo,sans-serif;max-width:48%}#tasbeeh.active{background:#d8c28a;color:#182016}#stopListen{background:rgba(200,70,70,.25);border:1px solid rgba(230,120,120,.7)}
 #txt{font:1rem Cairo,sans-serif;border:0;border-radius:999px;padding:8px 12px;width:7.5em;background:rgba(255,255,255,.92);color:#033}
+.quick-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 10px}
+.quick-actions button{font-size:.82rem;padding:9px 13px;min-height:42px}
+#howToBtn{background:rgba(255,255,255,.12);color:var(--ink);border:1px solid rgba(255,255,255,.35)}
+#installAppBtn{background:#d8c28a;color:#17251d;border:1px solid #f0dda9;font-weight:800;box-shadow:0 3px 14px rgba(216,194,138,.22)}
+.guide-overlay{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:18px;background:rgba(0,8,18,.82);backdrop-filter:blur(8px)}
+.guide-overlay[hidden]{display:none!important}.guide-card{width:min(92vw,460px);max-height:min(82vh,680px);overflow:auto;background:#09283b;color:#effbff;border:1px solid rgba(216,194,138,.55);border-radius:22px;padding:18px;text-align:right;box-shadow:0 18px 55px #0009}
+.guide-card h2{font:400 1.45rem Lalezar,Cairo,sans-serif;margin:0 0 10px;color:#f2dba4}.guide-card p,.guide-card li{font-size:.88rem;line-height:1.9}.guide-card ol{padding-right:22px}.guide-card .guide-note{background:rgba(216,194,138,.12);border-radius:12px;padding:10px}.guide-card button{display:block;margin:12px auto 0;min-width:110px}
+.guide-card .guide-close{background:rgba(255,255,255,.13);color:#fff;border:1px solid #ffffff55}
 </style>
 </head>
 <body>
@@ -65,10 +73,44 @@ input[type=file]{display:none}
     <select id="qSleep" aria-label="مؤقت النوم"><option value="0">⏲ بدون مؤقت</option><option value="15">⏲ 15 دقيقة</option><option value="30">⏲ 30 دقيقة</option><option value="60">⏲ ساعة</option></select>
     <button id="tasbeeh" type="button">📿 تسبيح</button>
 </div>
+
+<div id="howToDialog" class="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="howToTitle" hidden>
+  <section class="guide-card">
+    <h2 id="howToTitle">❔ كيفية اللعب</h2>
+    <ol>
+      <li><strong>شاهد الأسماك:</strong> حرّك إصبعك على الشاشة لتوجيهها ودفعها.</li>
+      <li><strong>الكتابة والرسم:</strong> اكتب اسمًا في خانة الاسم واضغط ✍️، أو اختر وضع الدفع 👆 وتفاعل مع الأسماك.</li>
+      <li><strong>الصوت:</strong> على الموبايل الأساسي فقط، فعّل الأغاني بكلمة المرور، ثم اختر «🎵 اختار أغنية» أو اسمح باستخدام المايك.</li>
+      <li><strong>وضع القرآن:</strong> اضغط «وضع القرآن الروحاني»، ثم «لوحة القرآن» لاختيار القارئ وتشغيل التلاوة.</li>
+      <li><strong>موبايلان معًا:</strong> اضغط «إنشاء غرفة» على الهاتف الأول، ثم اكتب كود الغرفة في الهاتف الثاني واضغط «انضمام».</li>
+      <li><strong>الإعدادات:</strong> افتح ⚙️ لتغيير عدد الأسماك وحساسية المايك والبحر والإعدادات المتاحة.</li>
+      <li><strong>ملء الشاشة:</strong> اضغط ⛶ لتجربة أكثر غمرًا، واستخدم «إخفاء القائمة» لإخلاء مساحة للمشهد.</li>
+    </ol>
+    <p class="guide-note">ملاحظة: تشغيل المايك يحتاج إذنًا من المتصفح. مشاركة الغرفة تحتاج اتصال إنترنت على الهاتفين.</p>
+    <button class="guide-close" type="button" data-close-guide>إغلاق</button>
+  </section>
+</div>
+<div id="installHelpDialog" class="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle" hidden>
+  <section class="guide-card">
+    <h2 id="installHelpTitle">📲 تثبيت رقصة الأسماك كتطبيق</h2>
+    <p id="installHelpText">لو لم تظهر نافذة التثبيت تلقائيًا، اتبع الخطوات التالية من قائمة المتصفح:</p>
+    <ol id="installSteps">
+      <li>افتح قائمة Chrome ⋮ أعلى الشاشة.</li>
+      <li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li>
+      <li>اضغط «تثبيت»، وبعدها افتح رقصة الأسماك من أيقونتها مثل أي تطبيق.</li>
+    </ol>
+    <p class="guide-note">قد يختلف اسم الخيار حسب المتصفح والجهاز. يلزم فتح الموقع من رابط HTTPS حتى يتاح التثبيت.</p>
+    <button class="guide-close" type="button" data-close-guide>حسنًا</button>
+  </section>
+</div>
 <div id="qrBox" role="dialog" aria-label="ربط بالـ QR" hidden><div class="qrCard"><strong>صوّر الكود بكاميرا الهاتف التاني</strong><img id="qrImg" alt="QR للانضمام للغرفة"><p id="qrCode"></p><button id="qrClose" type="button">تم</button></div></div>
 <div class="ui" id="ui">
   <h1 id="title">رقصة الأسماك</h1>
   <p id="msg">شغّل أغنية والسمك هيرقص على إحساسها. اكتب كلمة، أو ارسم، أو قوده بصباعك</p>
+  <div class="quick-actions" aria-label="مساعدة وتثبيت التطبيق">
+    <button id="howToBtn" type="button">❔ كيفية اللعب</button>
+    <button id="installAppBtn" type="button">📲 تثبيت كتطبيق</button>
+  </div>
   <div id="fishLink" style="display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0">
     <input id="fishRoom" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="كود الغرفة" aria-label="كود الغرفة" style="width:105px;min-width:0;padding:9px;border:0;border-radius:18px;text-align:center;font:700 1rem Cairo,sans-serif">
     <button id="fishCreate" type="button">إنشاء غرفة</button>
@@ -809,6 +851,28 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  if(qA&&!quranMode&&nextPr)drawAyah((nextPr.at>Date.now()?'اقترب أذان ':'حان وقت صلاة ')+nextPr.n,PLACE.name);
  ctx.restore();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+</script>
+<script>
+(()=>{
+ const how=document.getElementById('howToDialog'),installHelp=document.getElementById('installHelpDialog');
+ const open=d=>{d.hidden=false;const b=d.querySelector('button');if(b)b.focus()};
+ const close=d=>{d.hidden=true};
+ document.getElementById('howToBtn').addEventListener('click',()=>open(how));
+ document.querySelectorAll('[data-close-guide]').forEach(b=>b.addEventListener('click',()=>close(b.closest('.guide-overlay'))));
+ [how,installHelp].forEach(d=>d.addEventListener('click',e=>{if(e.target===d)close(d)}));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){close(how);close(installHelp)}});
+ let deferredPrompt=null;const installBtn=document.getElementById('installAppBtn');
+ const ua=navigator.userAgent||'';const isIOS=/iPad|iPhone|iPod/.test(ua)&&!window.MSStream;
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.textContent='📲 تثبيت كتطبيق';});
+ window.addEventListener('appinstalled',()=>{deferredPrompt=null;installBtn.textContent='✅ التطبيق مثبت';installBtn.disabled=true;});
+ installBtn.addEventListener('click',async()=>{
+  if(deferredPrompt){try{deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;return}catch(e){}}
+  if(isIOS){document.getElementById('installHelpText').textContent='على iPhone أو iPad: افتح قائمة المشاركة في Safari ثم اختر «إضافة إلى الشاشة الرئيسية».';document.getElementById('installSteps').innerHTML='<li>افتح الموقع في Safari.</li><li>اضغط زر المشاركة ⬆️.</li><li>اختر «إضافة إلى الشاشة الرئيسية»، ثم اضغط «إضافة».</li>'}
+  else{document.getElementById('installHelpText').textContent='التثبيت المباشر غير متاح حاليًا من هذا المتصفح. جرّب Chrome واتبع الخطوات التالية:';document.getElementById('installSteps').innerHTML='<li>افتح الموقع في Chrome عبر رابط HTTPS.</li><li>اضغط قائمة المتصفح ⋮.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» ثم أكّد.</li>'}
+  open(installHelp);
+ });
+ if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches){installBtn.textContent='✅ التطبيق مثبت';installBtn.disabled=true;}
+})();
 </script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
