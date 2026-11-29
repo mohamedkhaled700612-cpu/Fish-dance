@@ -512,18 +512,28 @@ function updateTimedAyah(){
 }
 qPlayer.ontimeupdate=updateTimedAyah;
 async function playAyah(tok){if(tok!==qToken)return;
- if(qIdx>=qAyahs.length){clearQuranResume();stopRecite(false);qSurahEnd();msg('انتهت السورة — وقت التسبيح 📿');startTasbeeh();return}
+ if(qIdx>=qAyahs.length){surahDone();return}
  const a=qAyahs[qIdx];qFullMode=false;qAlt=false;let tx=a.text;if(+qS.value!==1&&a.numberInSurah===1&&/^\ufeff?بِسْمِ/.test(tx))tx=tx.replace(/^\ufeff?/,'').split(' ').slice(4).join(' ');curAyah={text:tx,ref:qName+' — آية '+a.numberInSurah};fishSend({type:'q-ayah',text:curAyah.text,ref:curAyah.ref});
  const src=await audioSrc(a.audio);if(tok!==qToken)return;qPlayer.src=src;qPlay();warm(a.audio);const nx=qAyahs[qIdx+1];if(nx)warm(nx.audio);}
-qPlayer.onended=()=>{if(!reciteOn||qPlayer.src===SILENT)return;if(qFullMode){clearQuranResume();stopRecite(false);qSurahEnd();msg('انتهت السورة — وقت التسبيح 📿');startTasbeeh();return}qIdx++;playAyah(qToken)};
+qPlayer.onended=()=>{if(!reciteOn||qPlayer.src===SILENT)return;if(qFullMode){surahDone();return}qIdx++;playAyah(qToken)};
 qPlayer.onerror=()=>{if(!reciteOn||qPlayer.src===SILENT)return;if(qFullMode){try{Object.keys(localStorage).filter(k=>/^fishQ[UM]:/.test(k)&&k.endsWith(':'+qS.value)).forEach(k=>localStorage.removeItem(k))}catch(e){}qFullMode=false;qTimings=[];qIdx=0;playAyah(qToken);return}const a=qAyahs[qIdx];if(!a){reciteEnd('تعذر تحميل التلاوة — تأكد من الإنترنت');return}if(!qAlt&&a.audioSecondary&&a.audioSecondary[0]){qAlt=true;qPlayer.src=a.audioSecondary[0];qPlay();return}qIdx++;playAyah(qToken)};
-function armSleep(){clearTimeout(sleepT);const m=+qSl.value;if(reciteOn&&m)sleepT=setTimeout(()=>reciteEnd('⏲ انتهى مؤقت النوم — تصبح على خير'),m*60000)}
-qSl.onchange=armSleep;
+let sleepEndAt=0,qAutoAdv=false;
+function armSleep(keep){clearTimeout(sleepT);const m=+qSl.value;if(!reciteOn||!m){sleepEndAt=0;return}if(keep!==true||!sleepEndAt)sleepEndAt=Date.now()+m*60000;sleepT=setTimeout(()=>reciteEnd('⏲ انتهى مؤقت النوم — تصبح على خير'),Math.max(0,sleepEndAt-Date.now()))}
+qSl.onchange=()=>armSleep(false);
+// الانتقال التلقائي للسورة التالية
+function surahDone(){
+ const cur=+qS.value;qSurahEnd();
+ if(cur>=114){clearQuranResume();stopRecite(false);msg('ختمت المصحف 🤲 — وقت التسبيح 📿');startTasbeeh();return}
+ const tok=++qToken,next=cur+1;qFullMode=false;clearQuranResume();
+ msg('✨ انتهت '+qName+' — التالية بعد لحظات');
+ setTimeout(()=>{if(tok!==qToken||!reciteOn)return;qS.value=String(next);qPreparedPromise=null;updateFavoriteUI();queueSurahPreload().catch(()=>{})},1500);
+ setTimeout(()=>{if(tok!==qToken||!reciteOn)return;qAutoAdv=true;startRecite()},4500);
+}
 async function startRecite(){
  if(qFullMode)saveQuranResume(true);
  if(au&&!au.paused){fadeOut(au);pb.textContent='▶ شغّل'}
  stopTasbeeh();const tok=++qToken;qUnlock.play().then(()=>{qUnlock.pause();qUnlock.currentTime=0}).catch(()=>{});
- baqUI(true);setQuran(true,false);emo='calm';mvT=0;curAyah=null;qLastTimed=-1;qFullMode=false;qTimings=[];qWaqfHold=false;qReciterStyle=['islam_sobhi','yasser_dosari'].includes(qR.value)?1:0;updateReciterInfo();updateSyncInfo('جاري تحميل توقيتات الآيات');armSleep();msg('⏳ ثواني والتلاوة تبدأ...');
+ baqUI(true);setQuran(true,false);emo='calm';mvT=0;curAyah=null;qLastTimed=-1;qFullMode=false;qTimings=[];qWaqfHold=false;qReciterStyle=['islam_sobhi','yasser_dosari'].includes(qR.value)?1:0;updateReciterInfo();updateSyncInfo('جاري تحميل توقيتات الآيات');armSleep(qAutoAdv);qAutoAdv=false;msg('⏳ ثواني والتلاوة تبدأ...');
  try{
   const prepared=await (qPreparedPromise||queueSurahPreload());const {textP,full}=prepared;if(tok!==qToken)return;
   qAyahs=[];qName=(qS.selectedOptions[0]?.text||'').replace(/^\d+\.\s*/,'');qIdx=0;qFullMode=true;
