@@ -319,15 +319,29 @@ function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=
 let an=null,data,prev,level=0,bass=0,bavg=0,mid=0,treb=0,dance=0,eS=.1,cS=.1,tS=.1,fluxA=0,onR=0,bpm=0,lastBeat=0,beatN=0,flash=0,burst=0,shake=0,hueG=0;const ints=[];
 function setup(src){const ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.6;data=new Uint8Array(an.frequencyBinCount);prev=new Uint8Array(data.length);src(ac).connect(an);recDest=ac.createMediaStreamDestination();an.connect(recDest);document.getElementById('ui').classList.add('min');try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}return ac}
 const msg=t=>{document.getElementById('msg').textContent=t;window.toast&&toast(t)};
-// أدوات الأغاني متاحة فقط على الجهاز الذي يفعّل نفسه كموبايل أساسي.
-const PRIMARY_MUSIC_KEY='fishPrimaryMusicDevice_v1';
+// تفعيل أدوات الأغاني بكلمة مرور على هذا الجهاز فقط.
+const PRIMARY_MUSIC_KEY='fishPrimaryMusicDevice_v2';
+const MUSIC_PASSWORD_HASH='56a96fc637212910b06a7bf7513079c4a7b0b2580193905c516b3a206028e18e';
 let isPrimaryMusicDevice=false;
 try{isPrimaryMusicDevice=localStorage.getItem(PRIMARY_MUSIC_KEY)==='yes'}catch(e){}
 const musicControls=document.getElementById('musicControls');
 const claimMusicDevice=document.getElementById('claimMusicDevice');
 function syncMusicDeviceUI(){musicControls.hidden=!isPrimaryMusicDevice;claimMusicDevice.hidden=isPrimaryMusicDevice}
 syncMusicDeviceUI();
-claimMusicDevice.onclick=()=>{if(!confirm('تأكيد: هذا هو موبايلك الأساسي الوحيد للأغاني؟ ستختفي أدوات الأغاني من أي موبايل آخر لا يحمل تفعيل هذا الجهاز.'))return;try{localStorage.setItem(PRIMARY_MUSIC_KEY,'yes');isPrimaryMusicDevice=true;syncMusicDeviceUI();msg('⭐ تم تفعيل هذا الموبايل كجهازك الأساسي للأغاني')}catch(e){msg('تعذر حفظ التفعيل. اسمح للموقع بحفظ البيانات ثم أعد المحاولة')}};
+claimMusicDevice.onclick=async()=>{
+  const entered=prompt('أدخل كلمة مرور تفعيل الأغاني:');
+  if(entered===null)return;
+  try{
+    const bytes=new TextEncoder().encode(entered);
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    if(hash!==MUSIC_PASSWORD_HASH){msg('❌ كلمة المرور غير صحيحة');return}
+    localStorage.setItem(PRIMARY_MUSIC_KEY,'yes');
+    isPrimaryMusicDevice=true;
+    syncMusicDeviceUI();
+    msg('⭐ تم تفعيل الأغاني على هذا الموبايل فقط');
+  }catch(e){msg('تعذر التفعيل. افتح الموقع عبر اتصال آمن واسمح بحفظ بيانات الموقع')}
+};
 document.getElementById('mic').onclick=async()=>{if(!isPrimaryMusicDevice)return;try{if(micStream)micStream.getTracks().forEach(k=>k.stop());const st=micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});setup(ac=>ac.createMediaStreamSource(st));msg('بسمعك.. شغّل الأغنية 🎶');gotSong()}catch(e){msg('المايك مقفول، اسمح بيه أو اختار أغنية')}};
 document.getElementById('stopListen').onclick=()=>{
  if(micStream){micStream.getTracks().forEach(k=>k.stop());micStream=null;an=null}
