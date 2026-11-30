@@ -685,11 +685,29 @@ function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.lengt
    if(quranMode&&!reciteOn&&!tasbeehOn&&!remoteQuran&&quranQuiet>420&&quranVoiceScore<.12){setQuran(false);msg('انتهت التلاوة الصوت — عادت رقصة الأسماك');nextMove();}
  }
 }
-function classify(dt){if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e;nextMove()}return}const bv=bpm||100;
- const sc={sad:(95-bv)/25+(.11-cS)*18+(.16-eS)*8-onR*2,hype:(bv-118)/20+(eS-.25)*10+(tS-.12)*12+onR,happy:(bv-100)/25+(cS-.11)*18+onR*.5,calm:.3,tarab:.2-Math.abs(bv-98)/35+(mid-bass)*1.5-onR*.4};
+function classify(dt){
+ if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e;nextMove()}return}
+ const bv=bpm||100, energy=level*1.25+bass*.42+mid*.32+treb*.12;
+ // تحليل تقريبي للمزاج من السرعة والطاقة وتوزيع الترددات وهدوء الإيقاع.
+ // لا يمكن للتحليل الصوتي وحده فهم كلمات الأغنية أو ضمان تمييز الحزن من الرومانسية.
+ const slow=Math.max(0,Math.min(1,(108-bv)/42));
+ const medium=Math.max(0,1-Math.abs(bv-88)/48);
+ const softEnergy=Math.max(0,1-Math.min(1,energy/.48));
+ const warmTone=Math.max(0,Math.min(1,(mid*1.15+treb*.35-bass*.18)*3.2));
+ const bright=Math.max(0,Math.min(1,treb*4.2+onR*.7));
+ const smooth=Math.max(0,1-Math.min(1,onR*5+fluxA*3));
+ const sadScore=slow*.42+softEnergy*.36+(1-bright)*.22;
+ const romanticScore=medium*.28+smooth*.32+warmTone*.22+(1-Math.abs(bv-82)/100)*.18;
+ const happyScore=Math.max(0,Math.min(1,(bv-78)/58))*.34+bright*.3+onR*.22+Math.min(1,energy)*.14;
+ const hypeScore=Math.max(0,Math.min(1,(bv-108)/48))*.32+Math.min(1,energy*1.8)*.38+bright*.12+onR*.18;
+ const calmScore=softEnergy*.55+smooth*.25+(1-slow)*.2;
+ const sc={sad:sadScore,romantic:romanticScore,happy:happyScore,hype:hypeScore,calm:calmScore};
  let best='calm';for(const k in sc)if(sc[k]>sc[best])best=k;
+ // منع التبديل السريع بين الحركات والمشاعر بسبب تغير لحظي في الصوت.
  if(best===cand)candT+=dt;else{cand=best;candT=0}
- if(candT>120&&cand!==emo){emo=cand;nextMove();if(emo=='hype'){jumpD();burst=2;flash=1.5;shake=18;for(let k=0;k<4;k++)shock.push({r:Rr*.1*k,a:1,h:k*90})}}}
+ const needed=best==='sad'||best==='romantic'?1750:1450;
+ if(candT>needed&&cand!==emo){emo=cand;nextMove();if(emo==='hype'){jumpD();burst=2;flash=1.5;shake=18;for(let k=0;k<4;k++)shock.push({r:Rr*.1*k,a:1,h:k*90})}}
+}
 // ===== الرسم =====
 function scene(t){
  if(!bgC){bgC=document.createElement('canvas');bgC.width=cv.width;bgC.height=cv.height;const b=bgC.getContext('2d');b.setTransform(cv.width/W,0,0,cv.width/W,0,0);const g=b.createLinearGradient(0,0,0,H);const T=TH();g.addColorStop(0,T.g[0]);g.addColorStop(.55,T.g[1]);g.addColorStop(1,T.g[2]);b.fillStyle=g;b.fillRect(0,0,W,H);b.fillStyle=T.sand;b.beginPath();b.moveTo(0,H);for(let x=0;x<=W;x+=20)b.lineTo(x,H-28-Math.sin(x*.01)*10);b.lineTo(W,H);b.fill();bgExtra(b)}ctx.drawImage(bgC,-16-tX*14,-16-tY*14,W+32,H+32);
@@ -970,12 +988,37 @@ calmDrift:(i,u,t)=>{const x=(u-.5)*2.15*Rr,y=Math.sin(u*TAU*1.4+t*.00048)*Rr*.25
 syncWave:(i,u,t)=>{const row=i%4,col=Math.floor(i/4),rows=Math.ceil(N/4),x=(col/(rows-1||1)-.5)*2.25*Rr,phase=col*.25+row*.5;return[cx+x,cy+(row-1.5)*Rr*.22+Math.sin(t*.0032*spd-phase)*Rr*(.16+bass*.23)]},
 beatBurst:(i,u,t)=>{const arm=i%8,rank=Math.floor(i/8),count=Math.ceil(N/8),a=arm*TAU/8+rot*.35,r=Rr*(.16+.82*(rank/(count-1||1)))*(.72+.28*Math.sin(Math.PI*bp));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.78]},
 partyRing:(i,u,t)=>{const ring=i%4,k=Math.floor(i/4),cnt=Math.ceil(N/4),a=k/cnt*TAU+rot*(ring%2?-.8:1),r=Rr*(.32+ring*.22)*(1+.1*Math.sin(beatN*.7+ring));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.8]},
-risingArc:(i,u,t)=>{const side=i%2?1:-1,k=Math.floor(i/2),v=k/Math.ceil(N/2),a=v*Math.PI;return[cx+side*Math.cos(a)*Rr*.9,cy+Math.sin(a)*Rr*.72-(.12+.2*bp)*Rr]}};
+risingArc:(i,u,t)=>{const side=i%2?1:-1,k=Math.floor(i/2),v=k/Math.ceil(N/2),a=v*Math.PI;return[cx+side*Math.cos(a)*Rr*.9,cy+Math.sin(a)*Rr*.72-(.12+.2*bp)*Rr]}
+};
+// 18 formations supplémentaires : mouvements واضحة ومختلفة وليست مجرد تغيير سرعة.
+const EXTRA_MOVES={
+moonDance:(i,u,t)=>{const a=u*TAU+t*.00045,r=Rr*(.48+.18*Math.sin(t*.001+i));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.7]},
+doubleHelix:(i,u,t)=>{const a=u*TAU*2+t*.001,side=i%2?1:-1;return[cx+(u-.5)*Rr*2.1,cy+Math.sin(a)*Rr*.48*side]},
+loveOrbit:(i,u,t)=>{const a=u*TAU+t*.0007,r=Rr*(.42+.13*Math.sin(t*.0015));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+slowWaltz:(i,u,t)=>{const a=u*TAU+t*.00035, r=Rr*(.55+.12*Math.sin(a*2));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.55]},
+petalDance:(i,u,t)=>{const a=u*TAU,r=Rr*(.2+.75*Math.abs(Math.sin(3*a+t*.0005)));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+cometTrail:(i,u,t)=>{const a=u*TAU+t*.0003,r=Rr*(.12+u*.9);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.65]},
+softSpiral:(i,u,t)=>{const a=u*TAU*2+t*.0004,r=Rr*(.12+u*.82);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.7]},
+butterflyWings:(i,u,t)=>{const a=u*TAU,x=Math.sin(a),y=Math.sin(a*2)*.55;return[cx+x*Rr*.9,cy+y*Rr*.8+Math.sin(t*.001+u*9)*8]},
+ribbonLoop:(i,u,t)=>{const a=u*TAU*2+t*.00035;return[cx+Math.sin(a)*Rr*.9,cy+Math.sin(a*2)*Rr*.42]},
+rainbowArc:(i,u,t)=>{const x=(u-.5)*2;return[cx+x*Rr*1.05,cy-Rr*.2+Math.sqrt(Math.max(0,1-x*x))*Rr*.72+Math.sin(t*.001+u*5)*7]},
+starSpiral:(i,u,t)=>{const a=u*TAU*2+t*.0005,r=Rr*(.2+.7*u)*(1+.12*Math.cos(5*a));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.7]},
+gentleTide:(i,u,t)=>{const x=(u-.5)*2;return[cx+x*Rr*1.15,cy+Math.sin(x*3+t*.001)*Rr*.32]},
+circleWaves:(i,u,t)=>{const a=u*TAU,r=Rr*(.35+.18*Math.sin(t*.001+i*.4));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+heartPulse:(i,u,t)=>{const a=u*TAU,p=1+.12*Math.sin(t*.002);return[cx+16*Math.sin(a)**3/17*Rr*p,cy-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/17*Rr*p]},
+swanPair:(i,u,t)=>{const side=i%2?1:-1,a=(i>>1)/Math.ceil(N/2)*TAU+t*.0003;return[cx+side*Rr*.34+Math.cos(a)*Rr*.2,cy+Math.sin(a)*Rr*.35]},
+mirrorDance:(i,u,t)=>{const side=i%2?1:-1,v=(i>>1)/Math.ceil(N/2),y=(v-.5)*Rr*1.5;return[cx+side*(Rr*.35+Math.sin(t*.001+v*8)*Rr*.2),cy+y]},
+risingBubbles:(i,u,t)=>{const a=i*2.399+t*.0002,r=Rr*(.15+.8*((u+t*.00008)%1));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.7]},
+calmConstellation:(i,u,t)=>{const a=u*TAU,r=Rr*(.25+.65*((i%5)/5));return[cx+Math.cos(a*2+i%3)*r,cy+Math.sin(a*2+i%3)*r*.65]}
+};
+for(const [k,v] of Object.entries(EXTRA_MOVES)) MV2[k]=v;
 EMO.sad.m.push('breathe','lanterns','tide','pulseheart','waveStack','ripple');
 EMO.calm.m.push('softOrbit','calmDrift','syncWave','breathe','lanterns','bloom','kaleido','pulseheart','tide','ring2','waveStack','spiralBloom','ripple');
 EMO.happy.m.push('syncWave','partyRing','risingArc','flower8','clap','fireworks','eq','stadium','orbit2','swing','bloom','kaleido','comet','wavePulse');
 EMO.hype.m.push('beatBurst','partyRing','risingArc','tanoura','eq','fireworks','zigzag','shout','clap','orbit2','heartbeat','kaleido','flower8','comet','spiralBloom','wavePulse');
 EMO.tarab={n:'🎻 طربي',m:['swing','tanoura','pulseheart','ring2','breathe','couples','wave','infinity','rose5','lanterns','flower8','kaleido','waveStack','ripple','spiralBloom'],sp:7,k:.018,r:.3,tint:'rgba(255,170,80,.07)',glow:32,shk:0,pl:.18,ch:16};
+EMO.romantic={n:'💞 رومانسي',m:['heart','twohearts','pulseheart','loveOrbit','slowWaltz','petalDance','butterflyWings','ribbonLoop','heartPulse','swanPair','mirrorDance','moonDance','softSpiral','couples','rose5','infinity','doubleHelix','cometTrail','rainbowArc','starSpiral','gentleTide','circleWaves','risingBubbles','calmConstellation'],sp:6,k:.014,r:.22,tint:'rgba(255,120,175,.10)',glow:330,shk:0,pl:.12,ch:18};
+
 function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
  const beat=an&&bass>bavg*1.2&&bass>.22&&t-lastBeat>170;
