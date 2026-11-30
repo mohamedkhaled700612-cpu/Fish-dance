@@ -403,6 +403,8 @@ const EMO={
  hype:{n:'🔥 حماس',m:['vortex','burst','star','rose','conga','bounce','galaxy','atom','funnel','dna','fountain','checker','ripple'],sp:16,k:.04,r:.9,tint:'',glow:-1,shk:14,pl:.4,ch:4}};
 let emo='calm',cand='calm',candT=0,mv='circle',mvT=0;
 function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=='draw'))return;let a=EMO[emo].m;
+ // وضع القرآن: نفضّل التشكيلات الجماعية الواضحة، مع الاحتفاظ بحركات الهدوء القديمة.
+ if(quranMode){const quranFormations=['quranRoyalCircle','quranCrescent','quranWings','quranDiamond','quranExpand','quranPairDance','quranSplitJoin'];a=quranFormations.concat(EMO.calm.m.filter(x=>!quranFormations.includes(x)));}
  // أثناء الأغاني نختار حركة مناسبة لقوة المقطع بدل التبديل العشوائي غير المرتبط بالموسيقى.
  if(!quranMode&&dance>.35&&an){const pools={soft:['breathe','softOrbit','calmDrift','waveStack','tide','ring2','bloom','pairSpin'],groove:['syncWave','flower8','spiralBloom','comet','orbit2','kaleido','swing','ripple','mexWave','pairSpin'],party:['beatBurst','partyRing','risingArc','fireworks','shout','clap','tanoura','zigzag','mexWave']};a=(pools[musicSegment]||[]).concat(a.filter(x=>!['softOrbit','calmDrift','syncWave','beatBurst','partyRing','risingArc'].includes(x)));}
  let n;do n=a[R()*a.length|0];while(n===mv||(mvRec&&a.length>5&&mvRec.includes(n)));mv=n;mvT=0;if(mvRec){mvRec.push(n);if(mvRec.length>4)mvRec.shift()}}
@@ -1014,7 +1016,16 @@ calmDrift:(i,u,t)=>{const x=(u-.5)*2.15*Rr,y=Math.sin(u*TAU*1.4+t*.00048)*Rr*.25
 syncWave:(i,u,t)=>{const row=i%4,col=Math.floor(i/4),rows=Math.ceil(N/4),x=(col/(rows-1||1)-.5)*2.25*Rr,phase=col*.25+row*.5;return[cx+x,cy+(row-1.5)*Rr*.22+Math.sin(t*.0032*spd-phase)*Rr*(.16+bass*.23)]},
 beatBurst:(i,u,t)=>{const arm=i%8,rank=Math.floor(i/8),count=Math.ceil(N/8),a=arm*TAU/8+rot*.35,r=Rr*(.16+.82*(rank/(count-1||1)))*(.72+.28*Math.sin(Math.PI*bp));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.78]},
 partyRing:(i,u,t)=>{const ring=i%4,k=Math.floor(i/4),cnt=Math.ceil(N/4),a=k/cnt*TAU+rot*(ring%2?-.8:1),r=Rr*(.32+ring*.22)*(1+.1*Math.sin(beatN*.7+ring));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.8]},
-risingArc:(i,u,t)=>{const side=i%2?1:-1,k=Math.floor(i/2),v=k/Math.ceil(N/2),a=v*Math.PI;return[cx+side*Math.cos(a)*Rr*.9,cy+Math.sin(a)*Rr*.72-(.12+.2*bp)*Rr]}};
+risingArc:(i,u,t)=>{const side=i%2?1:-1,k=Math.floor(i/2),v=k/Math.ceil(N/2),a=v*Math.PI;return[cx+side*Math.cos(a)*Rr*.9,cy+Math.sin(a)*Rr*.72-(.12+.2*bp)*Rr]},
+// تشكيلات قرآنية جديدة: مواقع ثابتة نسبيًا وانتقالات بطيئة بلا رجوع متكرر.
+quranRoyalCircle:(i,u,t)=>{const a=u*TAU-t*.00012,r=Rr*.72;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+quranCrescent:(i,u,t)=>{const a=-Math.PI*.82+u*Math.PI*1.64,indent=.18*Math.cos(a),r=Rr*(.88-indent);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.78]},
+quranWings:(i,u,t)=>{const side=i%2?1:-1,k=i>>1,v=k/(Math.ceil(N/2)-1||1),a=(v-.5)*Math.PI*.92;const r=Rr*(.35+.55*Math.sin(v*Math.PI));return[cx+side*(Rr*.12+Math.cos(a)*r),cy+Math.sin(a)*r*.72]},
+quranDiamond:(i,u,t)=>{const s=u*4,k=Math.floor(s),v=s-k,a=Rr*.92;let x,y;if(k===0){x=-a+2*a*v;y=-a*(1-v)}else if(k===1){x=a*(1-v);y=-a+2*a*v}else if(k===2){x=a-2*a*v;y=a*v}else{x=-a*v;y=a-2*a*v}return[cx+x,cy+y*.78]},
+quranExpand:(i,u,t)=>{const a=u*TAU,phase=(t*.00022)%(TAU),pulse=.62+.18*(.5+.5*Math.sin(phase));const r=Rr*(pulse+.035*Math.sin(u*TAU*3));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.7]},
+quranPairDance:(i,u,t)=>{const pair=i>>1,side=i%2?1:-1,count=Math.ceil(N/2),cols=Math.max(2,Math.ceil(Math.sqrt(count*W/Math.max(H,1)))),rows=Math.ceil(count/cols),col=pair%cols,row=Math.floor(pair/cols),px=cx+((col+.5)/cols-.5)*Rr*1.65,py=cy+((row+.5)/rows-.5)*Rr*1.05,a=t*.00022+pair*.37+side*Math.PI,r=Rr*.105;return[px+Math.cos(a)*r,py+Math.sin(a)*r*.72]},
+quranSplitJoin:(i,u,t)=>{const side=i%2?1:-1,k=i>>1,v=k/(Math.ceil(N/2)-1||1),cycle=.5-.5*Math.cos(t*.00016),spread=.18+.72*cycle;return[cx+side*spread*Rr*(.38+.42*v),cy+(v-.5)*Rr*1.05]}
+};
 EMO.sad.m.push('breathe','lanterns','tide','pulseheart','waveStack','ripple');
 EMO.calm.m.push('softOrbit','calmDrift','syncWave','breathe','lanterns','bloom','kaleido','pulseheart','tide','ring2','waveStack','spiralBloom','ripple');
 EMO.happy.m.push('syncWave','partyRing','risingArc','flower8','clap','fireworks','eq','stadium','orbit2','swing','bloom','kaleido','comet','wavePulse');
