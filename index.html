@@ -345,7 +345,13 @@ function quranBase(i,t){
 let qVoS=0,qVoT=-1;function qVoiceLvl(t){if(t===qVoT)return qVoS;qVoT=t;const live=Math.min(1,(level||0)*2.5),breath=.5+.5*Math.sin(t*.0011);qVoS+=((live>.02?live:breath*.6)-qVoS)*.05;return qVoS}
 function quranTarget(i,t){const blk=Math.floor(t/20000);if(quranMode&&blk!==qBlk){qBlk=blk;qBurstT=t}
  const f0=fish[i];if(quranMode&&!tasbeehOn&&!qWaqfHold&&t-qBurstT<1200&&t-qMarkT>3200&&t-qEndT>5500&&f0){if(f0.bT!==qBurstT){f0.bT=qBurstT;const dx=f0.x-cx,dy=f0.y-cy,d=Math.hypot(dx,dy)||1,S=Math.min(W,H)*(.42+R()*.12);f0.bx=Math.max(20,Math.min(W-20,cx+dx/d*S));f0.by=Math.max(40,Math.min(H*.78,cy+dy/d*S*.9))}return[f0.bx,f0.by]}
- const p=quranBase(i,t);if(!quranMode||tasbeehOn||qWaqfHold||t-qMarkT<3200||t-qEndT<5500||t-qSajT<9000)return p;
+ const p=quranBase(i,t);
+ // أثناء قراءة الآية، يتغير التشكيل بحسب موضوع نصها؛ يظل الوقف والسجود والنبضات الخاصة لها الأولوية.
+ if((reciteOn||remoteQuran)&&curAyah&&qTheme.key!=='reflection'&&!tasbeehOn&&!qWaqfHold&&t-qMarkT>3200&&t-qEndT>5500&&t-qSajT>9000){
+  const [tx,ty]=qThemeTarget(i,t),blend=Math.min(1,(t-qTheme.since)/1100);
+  return[p[0]+(tx-p[0])*blend,p[1]+(ty-p[1])*blend];
+ }
+ if(!quranMode||tasbeehOn||qWaqfHold||t-qMarkT<3200||t-qEndT<5500||t-qSajT<9000)return p;
  const m=qMaddAmt(t);if(m<.01)return p;const u=i/(N-1||1),x=cx+(u-.5)*W*.92,y=cy+Math.sin(u*TAU*1.5-t*.004)*Math.min(W,H)*.06*(.5+m);
  if(fish[i])fish[i].qdT=1;return[p[0]+(x-p[0])*m,p[1]+(y-p[1])*m]}
 let qMaddS=0,qMaddT=-1,qSus=0,qLvPrev=0;
@@ -509,7 +515,7 @@ function updateTimedAyah(){
  if(found<0||found===qLastTimed)return;
  qWaqfHold=false;const t=qTimings[found],num=+(t.ayah??t.aya??t.verse??found+1),a=qAyahs.find(x=>+x.numberInSurah===num);if(!a)return;
  qLastTimed=found;let tx=a.text;if(+qS.value!==1&&a.numberInSurah===1&&/^\ufeff?بِسْمِ/.test(tx))tx=tx.replace(/^\ufeff?/,'').split(' ').slice(4).join(' ');
- curAyah={text:tx,ref:qName+' — آية '+a.numberInSurah};pulseFishFormation();updateSyncInfo('الآية '+a.numberInSurah+' متزامنة مع توقيت الصوت');fishSend({type:'q-ayah',text:curAyah.text,ref:curAyah.ref,reciter:qResolvedReciter});
+ curAyah={text:tx,ref:qName+' — آية '+a.numberInSurah};pulseFishFormation();updateSyncInfo('الآية '+a.numberInSurah+' متزامنة مع توقيت الصوت');fishSend({type:'q-ayah',text:curAyah.text,ref:curAyah.ref,reciter:qResolvedReciter,theme:qTheme.key});
 }
 qPlayer.ontimeupdate=updateTimedAyah;
 async function playAyah(tok){if(tok!==qToken)return;
@@ -685,29 +691,11 @@ function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.lengt
    if(quranMode&&!reciteOn&&!tasbeehOn&&!remoteQuran&&quranQuiet>420&&quranVoiceScore<.12){setQuran(false);msg('انتهت التلاوة الصوت — عادت رقصة الأسماك');nextMove();}
  }
 }
-function classify(dt){
- if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e;nextMove()}return}
- const bv=bpm||100, energy=level*1.25+bass*.42+mid*.32+treb*.12;
- // تحليل تقريبي للمزاج من السرعة والطاقة وتوزيع الترددات وهدوء الإيقاع.
- // لا يمكن للتحليل الصوتي وحده فهم كلمات الأغنية أو ضمان تمييز الحزن من الرومانسية.
- const slow=Math.max(0,Math.min(1,(108-bv)/42));
- const medium=Math.max(0,1-Math.abs(bv-88)/48);
- const softEnergy=Math.max(0,1-Math.min(1,energy/.48));
- const warmTone=Math.max(0,Math.min(1,(mid*1.15+treb*.35-bass*.18)*3.2));
- const bright=Math.max(0,Math.min(1,treb*4.2+onR*.7));
- const smooth=Math.max(0,1-Math.min(1,onR*5+fluxA*3));
- const sadScore=slow*.42+softEnergy*.36+(1-bright)*.22;
- const romanticScore=medium*.28+smooth*.32+warmTone*.22+(1-Math.abs(bv-82)/100)*.18;
- const happyScore=Math.max(0,Math.min(1,(bv-78)/58))*.34+bright*.3+onR*.22+Math.min(1,energy)*.14;
- const hypeScore=Math.max(0,Math.min(1,(bv-108)/48))*.32+Math.min(1,energy*1.8)*.38+bright*.12+onR*.18;
- const calmScore=softEnergy*.55+smooth*.25+(1-slow)*.2;
- const sc={sad:sadScore,romantic:romanticScore,happy:happyScore,hype:hypeScore,calm:calmScore};
+function classify(dt){if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e;nextMove()}return}const bv=bpm||100;
+ const sc={sad:(95-bv)/25+(.11-cS)*18+(.16-eS)*8-onR*2,hype:(bv-118)/20+(eS-.25)*10+(tS-.12)*12+onR,happy:(bv-100)/25+(cS-.11)*18+onR*.5,calm:.3,tarab:.2-Math.abs(bv-98)/35+(mid-bass)*1.5-onR*.4};
  let best='calm';for(const k in sc)if(sc[k]>sc[best])best=k;
- // منع التبديل السريع بين الحركات والمشاعر بسبب تغير لحظي في الصوت.
  if(best===cand)candT+=dt;else{cand=best;candT=0}
- const needed=best==='sad'||best==='romantic'?1750:1450;
- if(candT>needed&&cand!==emo){emo=cand;nextMove();if(emo==='hype'){jumpD();burst=2;flash=1.5;shake=18;for(let k=0;k<4;k++)shock.push({r:Rr*.1*k,a:1,h:k*90})}}
-}
+ if(candT>120&&cand!==emo){emo=cand;nextMove();if(emo=='hype'){jumpD();burst=2;flash=1.5;shake=18;for(let k=0;k<4;k++)shock.push({r:Rr*.1*k,a:1,h:k*90})}}}
 // ===== الرسم =====
 function scene(t){
  if(!bgC){bgC=document.createElement('canvas');bgC.width=cv.width;bgC.height=cv.height;const b=bgC.getContext('2d');b.setTransform(cv.width/W,0,0,cv.width/W,0,0);const g=b.createLinearGradient(0,0,0,H);const T=TH();g.addColorStop(0,T.g[0]);g.addColorStop(.55,T.g[1]);g.addColorStop(1,T.g[2]);b.fillStyle=g;b.fillRect(0,0,W,H);b.fillStyle=T.sand;b.beginPath();b.moveTo(0,H);for(let x=0;x<=W;x+=20)b.lineTo(x,H-28-Math.sin(x*.01)*10);b.lineTo(W,H);b.fill();bgExtra(b)}ctx.drawImage(bgC,-16-tX*14,-16-tY*14,W+32,H+32);
@@ -898,9 +886,46 @@ setTimeout(introStart,700);
 // --- لحظات القرآن ---
 const SAJ={7:206,13:15,16:50,17:109,19:58,22:[18,77],25:60,27:26,32:15,38:24,41:38,53:62,84:21,96:19};
 let qRefPrev='',qMarkN=0,qMarkT=-1e9,qMarkPts=[],qSajT=-1e9,qEndT=-1e9,qEndPts=[],qTawafOn=false,qProg=0;
+// تصنيف موضوع الآية من نص المصحف الذي تم تحميله؛ لا يُنشئ آيات ولا يغيّر نصها.
+let qTheme={key:'reflection',label:'تدبّر',since:0};
+function detectQuranTheme(text){
+ const s=String(text||'').normalize('NFD').replace(/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي');
+ const groups=[
+  ['mercy','الرحمة',[/رحم|رحيم|رحمن|رؤوف|غفور|غفار|يغفر|مغفر|عفو/]],
+  ['paradise','الجنة',[/جنات|الجنه|الفردوس|نعيم|انهار|متكئين|فاكهة|سلام عليكم/]],
+  ['patience','الصبر',[/صبر|الصابر|اصبر|ابتلي|ابتلاء|يحتسب|ثابتين/]],
+  ['dua','الدعاء',[/ادع|دعاء|ربنا|ربي|رب|استجب|نسالك|اهدنا|اغفر لنا/]],
+  ['repentance','التوبة',[/توب|استغفر|استغفار|تابوا|التواب|يستغفر/]],
+  ['gratitude','الشكر',[/اشكر|شكر|شكور|نعمه|انعم|الحمد|يزيدنكم/]],
+  ['creation','آيات الخلق',[/خلق|السماوات|الارض|الليل|النهار|الشمس|القمر|النجوم|البحر|الجبال/]],
+  ['warning','التذكير والإنذار',[/عذاب|النار|جهنم|ويل|العقاب|الحساب|القيامه|الساعه|خسروا/]],
+  ['guidance','الهداية',[/هدي|يهدي|الصراط|الحق|الكتاب|المتقين|الضلال|نور/]],
+  ['faith','الإيمان والتوحيد',[/الله|الايمان|يؤمنون|التوحيد|اعبدوا|لا اله الا|رب العالمين/]]
+ ];
+ let best={key:'reflection',label:'تدبّر',score:0};
+ for(const [key,label,patterns] of groups){let score=0;for(const re of patterns)if(re.test(s))score+=1;
+  if(score>best.score)best={key,label,score};}
+ return best;
+}
+function qThemeTarget(i,t){
+ const u=i/(N-1||1),a=u*TAU,r=Math.min(W,H)*.29,phase=t*.00022;
+ switch(qTheme.key){
+  case 'mercy': {const rr=r*(.68+.16*Math.sin(a*3+phase*3));return[cx+Math.cos(a+phase)*rr,cy+Math.sin(a+phase)*rr*.64]}
+  case 'paradise': {const rr=r*(.25+.7*Math.abs(Math.sin(3*a+phase)));return[cx+Math.cos(a+phase*.5)*rr,cy+Math.sin(a+phase*.5)*rr*.66]}
+  case 'patience': {const x=(u-.5)*W*.78;return[cx+x,cy+Math.sin(u*TAU*2+phase)*r*.12+((i%3)-1)*10]}
+  case 'dua': {const x=(u-.5)*W*.72;return[cx+x,cy-r*.55+Math.abs(x)*.48+Math.sin(phase+u*5)*8]}
+  case 'repentance': {const rr=r*(.18+.78*u);return[cx+Math.cos(a-phase)*rr,cy+Math.sin(a-phase)*rr*.62]}
+  case 'gratitude': {const x=(u-.5)*W*.8;return[cx+x,cy+Math.sin(u*TAU*1.5+phase)*r*.2]}
+  case 'creation': {const rr=r*(.12+.82*u),ang=a*2+phase;return[cx+Math.cos(ang)*rr,cy+Math.sin(ang)*rr*.68]}
+  case 'warning': {const rr=r*(.25+.48*(1-u));return[cx+Math.cos(a-phase)*rr,cy+Math.sin(a-phase)*rr*.62]}
+  case 'guidance': {const x=(u-.5)*W*.8;return[cx+x,cy-r*.25+Math.abs(x)*.34+Math.sin(phase+u*4)*6]}
+  case 'faith': {const rr=r*(.48+.08*Math.sin(phase*2));return[cx+Math.cos(a+phase*.6)*rr,cy+Math.sin(a+phase*.6)*rr*.66]}
+  default: {const rr=r*(.55+.12*Math.sin(a*2+phase));return[cx+Math.cos(a+phase*.3)*rr,cy+Math.sin(a+phase*.3)*rr*.62]}
+ }
+}
 const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]),C0=Math.PI*.3,C1=Math.PI*1.4,crs=()=>[W*.5,H*.8,Math.min(W,H)*.07];
 let qEndName='';function qSurahEnd(){qEndT=performance.now();qEndName=/^سورة/.test(qName)?qName:(qName?'سورة '+qName:'');}
-function qWatch(t){const ref=reciteOn&&curAyah?curAyah.ref:'';if(ref===qRefPrev)return;if(ref)qWaveT=t;const m=/آية (\d+)/.exec(qRefPrev),n=/آية (\d+)/.exec(ref);
+function qWatch(t){const ref=(reciteOn||remoteQuran)&&curAyah?curAyah.ref:'';if(ref===qRefPrev)return;if(ref){qWaveT=t;qTheme=detectQuranTheme(curAyah.text);qTheme.since=t;}const m=/آية (\d+)/.exec(qRefPrev),n=/آية (\d+)/.exec(ref);
  if(m&&ref){qMarkN=+m[1];qMarkT=t;pulseFishFormation()}qRefPrev=ref;
  if(n){const a=+n[1],s=SAJ[+qS.value];qProg=a/(qAyahs.length||a);if(s&&[].concat(s).includes(a)){qSajT=t;toast('🤍 آية سجدة — '+qName+' '+arNum(a))}}}
 function qSpecial(i,t){const r=Math.min(W,H)*.32;
@@ -919,6 +944,7 @@ function qExtra(t){qWatch(t);const r=Math.min(W,H)*.32;ctx.save();
  const e=t-qMarkT;if(reciteOn&&e<3200&&qMarkN){const al=Math.max(0,Math.min(1,e/450,(3200-e)/500));ctx.globalAlpha=al;const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r*.5);g.addColorStop(0,'rgba(20,28,40,.75)');g.addColorStop(1,'rgba(20,28,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*.5,0,TAU);ctx.fill();ctx.shadowColor='rgba(243,217,164,.9)';ctx.shadowBlur=18;ctx.fillStyle='#f6dfae';ctx.font=`700 ${Math.max(28,r*.42|0)}px Amiri,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(arNum(qMarkN),cx,cy+r*.03);ctx.shadowBlur=0;ctx.globalAlpha=1}
  const se=t-qEndT;if(se<5500){ctx.globalCompositeOperation='lighter';if(se<2600){const k=se/2400,R=6+k*k*r*.25;const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R*3);g.addColorStop(0,`rgba(255,240,205,${.25+.6*k})`);g.addColorStop(1,'rgba(255,240,205,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R*3,0,TAU);ctx.fill()}else{const k=(se-2400)/3100,R=r*.3+k*r*1.6;const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,`rgba(255,240,205,${.55*(1-k)})`);g.addColorStop(1,'rgba(255,240,205,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';if(qEndName){ctx.globalAlpha=Math.min(1,(se-2600)/500,(5500-se)/600);ctx.fillStyle='#f6dfae';ctx.shadowColor='rgba(243,217,164,.9)';ctx.shadowBlur=16;ctx.font=`700 ${Math.max(22,r*.24|0)}px Amiri,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';ctx.fillText('صدق الله العظيم',cx,cy-r*.08);ctx.font=`600 ${Math.max(15,r*.13|0)}px Amiri,serif`;ctx.fillText('خُتمت '+qEndName,cx,cy+r*.18);ctx.shadowBlur=0;ctx.globalAlpha=1}}ctx.globalCompositeOperation='source-over'}
  if(reciteOn&&qProg>0){const[x,y,R]=crs();ctx.strokeStyle='rgba(243,217,164,.18)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,R,C0,C0+C1);ctx.stroke()}
+ if((reciteOn||remoteQuran)&&curAyah){ctx.save();ctx.globalAlpha=.88;ctx.textAlign='center';ctx.direction='rtl';ctx.font=`600 ${Math.max(12,Math.min(16,W*.026))}px Cairo,sans-serif`;ctx.fillStyle='rgba(246,231,199,.9)';ctx.shadowColor='rgba(243,217,164,.45)';ctx.shadowBlur=8;ctx.fillText('موضوع الآية: '+qTheme.label,W/2,H*.94);ctx.restore()}
  ctx.restore()}
 
 // ===== كلام الآية فوق خالص مع إضاءة الكلمة اللي بتتقري =====
@@ -988,37 +1014,12 @@ calmDrift:(i,u,t)=>{const x=(u-.5)*2.15*Rr,y=Math.sin(u*TAU*1.4+t*.00048)*Rr*.25
 syncWave:(i,u,t)=>{const row=i%4,col=Math.floor(i/4),rows=Math.ceil(N/4),x=(col/(rows-1||1)-.5)*2.25*Rr,phase=col*.25+row*.5;return[cx+x,cy+(row-1.5)*Rr*.22+Math.sin(t*.0032*spd-phase)*Rr*(.16+bass*.23)]},
 beatBurst:(i,u,t)=>{const arm=i%8,rank=Math.floor(i/8),count=Math.ceil(N/8),a=arm*TAU/8+rot*.35,r=Rr*(.16+.82*(rank/(count-1||1)))*(.72+.28*Math.sin(Math.PI*bp));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.78]},
 partyRing:(i,u,t)=>{const ring=i%4,k=Math.floor(i/4),cnt=Math.ceil(N/4),a=k/cnt*TAU+rot*(ring%2?-.8:1),r=Rr*(.32+ring*.22)*(1+.1*Math.sin(beatN*.7+ring));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.8]},
-risingArc:(i,u,t)=>{const side=i%2?1:-1,k=Math.floor(i/2),v=k/Math.ceil(N/2),a=v*Math.PI;return[cx+side*Math.cos(a)*Rr*.9,cy+Math.sin(a)*Rr*.72-(.12+.2*bp)*Rr]}
-};
-// 18 formations supplémentaires : mouvements واضحة ومختلفة وليست مجرد تغيير سرعة.
-const EXTRA_MOVES={
-moonDance:(i,u,t)=>{const a=u*TAU+t*.00045,r=Rr*(.48+.18*Math.sin(t*.001+i));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.7]},
-doubleHelix:(i,u,t)=>{const a=u*TAU*2+t*.001,side=i%2?1:-1;return[cx+(u-.5)*Rr*2.1,cy+Math.sin(a)*Rr*.48*side]},
-loveOrbit:(i,u,t)=>{const a=u*TAU+t*.0007,r=Rr*(.42+.13*Math.sin(t*.0015));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
-slowWaltz:(i,u,t)=>{const a=u*TAU+t*.00035, r=Rr*(.55+.12*Math.sin(a*2));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.55]},
-petalDance:(i,u,t)=>{const a=u*TAU,r=Rr*(.2+.75*Math.abs(Math.sin(3*a+t*.0005)));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
-cometTrail:(i,u,t)=>{const a=u*TAU+t*.0003,r=Rr*(.12+u*.9);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.65]},
-softSpiral:(i,u,t)=>{const a=u*TAU*2+t*.0004,r=Rr*(.12+u*.82);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.7]},
-butterflyWings:(i,u,t)=>{const a=u*TAU,x=Math.sin(a),y=Math.sin(a*2)*.55;return[cx+x*Rr*.9,cy+y*Rr*.8+Math.sin(t*.001+u*9)*8]},
-ribbonLoop:(i,u,t)=>{const a=u*TAU*2+t*.00035;return[cx+Math.sin(a)*Rr*.9,cy+Math.sin(a*2)*Rr*.42]},
-rainbowArc:(i,u,t)=>{const x=(u-.5)*2;return[cx+x*Rr*1.05,cy-Rr*.2+Math.sqrt(Math.max(0,1-x*x))*Rr*.72+Math.sin(t*.001+u*5)*7]},
-starSpiral:(i,u,t)=>{const a=u*TAU*2+t*.0005,r=Rr*(.2+.7*u)*(1+.12*Math.cos(5*a));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.7]},
-gentleTide:(i,u,t)=>{const x=(u-.5)*2;return[cx+x*Rr*1.15,cy+Math.sin(x*3+t*.001)*Rr*.32]},
-circleWaves:(i,u,t)=>{const a=u*TAU,r=Rr*(.35+.18*Math.sin(t*.001+i*.4));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
-heartPulse:(i,u,t)=>{const a=u*TAU,p=1+.12*Math.sin(t*.002);return[cx+16*Math.sin(a)**3/17*Rr*p,cy-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/17*Rr*p]},
-swanPair:(i,u,t)=>{const side=i%2?1:-1,a=(i>>1)/Math.ceil(N/2)*TAU+t*.0003;return[cx+side*Rr*.34+Math.cos(a)*Rr*.2,cy+Math.sin(a)*Rr*.35]},
-mirrorDance:(i,u,t)=>{const side=i%2?1:-1,v=(i>>1)/Math.ceil(N/2),y=(v-.5)*Rr*1.5;return[cx+side*(Rr*.35+Math.sin(t*.001+v*8)*Rr*.2),cy+y]},
-risingBubbles:(i,u,t)=>{const a=i*2.399+t*.0002,r=Rr*(.15+.8*((u+t*.00008)%1));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.7]},
-calmConstellation:(i,u,t)=>{const a=u*TAU,r=Rr*(.25+.65*((i%5)/5));return[cx+Math.cos(a*2+i%3)*r,cy+Math.sin(a*2+i%3)*r*.65]}
-};
-for(const [k,v] of Object.entries(EXTRA_MOVES)) MV2[k]=v;
+risingArc:(i,u,t)=>{const side=i%2?1:-1,k=Math.floor(i/2),v=k/Math.ceil(N/2),a=v*Math.PI;return[cx+side*Math.cos(a)*Rr*.9,cy+Math.sin(a)*Rr*.72-(.12+.2*bp)*Rr]}};
 EMO.sad.m.push('breathe','lanterns','tide','pulseheart','waveStack','ripple');
 EMO.calm.m.push('softOrbit','calmDrift','syncWave','breathe','lanterns','bloom','kaleido','pulseheart','tide','ring2','waveStack','spiralBloom','ripple');
 EMO.happy.m.push('syncWave','partyRing','risingArc','flower8','clap','fireworks','eq','stadium','orbit2','swing','bloom','kaleido','comet','wavePulse');
 EMO.hype.m.push('beatBurst','partyRing','risingArc','tanoura','eq','fireworks','zigzag','shout','clap','orbit2','heartbeat','kaleido','flower8','comet','spiralBloom','wavePulse');
 EMO.tarab={n:'🎻 طربي',m:['swing','tanoura','pulseheart','ring2','breathe','couples','wave','infinity','rose5','lanterns','flower8','kaleido','waveStack','ripple','spiralBloom'],sp:7,k:.018,r:.3,tint:'rgba(255,170,80,.07)',glow:32,shk:0,pl:.18,ch:16};
-EMO.romantic={n:'💞 رومانسي',m:['heart','twohearts','pulseheart','loveOrbit','slowWaltz','petalDance','butterflyWings','ribbonLoop','heartPulse','swanPair','mirrorDance','moonDance','softSpiral','couples','rose5','infinity','doubleHelix','cometTrail','rainbowArc','starSpiral','gentleTide','circleWaves','risingBubbles','calmConstellation'],sp:6,k:.014,r:.22,tint:'rgba(255,120,175,.10)',glow:330,shk:0,pl:.12,ch:18};
-
 function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
  const beat=an&&bass>bavg*1.2&&bass>.22&&t-lastBeat>170;
