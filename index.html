@@ -1162,8 +1162,8 @@ requestAnimationFrame(loop);
 .mBar select,.mBar input,.mBar button{min-height:40px;border-radius:12px;border:1px solid rgba(216,194,138,.55);background:rgba(4,18,40,.72);color:#f5e8c4;font:600 .8rem Cairo,sans-serif;padding:0 9px}
 #mSurah{flex:1;min-width:0}#mGo{width:60px;text-align:center}#mMarks{flex:1;min-width:0}
 .mBar button[aria-pressed=true]{background:rgba(216,194,138,.32);color:#fff4d6}
-#mBook{position:absolute;left:50%;top:50%;width:min(92vw,calc(72vh*.66),560px);aspect-ratio:.66;transform:translate(-50%,-50%) scale(.97);opacity:0;filter:brightness(3) blur(3px);perspective:2000px;transition:transform .9s ease-out,opacity .9s,filter 1.3s;z-index:4;touch-action:pan-y}
-#mushaf.ready #mBook{transform:translate(-50%,-50%);opacity:1;filter:none}
+#mBook{position:absolute;left:50%;top:50%;width:min(92vw,calc(72vh*.66),560px);aspect-ratio:.66;transform:translate(-50%,-50%) scale(calc(.97 * var(--mzoom,1)));opacity:0;filter:brightness(3) blur(3px);perspective:2000px;transition:transform .9s ease-out,opacity .9s,filter 1.3s;z-index:4;touch-action:pan-y}
+#mushaf.ready #mBook{transform:translate(-50%,-50%) scale(var(--mzoom,1));opacity:1;filter:none}
 #mBook::before{content:"";position:absolute;inset:6px -9px 6px 10px;border-radius:6px 14px 14px 6px;background:repeating-linear-gradient(90deg,#d9e9f1 0 1px,#8fb2c4 1px 3px);box-shadow:0 30px 80px rgba(80,140,255,.35),0 0 120px rgba(120,170,255,.18)}
 .mPage,.mFace{position:absolute;inset:0;border-radius:14px 4px 4px 14px;overflow:hidden;color:#f6fcff;
  background:radial-gradient(120% 60% at 30% 0%,rgba(140,230,255,.35),transparent 60%),radial-gradient(90% 50% at 80% 110%,rgba(0,10,30,.6),transparent 70%),linear-gradient(180deg,#0b7fa3,#065578 45%,#03304e)}
