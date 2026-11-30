@@ -49,6 +49,35 @@ input[type=file]{display:none}
 .guide-overlay[hidden]{display:none!important}.guide-card{width:min(92vw,460px);max-height:min(82vh,680px);overflow:auto;background:#09283b;color:#effbff;border:1px solid rgba(216,194,138,.55);border-radius:22px;padding:18px;text-align:right;box-shadow:0 18px 55px #0009}
 .guide-card h2{font:400 1.45rem Lalezar,Cairo,sans-serif;margin:0 0 10px;color:#f2dba4}.guide-card p,.guide-card li{font-size:.88rem;line-height:1.9}.guide-card ol{padding-right:22px}.guide-card .guide-note{background:rgba(216,194,138,.12);border-radius:12px;padding:10px}.guide-card button{display:block;margin:12px auto 0;min-width:110px}
 .guide-card .guide-close{background:rgba(255,255,255,.13);color:#fff;border:1px solid #ffffff55}
+
+/* Liquid-glass mushaf cover + page ribbons */
+#mBook{--mzoom:1;transform:translate(-50%,-50%) scale(calc(.97 * var(--mzoom)))}
+#mushaf.ready #mBook{transform:translate(-50%,-50%) scale(var(--mzoom))}
+#mCover{position:absolute;inset:0;z-index:8;transform-origin:right center;transform-style:preserve-3d;cursor:pointer;transition:transform 1.25s cubic-bezier(.2,.72,.15,1),opacity .7s; border-radius:14px 5px 5px 14px}
+#mCover .mCoverBack{position:absolute;inset:0;border-radius:14px 5px 5px 14px;background:linear-gradient(135deg,#b88b42,#34234e 35%,#063f59 72%,#c7a35c);box-shadow:inset -7px 0 16px #f7d78b66,inset 4px 0 12px #fff5,0 15px 35px #0008;backface-visibility:hidden}
+#mCover .mCoverFront{position:absolute;inset:0;overflow:hidden;border:1px solid #f4d58b;border-radius:14px 5px 5px 14px;backface-visibility:hidden;background:linear-gradient(145deg,#ffffff35,#8ceaff13 35%,#041b38a8 100%);box-shadow:inset 0 0 0 5px #e6c77a55,inset 0 0 28px #8ceaff66;backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5)}
+#mCover .mCoverFront:before{content:"";position:absolute;inset:-45%;background:repeating-linear-gradient(115deg,transparent 0 32px,#ffffff13 34px 36px,transparent 38px 72px);animation:mWaterShine 8s linear infinite}
+#mCover .mCoverWater{position:absolute;inset:0;background:radial-gradient(ellipse at 25% 20%,#8ceaff4a,transparent 45%),radial-gradient(ellipse at 75% 78%,#0bd5ce36,transparent 48%);animation:mWaterPulse 5s ease-in-out infinite}
+#mCover .mCoverFish{position:absolute;top:18%;left:0;right:0;text-align:center;font-size:clamp(17px,4vw,27px);filter:drop-shadow(0 0 8px #7deaff);animation:mFishSwim 7s ease-in-out infinite alternate}
+#mCover .mCoverOrnament{position:absolute;top:25%;left:0;right:0;text-align:center;color:#f5d58b;font-size:clamp(48px,13vw,84px);text-shadow:0 0 12px #ffdc8a,0 0 28px #d5a94d}
+#mCover .mCoverTitle{position:absolute;top:48%;left:5%;right:5%;text-align:center;color:#fff0c4;font:700 clamp(18px,5vw,29px) "Amiri Quran",Amiri,serif;text-shadow:0 2px 12px #000,0 0 18px #e6bd62;letter-spacing:1px}
+#mCover .mCoverSub{position:absolute;top:61%;left:0;right:0;text-align:center;color:#d8f7ff;font:italic 15px Amiri,serif}
+#mCover .mDedication{position:absolute;bottom:12%;left:7%;right:7%;padding:10px 8px;text-align:center;border:1px solid #f4d58b99;border-radius:16px;color:#fff4d7;background:linear-gradient(120deg,#ffffff24,#8ceaff18);box-shadow:inset 0 1px 10px #ffffff24,0 5px 18px #0003;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font:600 clamp(11px,3.2vw,16px) Cairo,sans-serif}
+#mCover .mCoverHint{position:absolute;bottom:4%;left:0;right:0;text-align:center;color:#d9f7ff99;font:11px Cairo,sans-serif}
+#mCover.opening{transform:rotateY(-155deg);pointer-events:none}
+#mCover.hiddenCover{opacity:0;visibility:hidden;pointer-events:none}
+#mRibbons{position:absolute;z-index:10;bottom:-19px;left:9%;right:9%;display:flex;justify-content:center;gap:4px;pointer-events:none;perspective:500px}
+#mRibbons button{pointer-events:auto;width:12px;height:32px;border:1px solid #ffffff80;border-radius:0 0 5px 5px;box-shadow:0 3px 8px #0007;cursor:pointer;padding:0;transform-origin:top;transition:height .2s,transform .2s}
+#mRibbons button:active{transform:scaleY(1.18)}
+#mRibbons button[aria-current=true]{height:40px;outline:1px solid #fff}
+#mushaf:not(.ready) #mRibbons{opacity:0}
+#mZoomIn,#mZoomOut{min-width:40px;font-size:1.2rem!important}
+@keyframes mWaterShine{to{transform:translateX(18%) rotate(5deg)}}
+@keyframes mWaterPulse{50%{transform:scale(1.08);filter:hue-rotate(18deg)}}
+@keyframes mFishSwim{0%{transform:translateX(-12%) translateY(0)}100%{transform:translateX(12%) translateY(8px)}}
+@media(max-height:650px){#mCover .mCoverFish{top:12%}#mCover .mCoverOrnament{top:19%}#mCover .mCoverTitle{top:43%}#mCover .mCoverSub{top:56%}#mCover .mDedication{bottom:10%;padding:6px}}
+@media(prefers-reduced-motion:reduce){#mCover,#mCover *{animation:none!important;transition-duration:.25s!important}}
+
 </style>
 </head>
 <body>
@@ -1179,16 +1208,31 @@ requestAnimationFrame(loop);
 <div id="mushaf" role="dialog" aria-modal="true" aria-label="عرض المصحف">
  <canvas id="mSky"></canvas>
  <div id="mBar" class="mBar"><select id="mSurah" aria-label="اختر السورة"><option>السور…</option></select><input id="mGo" type="number" min="1" max="604" inputmode="numeric" aria-label="رقم الصفحة"><button id="mClose" type="button" aria-label="إغلاق المصحف">✕ للبحر</button></div>
- <div id="mBook"><div class="mPage" id="mCur"></div></div>
+ <div id="mBook">
+  <div class="mPage" id="mCur"></div>
+  <div id="mCover" role="button" tabindex="0" aria-label="افتح المصحف">
+   <div class="mCoverBack"></div>
+   <div class="mCoverFront">
+    <div class="mCoverWater"></div><div class="mCoverFish">🐟　🐠</div>
+    <div class="mCoverOrnament">۞</div>
+    <div class="mCoverTitle">الْقُرْآنُ الْكَرِيم</div>
+    <div class="mCoverSub">نورٌ وهُدى</div>
+    <div class="mDedication">إهداء إلى عائلة خالد جادالله</div>
+    <div class="mCoverHint">المس الغلاف لفتحه</div>
+   </div>
+  </div>
+  <div id="mRibbons" aria-label="علامات الصفحات المحفوظة"></div>
+ </div>
  <canvas id="mFx"></canvas>
  <div id="mSheet" hidden></div>
  <div id="mSkip">المس الشاشة للتخطي</div>
- <div id="mTools" class="mBar"><button id="mMark" type="button" aria-pressed="false">🔖 علامة</button><select id="mMarks" aria-label="العلامات المحفوظة"><option value="">📑 العلامات</option></select><button id="mSync" type="button" aria-pressed="true">🎧 مع القارئ</button><button id="mNight" type="button" aria-pressed="false">🌙</button></div>
+ <div id="mTools" class="mBar"><button id="mMark" type="button" aria-pressed="false">🔖 علامة</button><select id="mMarks" aria-label="العلامات المحفوظة"><option value="">📑 العلامات</option></select><button id="mSync" type="button" aria-pressed="true">🎧 مع القارئ</button><button id="mNight" type="button" aria-pressed="false">🌙</button><button id="mZoomOut" type="button" aria-label="تصغير المصحف">−</button><button id="mZoomIn" type="button" aria-label="تكبير المصحف">＋</button></div>
 </div>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),M=$('mushaf'),sky=$('mSky'),fx=$('mFx'),book=$('mBook'),cur=$('mCur'),sheet=$('mSheet');
 const sc=sky.getContext('2d'),fc=fx.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let coverOpened=false,bookZoom=1;
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]),LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
 const strip=t=>t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/ٱ/g,'ا');
 let W,H,dpr,t0,raf,closing=false,cT,page=+LS('mushafLast')||1,busy=false,stars=[],parts=[],neb,curData=[],lastQ=null,selA=null;
@@ -1269,7 +1313,7 @@ function frame(now){const dt=Math.min(50,now-(lastT||now));lastT=now;tx+=(tiltX-
    if(wp){const speed=.004+Math.sin(w/1200*Math.PI)*.05;sc.fillStyle='rgba(0,0,8,.35)';sc.fillRect(0,0,W,H);if(w<500){const R=W*.35*(1-w/500);if(R>1)earth(R,H*.72-w*.2)}starfield(speed,true,now,1)}
    else{calmSky(now,Math.min(1,(w-1200)/700));starfield(.0012,false,now,1);
     if(mode==='in'&&t<T.END){if(!formOn)startForm();drawForm((t-T.WARP)/(T.END-T.WARP))}
-    if(mode==='in'&&t>=T.END){mode='idle';formOn=false;if(!closing)M.classList.add('ready')}}
+    if(mode==='in'&&t>=T.END){mode='idle';formOn=false;if(!closing){M.classList.add('ready');setCoverClosed()}}}
    drawOrbs(now,!wp)}
  }else if(mode==='out'){
   if(t<500){calmSky(now,1);starfield(.0012,false,now,1);drawOrbs(now,true)}
@@ -1302,8 +1346,11 @@ function html(n,d){let b='';for(const a of d){const x=split(a);
 function fit(el){const x=el.querySelector('.mText');if(!x)return;let fs=el.clientWidth*.062;x.style.fontSize=fs+'px';while(x.scrollHeight>x.clientHeight+1&&fs>9){fs-=.5;x.style.fontSize=fs+'px'}}
 function show(el,n,d){el.innerHTML=html(n,d);fit(el);if(el===cur){curData=d;hl();cur.classList.remove('saj');sajGlow=d.some(a=>a.sj);if(sajGlow){void cur.offsetWidth;cur.classList.add('saj')}}}
 function hl(){cur.querySelectorAll('.mOn').forEach(e=>e.classList.remove('mOn'));if(lastQ&&sync)cur.querySelector(`[data-k="${lastQ.s}:${lastQ.a}"]`)?.classList.add('mOn')}
+function setCoverClosed(){coverOpened=false;const c=$('mCover');if(c){c.classList.remove('opening','hiddenCover');c.setAttribute('aria-label','افتح المصحف')} }
+function openCover(){if(coverOpened||!M.classList.contains('ready'))return;coverOpened=true;const c=$('mCover');if(c){c.classList.add('opening');c.setAttribute('aria-label','الغلاف مفتوح')}setTimeout(()=>{if(coverOpened&&c)c.classList.add('hiddenCover')},1250);emit(W*.5,H*.5,H*.5,70)}
+function renderRibbons(){const box=$('mRibbons');if(!box)return;const pages=[...marks].sort((a,b)=>a-b);box.innerHTML=pages.slice(0,18).map((p,i)=>`<button type="button" title="الصفحة ${ar(p)}" aria-label="افتح الصفحة ${ar(p)}" aria-current="${p===page?'true':'false'}" style="background:${['#e7b84f','#5ec8e8','#d77ac6','#76c88b','#f08a62','#9a91ed'][i%6]};" data-page="${p}"></button>`).join('')}
 function ui(){$('mMark').setAttribute('aria-pressed',marks.has(page));$('mMark').textContent=marks.has(page)?'🔖 محفوظة':'🔖 علامة';$('mSync').setAttribute('aria-pressed',sync);$('mNight').setAttribute('aria-pressed',night);M.classList.toggle('night',night);
- $('mMarks').innerHTML='<option value="">📑 العلامات ('+ar(marks.size)+')</option>'+[...marks].sort((a,b)=>a-b).map(p=>`<option value="${p}">صفحة ${ar(p)}</option>`).join('')}
+ $('mMarks').innerHTML='<option value="">📑 العلامات ('+ar(marks.size)+')</option>'+[...marks].sort((a,b)=>a-b).map(p=>`<option value="${p}">صفحة ${ar(p)}</option>`).join('')};renderRibbons()
 async function load(n){try{return await getPage(n)}catch(e){cur.innerHTML='<div class="mIn"><div class="mText" style="display:grid;place-items:center;text-align:center">تعذّر تحميل الصفحة — تأكد من الإنترنت 🌊<br>(الصفحات اللي فتحتها قبل كده بتشتغل بدون نت)</div></div>';return null}}
 async function go(n,dir){if(busy||n<1||n>604||n===page&&cur.querySelector('.mText'))return;busy=true;sheet.hidden=true;const d=await load(n);if(!d){busy=false;return}
  const leaf=document.createElement('div');leaf.className='mLeaf';leaf.innerHTML='<div class="mFace front"></div><div class="mFace back"></div><div class="mShine"></div>';
@@ -1343,7 +1390,7 @@ async function shareImg(a){const c=document.createElement('canvas');c.width=1080
  if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=file.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}}
 sheet.addEventListener('click',e=>{const x=e.target.dataset?.x;if(!x||!selA)return;if(x==='x')closeSheet();if(x==='play')playAy(selA);if(x==='taf')tafsir(selA);if(x==='share')shareImg(selA)});
 // ---------- فتح وغلق ----------
-function open(){clearTimeout(cT);closing=false;
+function open(){clearTimeout(cT);closing=false;setCoverClosed();book.style.setProperty('--mzoom',bookZoom);
  try{if(window.DeviceOrientationEvent?.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){ac=null}
  M.style.opacity='';M.classList.add('on');M.classList.remove('ready');size();initStars();parts=[];mode='in';lastT=0;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
@@ -1351,16 +1398,22 @@ function open(){clearTimeout(cT);closing=false;
 async function openRest(){ui();$('mGo').value=page;const d=await load(page);if(d){await document.fonts?.ready;show(cur,page,d);setTimeout(()=>fit(cur),1600)}
  if(sync&&lastQ?.p&&lastQ.p!==page)setTimeout(()=>{if(M.classList.contains('ready'))go(lastQ.p,lastQ.p>page?1:-1)},(RM?0:T.END)+400);
  if($('mSurah').options.length<2)fetch('https://api.alquran.cloud/v1/surah').then(r=>r.json()).then(j=>{$('mSurah').innerHTML='<option value="">اختر السورة…</option>'+j.data.map(s=>`<option value="${s.number}">${ar(s.number)}. ${s.name.replace(/^سُورَةُ\s*/,'')}</option>`).join('')}).catch(()=>{})}
-function close(){closing=true;closeSheet();if(ayAudio)ayAudio.pause();M.classList.remove('ready');
+function close(){if(coverOpened){const c=$('mCover');coverOpened=false;if(c){c.classList.remove('hiddenCover');c.classList.remove('opening')}setTimeout(performClose,1320)}else performClose()}
+function performClose(){closing=true;closeSheet();if(ayAudio)ayAudio.pause();M.classList.remove('ready');
  if(RM){endOut();return}mode='out';splashed=false;whoosh=false;lastT=0;t0=performance.now();
  drops=Array.from({length:30},()=>({x:Math.random()*W,y:H*(.5+Math.random()*.6),r:2+Math.random()*4,v:.6+Math.random()}));
  fishV.forEach(f=>{f.r=.2+Math.random()*.8});cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
 // تخطي الرحلة باللمس
-M.addEventListener('pointerdown',e=>{if(mode==='in'&&!M.classList.contains('ready')){t0=performance.now()-T.END;formOn=false;if(!closing)M.classList.add('ready');mode='idle'}else if(mode==='out')endOut()});
+M.addEventListener('pointerdown',e=>{if(mode==='in'&&!M.classList.contains('ready')){t0=performance.now()-T.END;formOn=false;if(!closing){M.classList.add('ready');setCoverClosed()};mode='idle'}else if(mode==='out')endOut()});
 // الإحساس بالعمق: ميل الموبايل أو حركة الماوس
 addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tiltX=Math.max(-1,Math.min(1,e.gamma/30));tiltY=Math.max(-1,Math.min(1,(e.beta-45)/30))});
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&M.classList.contains('on')){tiltX=(e.clientX/W-.5)*1.4;tiltY=(e.clientY/H-.5)*1.4}});
-$('mClose').onclick=close;addEventListener('resize',()=>{if(M.classList.contains('on')){size();fit(cur)}});
+$('mClose').onclick=close;
+$('mCover').addEventListener('click',openCover);$('mCover').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCover()}});
+$('mRibbons').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(!b)return;const n=+b.dataset.page;if(!coverOpened)openCover();go(n,n>=page?1:-1)});
+$('mZoomIn').onclick=()=>{bookZoom=Math.min(1.35,+(bookZoom+.1).toFixed(2));book.style.setProperty('--mzoom',bookZoom)};
+$('mZoomOut').onclick=()=>{bookZoom=Math.max(.7,+(bookZoom-.1).toFixed(2));book.style.setProperty('--mzoom',bookZoom)};
+addEventListener('resize',()=>{if(M.classList.contains('on')){size();fit(cur)}});
 addEventListener('keydown',e=>{if(!M.classList.contains('on')||e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')go(page+1,1);if(e.key==='ArrowRight')go(page-1,-1);if(e.key==='Escape')sheet.hidden?close():closeSheet()});
 $('mGo').onchange=e=>{const n=Math.max(1,Math.min(604,+e.target.value|0));go(n,n>=page?1:-1)};
 $('mSurah').onchange=e=>{const s=+e.target.value;if(!s)return;fetch(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani?offset=0&limit=1`).then(r=>r.json()).then(j=>{const n=j.data.ayahs[0].page;go(n,n>=page?1:-1)}).catch(()=>{})};
