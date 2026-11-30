@@ -411,6 +411,7 @@ function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=
 // ===== الصوت =====
 let an=null,data,prev,level=0,bass=0,bavg=0,mid=0,treb=0,dance=0,eS=.1,cS=.1,tS=.1,fluxA=0,onR=0,bpm=0,lastBeat=0,beatN=0,flash=0,burst=0,shake=0,hueG=0;const ints=[];let musicSegment='soft',musicSegmentSince=0,musicPulse=0,musicDropUntil=0;
 function setup(src){const ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.6;data=new Uint8Array(an.frequencyBinCount);prev=new Uint8Array(data.length);src(ac).connect(an);recDest=ac.createMediaStreamDestination();an.connect(recDest);document.getElementById('ui').classList.add('min');try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}return ac}
+let tQ=[],tBusy=0;
 const msg=t=>{document.getElementById('msg').textContent=t;window.toast&&toast(t)};
 // تفعيل أدوات الأغاني بكلمة مرور على هذا الجهاز فقط.
 const PRIMARY_MUSIC_KEY='fishPrimaryMusicDevice_v2';
@@ -855,7 +856,6 @@ let last=performance.now();
 // ===== إضافات: رسائل منبثقة، لحظة الـ Drop، الإمالة، أصوات المية، المقدمة، لحظات القرآن =====
 (()=>{const s=document.createElement('style');s.textContent='#toast{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);left:50%;transform:translate(-50%,12px);max-width:88vw;padding:10px 18px;border-radius:16px;background:rgba(6,19,43,.85);color:#f6e7c7;font:600 15px Cairo,sans-serif;text-align:center;direction:rtl;z-index:999;opacity:0;transition:.35s;pointer-events:none;border:1px solid rgba(243,217,164,.35)}#toast.on{opacity:1;transform:translate(-50%,0)}';document.head.appendChild(s)})();
 const $T=document.createElement('div');$T.id='toast';$T.setAttribute('role','status');document.body.appendChild($T);
-const tQ=[];let tBusy=0;
 function toast(t){t=String(t||'').trim();if(!t||tQ.includes(t)||($T.textContent===t&&$T.classList.contains('on')))return;tQ.push(t);if(tQ.length>3)tQ.shift();if(!tBusy)tNext()}
 function tNext(){const t=tQ.shift();if(!t){tBusy=0;return}tBusy=1;$T.textContent=t;$T.classList.add('on');setTimeout(()=>{$T.classList.remove('on');setTimeout(tNext,380)},Math.min(5000,1800+t.length*45))}
 // --- Drop: تجمع نص ثانية ثم انفجار ---
