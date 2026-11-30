@@ -71,7 +71,8 @@ input[type=file]{display:none}
 #mRibbons button:active{transform:scaleY(1.18)}
 #mRibbons button[aria-current=true]{height:40px;outline:1px solid #fff}
 #mushaf:not(.ready) #mRibbons{opacity:0}
-#mZoomIn,#mZoomOut{min-width:40px;font-size:1.2rem!important}
+#mZoomIn,#mZoomOut{min-width:44px;font-size:.95rem!important;padding-inline:9px!important}
+.mText::-webkit-scrollbar{width:4px}.mText::-webkit-scrollbar-thumb{background:rgba(216,194,138,.55);border-radius:8px}
 @keyframes mWaterShine{to{transform:translateX(18%) rotate(5deg)}}
 @keyframes mWaterPulse{50%{transform:scale(1.08);filter:hue-rotate(18deg)}}
 @keyframes mFishSwim{0%{transform:translateX(-12%) translateY(0)}100%{transform:translateX(12%) translateY(8px)}}
@@ -1170,9 +1171,9 @@ requestAnimationFrame(loop);
 .mPage::before,.mFace::before{content:"";position:absolute;inset:-40%;background:repeating-radial-gradient(circle at 30% 40%,rgba(190,245,255,.08) 0 6px,transparent 7px 26px),repeating-radial-gradient(circle at 70% 60%,rgba(190,245,255,.06) 0 5px,transparent 6px 31px);animation:mCaus 14s linear infinite;pointer-events:none}
 @keyframes mCaus{to{transform:translate(8%,6%) rotate(8deg)}}
 .mPage::after,.mFace::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset -18px 0 24px -14px rgba(0,0,0,.65),inset 0 0 0 2px rgba(216,194,138,.75),inset 0 0 0 7px rgba(3,40,64,.5),inset 0 0 0 8px rgba(216,194,138,.45);pointer-events:none}
-.mIn{position:absolute;inset:16px 16px 14px 22px;display:flex;flex-direction:column;z-index:1}
+.mIn{position:absolute;inset:16px 16px 14px 22px;display:flex;flex-direction:column;min-height:0;z-index:1}
 .mHead{display:flex;justify-content:space-between;font-size:.72rem;color:#ffe2a0;padding:2px 6px 4px;border-bottom:1px solid rgba(216,194,138,.4)}
-.mText{flex:1;overflow:hidden;margin-top:6px;padding:4px 8px;border-radius:10px;background:rgba(1,22,40,.42);font-family:"Amiri Quran",Amiri,serif;line-height:2.05;text-align:justify;text-align-last:center;text-shadow:0 1px 3px rgba(0,10,25,.9)}
+.mText{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(216,194,138,.65) transparent;margin-top:6px;padding:4px 8px;border-radius:10px;background:rgba(1,22,40,.42);font-family:"Amiri Quran",Amiri,serif;line-height:2.05;text-align:justify;text-align-last:center;text-shadow:0 1px 3px rgba(0,10,25,.9)}
 .mA{border-radius:8px;transition:background .5s,color .5s,text-shadow .5s;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mA.mOn{background:rgba(255,205,110,.2);color:#fff1c9;text-shadow:0 0 12px rgba(255,200,90,.85),0 1px 3px #001}
 .mA.mSel{background:rgba(160,230,255,.22)}
@@ -1226,13 +1227,13 @@ requestAnimationFrame(loop);
  <canvas id="mFx"></canvas>
  <div id="mSheet" hidden></div>
  <div id="mSkip">المس الشاشة للتخطي</div>
- <div id="mTools" class="mBar"><button id="mMark" type="button" aria-pressed="false">🔖 علامة</button><select id="mMarks" aria-label="العلامات المحفوظة"><option value="">📑 العلامات</option></select><button id="mSync" type="button" aria-pressed="true">🎧 مع القارئ</button><button id="mNight" type="button" aria-pressed="false">🌙</button><button id="mZoomOut" type="button" aria-label="تصغير المصحف">−</button><button id="mZoomIn" type="button" aria-label="تكبير المصحف">＋</button></div>
+ <div id="mTools" class="mBar"><button id="mMark" type="button" aria-pressed="false">🔖 علامة</button><select id="mMarks" aria-label="العلامات المحفوظة"><option value="">📑 العلامات</option></select><button id="mSync" type="button" aria-pressed="true">🎧 مع القارئ</button><button id="mNight" type="button" aria-pressed="false">🌙</button><button id="mZoomOut" type="button" aria-label="تصغير خط القرآن" title="تصغير الخط">A−</button><button id="mZoomIn" type="button" aria-label="تكبير خط القرآن" title="تكبير الخط">A＋</button></div>
 </div>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),M=$('mushaf'),sky=$('mSky'),fx=$('mFx'),book=$('mBook'),cur=$('mCur'),sheet=$('mSheet');
 const sc=sky.getContext('2d'),fc=fx.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let coverOpened=false,bookZoom=1;
+let coverOpened=false,textZoom=+(localStorage.getItem('mushafTextZoom')||'1');
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]),LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
 const strip=t=>t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/ٱ/g,'ا');
 let W,H,dpr,t0,raf,closing=false,cT,page=+LS('mushafLast')||1,busy=false,stars=[],parts=[],neb,curData=[],lastQ=null,selA=null;
@@ -1343,7 +1344,7 @@ function html(n,d){let b='';for(const a of d){const x=split(a);
   if(a.n===1){b+=`<span class="mSur">${a.sn}</span>`;if(x.b)b+=`<span class="mBas">${x.b}</span>`}
   b+=`<span class="mA" data-k="${a.s}:${a.n}">${x.t} ${a.sj?'<span class="mSaj">۩</span>':''}<span class="mNum">﴿${ar(a.n)}﴾</span></span> `}
  const f=d[0];return `${marks.has(n)?'<i class="mRib"></i>':''}<div class="mIn"><div class="mHead"><span>${f.sn}</span><span>الجزء ${ar(f.j)}</span></div><div class="mText">${b}</div><div class="mFoot"><span>${ar(n)}</span></div></div>`}
-function fit(el){const x=el.querySelector('.mText');if(!x)return;let fs=el.clientWidth*.062;x.style.fontSize=fs+'px';while(x.scrollHeight>x.clientHeight+1&&fs>9){fs-=.5;x.style.fontSize=fs+'px'}}
+function fit(el){const x=el.querySelector('.mText');if(!x)return;const base=Math.max(17,el.clientWidth*.062);x.style.fontSize=(base*textZoom)+'px';x.style.lineHeight=(2.05+Math.max(0,textZoom-1)*.12).toFixed(2);x.scrollTop=0}
 function show(el,n,d){el.innerHTML=html(n,d);fit(el);if(el===cur){curData=d;hl();cur.classList.remove('saj');sajGlow=d.some(a=>a.sj);if(sajGlow){void cur.offsetWidth;cur.classList.add('saj')}}}
 function hl(){cur.querySelectorAll('.mOn').forEach(e=>e.classList.remove('mOn'));if(lastQ&&sync)cur.querySelector(`[data-k="${lastQ.s}:${lastQ.a}"]`)?.classList.add('mOn')}
 function setCoverClosed(){coverOpened=false;const c=$('mCover');if(c){c.classList.remove('opening','hiddenCover');c.setAttribute('aria-label','افتح المصحف')} }
@@ -1390,7 +1391,7 @@ async function shareImg(a){const c=document.createElement('canvas');c.width=1080
  if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=file.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}}
 sheet.addEventListener('click',e=>{const x=e.target.dataset?.x;if(!x||!selA)return;if(x==='x')closeSheet();if(x==='play')playAy(selA);if(x==='taf')tafsir(selA);if(x==='share')shareImg(selA)});
 // ---------- فتح وغلق ----------
-function open(){clearTimeout(cT);closing=false;setCoverClosed();book.style.setProperty('--mzoom',bookZoom);
+function open(){clearTimeout(cT);closing=false;setCoverClosed();
  try{if(window.DeviceOrientationEvent?.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){ac=null}
  M.style.opacity='';M.classList.add('on');M.classList.remove('ready');size();initStars();parts=[];mode='in';lastT=0;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
@@ -1411,8 +1412,9 @@ addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&M.classList.conta
 $('mClose').onclick=close;
 $('mCover').addEventListener('click',openCover);$('mCover').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCover()}});
 $('mRibbons').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(!b)return;const n=+b.dataset.page;if(!coverOpened)openCover();go(n,n>=page?1:-1)});
-$('mZoomIn').onclick=()=>{bookZoom=Math.min(1.35,+(bookZoom+.1).toFixed(2));book.style.setProperty('--mzoom',bookZoom)};
-$('mZoomOut').onclick=()=>{bookZoom=Math.max(.7,+(bookZoom-.1).toFixed(2));book.style.setProperty('--mzoom',bookZoom)};
+function changeTextZoom(delta){textZoom=Math.max(.8,Math.min(2.4,+(textZoom+delta).toFixed(2)));LS('mushafTextZoom',String(textZoom));fit(cur);const label=Math.round(textZoom*100)+'٪';$('mZoomIn').title='تكبير الخط — '+label;$('mZoomOut').title='تصغير الخط — '+label}
+$('mZoomIn').onclick=()=>changeTextZoom(.1);
+$('mZoomOut').onclick=()=>changeTextZoom(-.1);
 addEventListener('resize',()=>{if(M.classList.contains('on')){size();fit(cur)}});
 addEventListener('keydown',e=>{if(!M.classList.contains('on')||e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')go(page+1,1);if(e.key==='ArrowRight')go(page-1,-1);if(e.key==='Escape')sheet.hidden?close():closeSheet()});
 $('mGo').onchange=e=>{const n=Math.max(1,Math.min(604,+e.target.value|0));go(n,n>=page?1:-1)};
