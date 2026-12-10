@@ -487,6 +487,80 @@ add('sad',['newtonCradle','pendulumWave','cascade','bubbleRise','hourglass','fir
 add('calm',['figure8','helix','phyllotaxis','spiro','lissajous','trefoil','cardioid','epicycle','solarSystem','globe','cylinder3D','fireflies','ferrisWheel','snakeChain','jumpRope','hourglass','slinky','rainbowArc','limacon','mirrorWings','pulseRings','clock','astroid']);
 add('happy',['squareDance','triangleSpin','hexGrid','marchGrid','trioTwirl','quartetSquare','twinRings','stairs','zipper','fan','crossingStreams','pyramid','screensaver','diamondRipple','conveyor','kaleidoQuad','spokesBurst','jumpRope','snakeChain','newtonCradle']);
 add('hype',['tunnel','torus3D','cube3D','globe','spokesBurst','kaleidoQuad','crossingStreams','screensaver','pulseRings','fan','zipper','helix','figure8','epicycle','astroid','squareDance','cascade','bubbleRise','conveyor']);
+
+// ===== 50 NEW SONG-REACTIVE SCHOOL MOVEMENTS (v3) =====
+// Every pattern calculates a distinct formation. Bass controls expansion/thrust,
+// mids shape the travelling wave, treble adds fine motion, and BPM sets tempo.
+(function(){
+ const TA=TAU, PI2=Math.PI*2, tempo=()=>Math.max(.55,Math.min(1.8,(bpm||104)/104)), energy=()=>Math.max(0,Math.min(1,level*.9+bass*.55+mid*.3+treb*.18)), pulse=()=>.5+.5*Math.sin((tSafe())*.001*tempo()*Math.PI*2), tSafe=()=>window.performance&&performance.now?performance.now():0;
+ const wave=(u,t,k=1)=>Math.sin(u*PI2*k-t*.002*tempo()), ring=(u,t,k=1)=>u*TA+ t*.001*tempo()*k;
+ const X=(u,w=1)=>cx+(u-.5)*W*w, Y=(v,h=1)=>cy+(v-.5)*Rr*h;
+ const M={
+  musicPulseOrbit:(i,u,t)=>{let a=ring(u,t,1.2),r=Rr*(.34+.56*u)*(1+bass*.28*Math.sin(t*.004));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+  musicBassRipple:(i,u,t)=>{let g=i%5,k=(i/5)|0,n=Math.ceil(N/5),a=k/n*TA,r=Rr*(.12+g*.19)+bass*Rr*.55*(.5+.5*Math.sin(t*.003));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+  musicTrebleSpark:(i,u,t)=>{let lane=i%9,row=(i/9)|0,n=Math.ceil(N/9),x=X(lane/8,.9),y=Y(row/(n-1||1)-.5,1.7),f=treb*(.35+.65*Math.sin(t*.009+i));return[x+Math.sin(t*.003+i)*f*18,y+Math.cos(t*.007+i*2)*f*24]},
+  musicMidSway:(i,u,t)=>{let row=i%6,col=(i/6)|0,n=Math.ceil(N/6),x=X(col/(n-1||1),.94);return[x,Y((row-2.5)/5,1.6)+Math.sin(t*.0028*tempo()-col*.23+row*.7)*Rr*(.12+mid*.3)]},
+  musicBeatLadder:(i,u,t)=>{let lane=i%8,k=(i/8)|0,n=Math.ceil(N/8),step=(k/n+.5*bp)%1;return[X(lane/7,.88),Y(.82-step*1.64,1.45)+Math.sin(t*.003+lane)*bass*9]},
+  musicWaveRibbon:(i,u,t)=>{let x=(u-.5)*2.3*Rr;return[cx+x,cy+Math.sin(u*TA*2-t*.003*tempo())*Rr*(.12+mid*.35)+Math.sin(u*TA*5-t*.005)*Rr*.1]},
+  musicDoubleHelix:(i,u,t)=>{let side=i%2?1:-1,a=u*TA*3+t*.003*tempo()*side;return[cx+Math.cos(a)*Rr*.62,cy+(u-.5)*Rr*1.8+Math.sin(a)*Rr*.3]},
+  musicOrbitSchools:(i,u,t)=>{let g=i%4,k=(i/4)|0,n=Math.ceil(N/4),a=k/n*TA+t*.0018*tempo()*(g%2?1:-1),r=Rr*(.28+g*.2);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+  musicSpiralGalaxy:(i,u,t)=>{let a=u*TA*4+t*.0014*tempo(),r=Rr*(.08+.95*u)*(1+bass*.12);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+  musicCometSwarm:(i,u,t)=>{let g=i%5,k=(i/5)|0,n=Math.ceil(N/5),a=t*.001*tempo()+g*TA/5,v=k/(n-1||1);return[cx+Math.cos(a)*Rr*.88*(1-v*.72),cy+Math.sin(a)*Rr*.62*(1-v*.72)]},
+  musicMantaGlide:(i,u,t)=>{let side=i%2?1:-1,v=(i>>1)/(Math.ceil(N/2)-1||1),x=(v-.5)*2;return[cx+x*Rr*1.12,cy+side*Math.sin(v*PI)*Rr*.32+Math.sin(t*.0018*tempo()+v*5)*Rr*.16]},
+  musicDolphinArc:(i,u,t)=>{let v=u*2-1,hop=Math.max(0,Math.sin(t*.0022*tempo()+i*.17));return[cx+v*Rr*1.2,cy+Rr*.28-Math.sqrt(Math.max(0,1-v*v))*Rr*(.35+hop*.5)]},
+  musicJellyBounce:(i,u,t)=>{let lane=i%7,k=(i/7)|0,n=Math.ceil(N/7),x=X(lane/6,.9),y=Y((k/(n-1||1)-.5)*1.5,1.4);return[x+Math.sin(t*.001+i)*12,y+Math.sin(t*.003*tempo()+lane)*Rr*(.08+bass*.18)]},
+  musicDiamondPulse:(i,u,t)=>{let q=((u+t*.00018*tempo())%1)*4,k=q|0,v=q-k,r=Rr*(.42+.38*(.5+.5*Math.sin(t*.003)));let pts=[[-1,0],[0,-1],[1,0],[0,1],[-1,0]],a=pts[k],b=pts[k+1];return[cx+(a[0]+(b[0]-a[0])*v)*r,cy+(a[1]+(b[1]-a[1])*v)*r*.8]},
+  musicStarburst:(i,u,t)=>{let arm=i%10,k=(i/10)|0,n=Math.ceil(N/10),r=Rr*(.15+.9*k/(n-1||1))*(.72+.28*Math.sin(t*.004*tempo()));let a=arm*TA/10+rot*.2;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+  musicPendulumRows:(i,u,t)=>{let lane=i%8,k=(i/8)|0,n=Math.ceil(N/8),a=Math.sin(t*.002*tempo()+lane*.28+bass)*.8;return[cx+(lane/7-.5)*Rr*2+Math.sin(a)*k*Rr*.018,cy-Rr*.72+Math.cos(a)*(k+1)/n*Rr*1.35]},
+  musicZipperWave:(i,u,t)=>{let side=i%2?1:-1,v=(i>>1)/(Math.ceil(N/2)-1||1),gap=Rr*(.08+.72*(.5+.5*Math.sin(t*.0017*tempo())));return[cx+side*gap*(1-v*.35),cy+(v-.5)*Rr*1.8+Math.sin(t*.003-v*5)*Rr*.08]},
+  musicFanBloom:(i,u,t)=>{let arm=i%11,k=(i/11)|0,n=Math.ceil(N/11),spread=.25+energy()*.65,a=(arm/10-.5)*spread*PI2;let r=Rr*(.2+.9*k/(n-1||1));return[cx+Math.sin(a)*r,cy+Rr*.62-Math.cos(a)*r*.8]},
+  musicPinwheel:(i,u,t)=>{let a=u*TA+t*.0025*tempo(),r=Rr*(.2+.7*Math.abs(Math.sin(a*3)));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.78]},
+  musicInfinityFlow:(i,u,t)=>{let a=u*TA+t*.0012*tempo();return[cx+Math.cos(a)*Rr*1.05/(1+Math.sin(a)**2),cy+Math.sin(2*a)*Rr*.58]},
+  musicFigureEightRows:(i,u,t)=>{let row=i%4,col=(i/4)|0,n=Math.ceil(N/4),a=col/(n-1||1)*TA+t*.001*tempo();return[cx+Math.sin(a)*Rr*.95,cy+(row-1.5)*Rr*.22+Math.sin(2*a+row*.4)*Rr*.3]},
+  musicSynchronizedSurge:(i,u,t)=>{let v=(u-.5)*2,front=Math.sin(t*.0016*tempo())*.7;return[cx+v*Rr*1.2,cy+Math.sin(v*4-front*5)*Rr*(.15+bass*.38)]},
+  musicStaggeredKicks:(i,u,t)=>{let g=i%6,k=(i/6)|0,n=Math.ceil(N/6),ph=(t*.002*tempo()+g*.17+k*.035)%(TA);return[X(g/5,.86),Y((k/(n-1||1)-.5)*1.5,1.4)-Math.max(0,Math.sin(ph))*Rr*(.1+bass*.3)]},
+  musicBassCanyon:(i,u,t)=>{let x=(u-.5)*2,wall=Math.abs(x);return[cx+x*Rr*1.2,cy+(Math.sin(t*.0015*tempo()+wall*4)*.18+(1-wall)*(.25+bass*.35))*Rr]},
+  musicTrebleRain:(i,u,t)=>{let lane=i%12,k=(i/12)|0,n=Math.ceil(N/12),fall=(k/n+t*.00035*(1+treb*2))%1;return[X(lane/11,.92),cy-Rr+fall*Rr*2]},
+  musicRollingHills:(i,u,t)=>{let x=(u-.5)*2.4;return[cx+x*Rr,cy+Math.sin(x*2.2-t*.002*tempo())*Rr*(.18+mid*.25)+Math.sin(x*5+t*.003)*Rr*.08]},
+  musicOrbitalEclipse:(i,u,t)=>{let side=i%2?1:-1,v=(i>>1)/(Math.ceil(N/2)-1||1),a=v*TA+t*.001*tempo();return[cx+side*Rr*.35+Math.cos(a)*Rr*.55,cy+Math.sin(a)*Rr*.5]},
+  musicFlowerBurst:(i,u,t)=>{let a=u*TA+rot*.2,petal=.5+.5*Math.cos(6*a+t*.002*tempo());let r=Rr*(.2+.88*petal)*(1+bass*.12);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+  musicWhirlpool:(i,u,t)=>{let r=Rr*(.08+.95*u),a=u*TA*5-t*.002*tempo();return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.75]},
+  musicWaveTrain:(i,u,t)=>{let lane=i%5,k=(i/5)|0,n=Math.ceil(N/5),x=(k/(n-1||1)-.5)*2.3*Rr;return[cx+x,cy+(lane-2)*Rr*.18+Math.sin(k*.45-t*.003*tempo()+lane*.5)*Rr*(.1+mid*.25)]},
+  musicMirroredV:(i,u,t)=>{let side=i%2?1:-1,v=(i>>1)/(Math.ceil(N/2)-1||1),lift=Math.sin(t*.0018*tempo()+v*PI)*bass*.18;return[cx+side*v*Rr*1.15,cy-Rr*.55+v*Rr*1.25-lift*Rr]},
+  musicFormationShift:(i,u,t)=>{let lane=i%3,k=(i/3)|0,n=Math.ceil(N/3),shift=Math.sin(t*.0012*tempo()+lane*TA/3)*.28;return[cx+((k/(n-1||1)-.5)+shift)*Rr*2.1,cy+(lane-1)*Rr*.38]},
+  musicBubbleColumns:(i,u,t)=>{let lane=i%9,k=(i/9)|0,n=Math.ceil(N/9),rise=(k/n+t*.00025*(1+bass*1.5))%1;return[X(lane/8,.86)+Math.sin(t*.002+lane)*14,cy+Rr*.9-rise*Rr*1.8]},
+  musicLightningZig:(i,u,t)=>{let v=(u*8+t*.0007*tempo())%1,tri=Math.abs(v*2-1);return[cx+(u-.5)*2.35*Rr,cy+(tri-.5)*Rr*(.9+treb*.5)]},
+  musicCrownWave:(i,u,t)=>{let x=(u-.5)*2.2,a=Math.acos(Math.max(-1,Math.min(1,x/2.2)));return[cx+x*Rr,cy-Rr*.2-Math.abs(Math.sin(a*3+t*.001*tempo()))*Rr*(.2+bass*.3)]},
+  musicSpiralTunnel:(i,u,t)=>{let ring=i%6,k=(i/6)|0,n=Math.ceil(N/6),z=(ring/6+(t*.00018*tempo()))%1,a=k/n*TA+t*.002*tempo();let r=Rr*(.12+z*1.05);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+  musicRingExpansion:(i,u,t)=>{let ring=i%5,k=(i/5)|0,n=Math.ceil(N/5),a=k/n*TA+rot*.15,r=Rr*(.18+ring*.18)*(1+bass*.24*Math.sin(t*.003));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+  musicCrossCurrent:(i,u,t)=>{let side=i%2?1:-1,v=(i>>1)/(Math.ceil(N/2)-1||1),x=(v-.5)*2;return[cx+side*x*Rr*1.1,cy+Math.sin(v*TA-t*.002*tempo()+side)*Rr*.28]},
+  musicPulseGrid:(i,u,t)=>{let cols=Math.max(4,Math.ceil(Math.sqrt(N*W/Math.max(H,1)))),row=(i/cols)|0,col=i%cols,rows=Math.ceil(N/cols),p=.5+.5*Math.sin(t*.003*tempo()+((row+col)%2)*PI);return[cx+(col-(cols-1)/2)*W*.78/cols,cy+(row-(rows-1)/2)*Rr*1.4/rows+(p-.5)*Rr*(.12+bass*.2)]},
+  musicFlockOrbit:(i,u,t)=>{let g=i%7,k=(i/7)|0,n=Math.ceil(N/7),a=k/n*TA+t*.0015*tempo()+Math.sin(t*.0008+g)*.3,r=Rr*(.3+g*.105);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.68]},
+  musicBassBounce:(i,u,t)=>{let lane=i%10,k=(i/10)|0,n=Math.ceil(N/10),x=(lane/9-.5)*2.2;return[cx+x*Rr,cy+(k/(n-1||1)-.5)*Rr*.65-Math.max(0,Math.sin(t*.003*tempo()+lane*.2))*bass*Rr*.45]},
+  musicTrebleTwinkle:(i,u,t)=>{let a=u*TA*2+t*.001*tempo(),r=Rr*(.35+.5*u),f=Math.sin(t*.009+i*2)*treb*12;return[cx+Math.cos(a)*r+f,cy+Math.sin(a)*r*.72+Math.cos(t*.011+i)*treb*10]},
+  musicEchoWave:(i,u,t)=>{let delay=(i%8)*.16;return[cx+(u-.5)*2.3*Rr,cy+Math.sin(u*TA*2-t*.0025*tempo()+delay)*Rr*(.12+mid*.3)]},
+  musicRotatingDiamond:(i,u,t)=>{let q=(u*4)%4,k=q|0,v=q-k,pts=[[-1,0],[0,-1],[1,0],[0,1],[-1,0]],a=pts[k],b=pts[k+1],x=a[0]+(b[0]-a[0])*v,y=a[1]+(b[1]-a[1])*v,ang=t*.0006*tempo(),r=Rr*(.85+bass*.12);return[cx+(x*Math.cos(ang)-y*Math.sin(ang))*r,cy+(x*Math.sin(ang)+y*Math.cos(ang))*r*.75]},
+  musicCrescentChase:(i,u,t)=>{let a=-PI*.78+u*PI*1.56+t*.0004*tempo(),r=Rr*(.72+.12*Math.sin(t*.002+u*TA));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.75]},
+  musicSchoolSplit:(i,u,t)=>{let side=i%2?1:-1,v=(i>>1)/(Math.ceil(N/2)-1||1),open=.2+.8*(.5+.5*Math.sin(t*.0014*tempo()));return[cx+side*open*Rr*(.15+.95*v),cy+(v-.5)*Rr*1.3]},
+  musicSchoolMerge:(i,u,t)=>{let side=i%2?1:-1,v=(i>>1)/(Math.ceil(N/2)-1||1),close=.15+.85*(.5+.5*Math.cos(t*.0013*tempo()));return[cx+side*close*Rr*(.12+.9*v),cy+(v-.5)*Rr*1.25]},
+  musicRadialPulse:(i,u,t)=>{let a=u*TA+rot*.2,r=Rr*(.25+.78*(.5+.5*Math.sin(t*.003*tempo()+u*TA*3)))*(1+bass*.12);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]},
+  musicRhythmicS:(i,u,t)=>{let x=(u-.5)*2.3;return[cx+x*Rr,cy+Math.sin(x*PI*1.6+t*.002*tempo())*Rr*(.22+mid*.2)]},
+  musicFinaleBurst:(i,u,t)=>{let arm=i%12,k=(i/12)|0,n=Math.ceil(N/12),a=arm*TA/12+rot*.1,r=Rr*(.12+.98*(k/(n-1||1)))*(.75+.25*Math.sin(t*.004*tempo()+arm));return[cx+Math.cos(a)*r,cy+Math.sin(a)*r*.72]}
+ };
+ Object.assign(MV2,M);
+ const all=Object.keys(M);
+ // Make every added formation eligible for automatic selection in song mode.
+ window.NEWP=window.NEWP||{soft:[],groove:[],party:[]};
+ const soft=['musicPulseOrbit','musicMidSway','musicWaveRibbon','musicMantaGlide','musicDolphinArc','musicJellyBounce','musicPendulumRows','musicInfinityFlow','musicRollingHills','musicOrbitalEclipse','musicWaveTrain','musicCrescentChase','musicEchoWave','musicRhythmicS'];
+ const groove=['musicBassRipple','musicBeatLadder','musicDoubleHelix','musicOrbitSchools','musicSpiralGalaxy','musicCometSwarm','musicDiamondPulse','musicZipperWave','musicFanBloom','musicPinwheel','musicFigureEightRows','musicSynchronizedSurge','musicStaggeredKicks','musicBassCanyon','musicFlowerBurst','musicWhirlpool','musicMirroredV','musicFormationShift','musicBubbleColumns','musicCrownWave','musicRingExpansion','musicCrossCurrent','musicFlockOrbit','musicRotatingDiamond','musicSchoolSplit','musicSchoolMerge'];
+ const party=['musicTrebleSpark','musicStarburst','musicTrebleRain','musicLightningZig','musicSpiralTunnel','musicPulseGrid','musicBassBounce','musicTrebleTwinkle','musicRadialPulse','musicFinaleBurst'];
+ window.NEWP.soft.push(...soft);window.NEWP.groove.push(...groove);window.NEWP.party.push(...party);
+ // Include the new moves in normal mood selection too, while retaining Quran's separate pool.
+ const addMoves=(key,arr)=>{if(EMO[key])for(const name of arr)if(!EMO[key].m.includes(name))EMO[key].m.push(name)};
+ addMoves('calm',soft);addMoves('happy',groove);addMoves('hype',party.concat(groove.slice(0,8)));
+ window.__FISH_MUSIC_MOVES_V3__=all;
+})();
+
 EMO.sad.m.push('breathe','lanterns','tide','pulseheart','waveStack','ripple');
 EMO.calm.m.push('softOrbit','calmDrift','syncWave','breathe','lanterns','bloom','kaleido','pulseheart','tide','ring2','waveStack','spiralBloom','ripple');
 EMO.happy.m.push('syncWave','partyRing','risingArc','flower8','clap','fireworks','eq','stadium','orbit2','swing','bloom','kaleido','comet','wavePulse');
@@ -1383,10 +1457,10 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
   }
   if(f.jmp){jumpStep(f,t,dt);drawFish(f,toneH);continue}
   if(dance<.5){f.vx+=Math.cos(t*.0007+f.ox)*.035;f.vy+=Math.sin(t*.0009+f.ox*2)*.03;let ax=0,ay=0,cxg=0,cyg=0,sx=0,sy=0,near=0;const stride=Math.max(1,Math.floor(N/42));for(let j=(i+1)%stride;j<N;j+=stride){const o=fish[j];if(!o||o.hidden||o===f)continue;const dx=o.x-f.x,dy=o.y-f.y,d2=dx*dx+dy*dy;if(d2<125*125){ax+=o.vx;ay+=o.vy;cxg+=o.x;cyg+=o.y;near++;if(d2<34*34&&d2>1){sx-=dx/d2*260;sy-=dy/d2*260}}}if(near){const eco=document.body.dataset.world==='ecosystem',align=eco?.019:.012,cohesion=eco?.00034:.00022,separate=eco?.024:.018;f.vx+=(ax/near-f.vx)*align+(cxg/near-f.x)*cohesion+sx*separate;f.vy+=(ay/near-f.vy)*align+(cyg/near-f.y)*cohesion+sy*separate}if(f.x<50)f.vx+=.12;if(f.x>W-50)f.vx-=.12;if(f.y<60)f.vy+=.12;if(f.y>H-150)f.vy-=.12}
-  // 40 individualized music-response profiles: bass drives body thrust,
+  // 50 individualized music-response profiles: bass drives body thrust,
   // mids guide turns/school choreography, highs create small fin-like flicks.
   if(musicActive && !quranMode && !adhanOn){
-    const profile=(i*17+Math.floor(f.ox*13))%40;
+    const profile=(i*17+Math.floor(f.ox*13))%50;
     const phase=t*(.0008+(profile%8)*.000075)+f.ox*2.37;
     const energy=Math.min(1,Math.max(0,level*1.15+bass*.55+mid*.28+high*.16));
     const bassDrive=Math.min(1.7,Math.max(0,bass))*((profile%5===0)?1.45:1);
@@ -1397,7 +1471,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
     const counter=Math.cos(phase*.63+(profile%11)*.41);
     // Each profile has a different swimming signature rather than a repeated random jitter.
     let steerX=0,steerY=0;
-    switch(profile%10){
+    switch(profile%20){
       case 0: steerX=sway; steerY=counter*.42; break;                 // smooth cruising
       case 1: steerX=counter*.34; steerY=sway*.82; break;             // vertical bob
       case 2: steerX=Math.sin(phase*1.7)*.72; steerY=Math.cos(phase)*.3; break;
@@ -1407,7 +1481,17 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
       case 6: steerX=Math.cos(phase*1.35)*.58; steerY=Math.sin(phase*.72)*.62; break;
       case 7: steerX=Math.sin(phase*.45)*.9; steerY=Math.cos(phase*1.4)*.22; break;
       case 8: steerX=sway*.35; steerY=counter*.75; break;
-      default: steerX=Math.sin(phase*2.1)*.42; steerY=Math.cos(phase*1.6)*.48;
+      case 9: steerX=Math.sin(phase*2.1)*.42; steerY=Math.cos(phase*1.6)*.48; break;
+      case 10: steerX=Math.cos(phase*.72)*.72; steerY=Math.sin(phase*2.4)*.28; break;
+      case 11: steerX=Math.sin(phase*.38)*.95; steerY=Math.cos(phase*.92)*.18; break;
+      case 12: steerX=Math.sin(phase*1.25)*.3+Math.cos(phase*.4)*.5; steerY=Math.sin(phase*1.8)*.58; break;
+      case 13: steerX=Math.cos(phase*2.7)*.25; steerY=Math.sin(phase*.58)*.82; break;
+      case 14: steerX=Math.sin(phase+Math.sin(phase*.4))*.7; steerY=Math.cos(phase*1.3)*.38; break;
+      case 15: steerX=Math.cos(phase*.31)*.82; steerY=Math.sin(phase*2.2)*.32; break;
+      case 16: steerX=Math.sin(phase*1.55)*.52; steerY=-Math.abs(Math.cos(phase*.8))*.62; break;
+      case 17: steerX=Math.cos(phase*1.9)*.48; steerY=Math.sin(phase*.47)*.78; break;
+      case 18: steerX=sway*.4+Math.sin(phase*.27)*.48; steerY=counter*.35+Math.cos(phase*1.7)*.4; break;
+      default: steerX=Math.sin(phase*2.35)*.36; steerY=Math.cos(phase*1.15)*.56;
     }
     const thrust=(.012+bassDrive*.026)*energy;
     const finesse=(.008+midDrive*.018)*energy;
