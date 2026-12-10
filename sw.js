@@ -1,5 +1,37 @@
-const C='fish-quran-spiritual-v39-fixes',F=['./','index.html','manifest.json','icon.svg','icon-192.png','icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&!x.startsWith('quran-')).map(x=>caches.delete(x))))));
-self.addEventListener('fetch',e=>{const u=e.request.url;if(e.request.method!=='GET'||/\.mp3($|\?)/.test(u))return;const q=u.includes('api.alquran.cloud');
- e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res.status===200){const cl=res.clone();caches.open(q?'quran-text':C).then(c=>c.put(e.request,cl)).catch(()=>{})}return res})))});
+/* Fish Dance offline shell: local app + previously fetched Quran text.
+   Streaming audio and realtime room servers still require a connection. */
+const CACHE='fish-dance-shell-v44';
+const QURAN_CACHE='fish-dance-quran-text-v2';
+const APP_FILES=['./','./index.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',event=>{
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(APP_FILES)).catch(()=>{}));
+  self.skipWaiting();
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>![CACHE,QURAN_CACHE].includes(key)).map(key=>caches.delete(key)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET')return;
+  const url=new URL(request.url);
+  // Never cache streaming audio or range requests: partial MP3 responses are not resumable cache entries.
+  if(request.headers.has('range')||/\.mp3($|\?)/i.test(url.href))return;
+  const isQuranText=url.hostname==='api.alquran.cloud'&&url.pathname.includes('/surah/');
+  const isApp=url.origin===self.location.origin;
+  if(!isQuranText&&!isApp)return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(isQuranText?QURAN_CACHE:CACHE);
+    const cached=await cache.match(request);
+    if(cached&&(!isApp||request.mode!=='navigate'))return cached;
+    try{
+      const response=await fetch(request);
+      if(response&&response.ok&&response.type!=='opaque')cache.put(request,response.clone()).catch(()=>{});
+      return response;
+    }catch(error){
+      if(cached)return cached;
+      if(isApp&&request.mode==='navigate')return (await caches.match('./index.html'))||Response.error();
+      return Response.error();
+    }
+  })());
+});
