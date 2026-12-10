@@ -591,6 +591,8 @@ var nextPr = window.nextPr || null;
 var PLACE = window.PLACE || {name:'مواقيت الصلاة'};
 function prayerNear(){ return !!(window.nextPr && Number.isFinite(window.nextPr.at) && window.nextPr.at <= Date.now()); }
 
+// Initialize animation-loop timing and beat-analysis state before the first frame.
+let last=0, fpsA=60, lowQ=false, lastBeat=0, beatN=0, bpm=0, qA=false;
 function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
  const beat=an&&bass>bavg*1.2&&bass>.22&&t-lastBeat>170;
