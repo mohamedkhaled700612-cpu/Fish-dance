@@ -631,13 +631,13 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
 
   // 40 individualized music-response profiles: bass drives body thrust,
   // mids guide turns/school choreography, highs create small fin-like flicks.
-  if(an && dance>.05 && !quranMode && !adhanOn){
+  if(musicActive && !quranMode && !adhanOn){
     const profile=(i*17+Math.floor(f.ox*13))%40;
     const phase=t*(.0008+(profile%8)*.000075)+f.ox*2.37;
-    const energy=Math.min(1,Math.max(0,level*1.15+bass*.55+mid*.28+treb*.16));
+    const energy=Math.min(1,Math.max(0,level*1.15+bass*.55+mid*.28+high*.16));
     const bassDrive=Math.min(1.7,Math.max(0,bass))*((profile%5===0)?1.45:1);
     const midDrive=Math.min(1.4,Math.max(0,mid));
-    const treble=Math.min(1.5,Math.max(0,treb));
+    const treble=Math.min(1.5,Math.max(0,high));
     const individuality=.72+(profile%7)*.085;
     const sway=Math.sin(phase*(1+(profile%6)*.19))*individuality;
     const counter=Math.cos(phase*.63+(profile%11)*.41);
