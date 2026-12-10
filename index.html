@@ -631,12 +631,16 @@ async function prepAdhan(fajr,signal){try{const c=await caches.open(ADHAN_CACHE)
 // أول لمسة على الشاشة "تفتح" مشغّل الأذان عشان المتصفح يسمحله يشتغل لوحده بعدين
 function adhanUnlock(){if(adhanUnlocked||adhanOn)return;adhanUnlocked=true;adP.src=SILENT;adP.volume=0;adP.play().then(()=>{adP.pause();adP.volume=1}).catch(()=>{adhanUnlocked=false;adP.volume=1})}
 addEventListener('pointerdown',adhanUnlock,{capture:true});
-async function adhanSources(fajr){const list=[];try{const c=await caches.open(ADHAN_CACHE),r=await c.match('./adhan-custom')||await c.match(fajr?'./adhan-fajr':'./adhan');
+async function adhanSources(fajr){const list=[];try{const c=await caches.open(ADHAN_CACHE),r=await c.match('./adhan-custom')||await c.match(fajr?'./adhan-fajr':'./adhan')||(fajr?await c.match('./adhan'):undefined);
  if(r){if(adObj)URL.revokeObjectURL(adObj);adObj=URL.createObjectURL(await r.blob());list.push(adObj)}}catch(e){}
  return[...new Set([...list,...ADHAN_SRC[fajr?'f':'n'],...ADHAN_SRC.n])]}
 async function playAdhanSound(){const fajr=adhanName===PR_N[0];
- for(const u of await adhanSources(fajr)){if(!adhanOn)return true;try{adP.src=u;adP.volume=1;await adP.play();return true}catch(e){if(e&&e.name==='NotAllowedError')return'blocked'}}
+ for(const u of await adhanSources(fajr)){if(!adhanOn)return true;try{await adhanTry(u);return true}catch(e){if(e&&e.name==='NotAllowedError')return'blocked'}}
  return false}
+// تجربة مصدر واحد: لو play() علّق أو فشل نكمّل على المصدر اللي بعده (مهلة 15 ثانية)
+function adhanTry(u){return new Promise((res,rej)=>{let done=false;const to=setTimeout(()=>{if(done)return;done=true;rej(Object.assign(new Error('timeout'),{name:'TimeoutError'}))},15000);
+ adP.src=u;adP.volume=1;
+ Promise.resolve(adP.play()).then(()=>{if(done)return;done=true;clearTimeout(to);res()},e=>{if(done)return;done=true;clearTimeout(to);rej(e)})})}
 async function startAdhan(name){if(adhanOn)return;adhanOn=true;adhanName=name;window.adhanIsOn=()=>adhanOn;dispatchEvent(new Event('adhan-on'));
  adhanResume={song:!!(au&&au.src&&!au.paused),quran:!!(reciteOn&&qPlayer.src&&qPlayer.src!==SILENT&&!qPlayer.paused),tok:qToken};
  if(adhanResume.song){fadeOut(au,()=>{pb.textContent='▶ شغّل'})}
@@ -647,9 +651,10 @@ async function startAdhan(name){if(adhanOn)return;adhanOn=true;adhanName=name;wi
  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(x){}
  await new Promise(r=>setTimeout(r,what?1500:0)); // نستنى الصوت يهدى الأول
  if(!adhanOn)return;
- const r=await playAdhanSound();
+ let r=await playAdhanSound();
+ for(let k=0;k<2&&r===false&&adhanOn;k++){await new Promise(x=>setTimeout(x,2500));if(!adhanOn)return;r=await playAdhanSound()} // نعيد المحاولة مرتين قبل ما نستسلم
  if(r==='blocked'){adStop.textContent='▶ اضغط لتشغيل الأذان';adStop.dataset.blocked='1';msg('🔇 المتصفح منع صوت الأذان — اضغط الزرار تحت');return}
- if(r!==true)endAdhan('⚠️ صوت الأذان ما اشتغلش (اتأكد من النت) — كمّلنا اللي كان شغال');}
+ if(r!==true)endAdhan('⚠️ صوت الأذان ما اشتغلش '+(navigator.onLine?'(الملف مش بيتحمّل من السيرفر)':'(مفيش اتصال بالنت)')+' — كمّلنا اللي كان شغال');}
 function endAdhan(note){if(!adhanOn)return;adhanOn=false;dispatchEvent(new Event('adhan-off'));try{adP.pause()}catch(e){}adStop.hidden=true;
  const r=adhanResume;adhanResume=null;
  if(!r||(!r.song&&!r.quran)){msg(note||'🤍 انتهى الأذان — اللهم رب هذه الدعوة التامة والصلاة القائمة');return}
@@ -660,13 +665,14 @@ function endAdhan(note){if(!adhanOn)return;adhanOn=false;dispatchEvent(new Event
 adP.onended=()=>{if(adhanOn)endAdhan()};
 adStop.onclick=()=>{if(adStop.dataset.blocked){delete adStop.dataset.blocked;adStop.textContent='⏹ إيقاف الأذان وكمّل';playAdhanSound().then(r=>{if(r!==true)endAdhan('⚠️ صوت الأذان ما اشتغلش — كمّلنا اللي كان شغال')});return}endAdhan()};
 // لو المستخدم شغّل التلاوة بنفسه أثناء الأذان: نقفل الأذان من غير ما نرجّع حاجة
-qPlayer.addEventListener('play',()=>{stopAdhanPrep();if(adhanOn&&qPlayer.src!==SILENT){adhanResume=null;endAdhan()}});
+qPlayer.addEventListener('play',()=>{stopAdhanPrep();if(adhanOn&&qPlayer.src!==SILENT){if(adhanResume&&adhanResume.quran&&adhanResume.tok===qToken){try{qPlayer.pause()}catch(e){}return}adhanResume=null;endAdhan()}});
 // تحميل صوت الأذان في الخلفية بس لما مفيش قرآن ولا أغنية شغالين، عشان ما ياخدش من سرعة النت بتاعة التلاوة
 function audioBusy(){return reciteOn||adhanOn||!!(au&&au.src&&!au.paused)||!!(qPlayer.src&&qPlayer.src!==SILENT&&!qPlayer.paused)}
 function stopAdhanPrep(){if(adPrepCtl){adPrepCtl.abort();adPrepCtl=null}}
 function maybePrepAdhan(){if(adPrepCtl||audioBusy()||!adhanEnabled||!prOn||document.hidden||!navigator.onLine)return;
  const fajr=!!nextPr&&nextPr.n===PR_N[0];adPrepCtl=new AbortController();prepAdhan(fajr,adPrepCtl.signal).finally(()=>{adPrepCtl=null})}
 setInterval(maybePrepAdhan,60000);
+setTimeout(async()=>{if(!adhanEnabled||!prOn||!navigator.onLine)return;await prepAdhan(false);await prepAdhan(true)},4000);
 function adhanTick(){if(!prOn||!adhanEnabled||adhanOn||!nextPr||document.hidden)return; // الأذان يشتغل بس والموقع مفتوح قدامك
 const d=Date.now()-nextPr.at;
  if(d>=0&&d<90000&&adhanDone!==+nextPr.at){adhanDone=+nextPr.at;try{localStorage.setItem('fishAdhanDone',String(adhanDone))}catch(e){}startAdhan(nextPr.n)}}
@@ -1284,7 +1290,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  ctx.lineWidth=4;for(let k=shock.length-1;k>=0;k--){const w=shock[k];w.r+=14*dt;w.a-=.025*dt;if(w.a<=0){shock.splice(k,1);continue}ctx.strokeStyle=`hsla(${w.h},100%,70%,${w.a})`;ctx.beginPath();ctx.arc(w.x??cx,w.y??cy,w.r,0,TAU);ctx.stroke()}
  document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':(dance>.5?E.n+'  '+(bpm||'..')+' BPM':'رقصة الأسماك');
  toneStep();drawSurface(t);if(!lowQ)drawShadows();
- const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=qA?(qWaqfHold?.5:.95):(sh?10:dance>.5?E.sp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
+ const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=qA?(qWaqfHold?.5:(quranMode?Math.max(2.6,Math.min(W,H)*.0042):.95)):(sh?10:dance>.5?E.sp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
  for(let i=0;i<N;i++){
   const f=fish[i];
   if(f.hidden)continue;
@@ -1303,7 +1309,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
   if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
   const sp=Math.hypot(f.vx,f.vy);if(sp>mx){f.vx*=mx/sp;f.vy*=mx/sp}
   f.x+=f.vx*dt;f.y+=f.vy*dt;if(!isFinite(f.x)||!isFinite(f.y)){f.x=cx;f.y=cy;f.vx=f.vy=0}
-  if(sp>(qA?.08:.15)){let d=Math.atan2(f.vy,f.vx)-f.a;d=Math.atan2(Math.sin(d),Math.cos(d));f.a+=d*(qA?.07:.3)}
+  if(sp>(qA?.08:.15)){let d=Math.atan2(f.vy,f.vx)-f.a;d=Math.atan2(Math.sin(d),Math.cos(d));f.a+=d*(qA?(quranMode?.12:.07):.3)}
   f.tr.push(f.x,f.y);{const TL=quranMode?40:12;while(f.tr.length>TL)f.tr.splice(0,2)}qTrail(f);
   const hu=(!qA&&dance>.3&&an)?(toneH+f.ox*25)%360:(E.glow<0?(hueG+f.ox*60)%360:E.glow);
   if(dance>.3&&!lowQ){ctx.strokeStyle=`hsla(${hu},100%,65%,${.3*dance})`;ctx.lineWidth=3*f.sz;ctx.beginPath();ctx.moveTo(f.tr[0],f.tr[1]);for(let q=2;q<f.tr.length;q+=2)ctx.lineTo(f.tr[q],f.tr[q+1]);ctx.stroke()}
