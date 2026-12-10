@@ -558,11 +558,6 @@ screensaver:(i,u,t)=>[cx+(tri(t*.0003*(1+hs(i)*.8)+hs(i+4)*2)-.5)*W*.92,cy+(tri(
 clock:(i,u,t)=>{if(i<12){const a=i/12*TAU-PI/2;return[cx+Math.cos(a)*Rr*1.05,cy+Math.sin(a)*Rr*1.05]}const h=(i-12)%3,fr=(((i-12)/3|0)+1)/Math.ceil(Math.max(1,N-12)/3),sec=t*.001*TAU/6*S(),a=(h===0?sec:h===1?sec/12:sec/144)-PI/2,r=Rr*[.95,.75,.5][h]*fr;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]},
 mirrorWings:(i,u,t)=>{const side=i%2?1:-1,k=(i/2)|0,n=Math.ceil(N/2),p=k/n,x=Rr*(.12+.9*p*(1+.2*Math.sin(t*.002*S()+p*6)));return[cx+side*x,cy+(p-.5)*Rr*1.9+Math.sin(t*.0017*S()+p*8)*Rr*.2]}
 });
-const add=(k,a)=>{EMO[k].m=EMO[k].m.concat(a.filter(x=>!EMO[k].m.includes(x)))};
-add('sad',['newtonCradle','pendulumWave','cascade','bubbleRise','hourglass','fireflies','clock','rainbowArc']);
-add('calm',['figure8','helix','phyllotaxis','spiro','lissajous','trefoil','cardioid','epicycle','solarSystem','globe','cylinder3D','fireflies','ferrisWheel','snakeChain','jumpRope','hourglass','slinky','rainbowArc','limacon','mirrorWings','pulseRings','clock','astroid']);
-add('happy',['squareDance','triangleSpin','hexGrid','marchGrid','trioTwirl','quartetSquare','twinRings','stairs','zipper','fan','crossingStreams','pyramid','screensaver','diamondRipple','conveyor','kaleidoQuad','spokesBurst','jumpRope','snakeChain','newtonCradle']);
-add('hype',['tunnel','torus3D','cube3D','globe','spokesBurst','kaleidoQuad','crossingStreams','screensaver','pulseRings','fan','zipper','helix','figure8','epicycle','astroid','squareDance','cascade','bubbleRise','conveyor']);
 window.NEWP={soft:['figure8','helix','phyllotaxis','lissajous','trefoil','cardioid','solarSystem','globe','fireflies','hourglass','rainbowArc','newtonCradle','pendulumWave','clock'],
  groove:['squareDance','triangleSpin','hexGrid','trioTwirl','quartetSquare','twinRings','stairs','zipper','fan','pyramid','diamondRipple','conveyor','snakeChain','jumpRope','cylinder3D','spiro','ferrisWheel','mirrorWings','slinky'],
  party:['tunnel','torus3D','cube3D','spokesBurst','kaleidoQuad','crossingStreams','screensaver','pulseRings','epicycle','astroid','marchGrid','cascade','bubbleRise','limacon']};
@@ -576,6 +571,11 @@ const EMO={
  happy:{n:'☀️ سعيد',m:['heart','flower8','bloom','partyRing','risingArc','wavePulse'],sp:8,k:.014,r:.2,tint:'rgba(255,190,90,.035)',glow:42,shk:.25,pl:.16,ch:6},
  hype:{n:'⚡ حماسي',m:['tunnel','torus3D','cube3D','beatBurst','fireworks','comet'],sp:10,k:.022,r:.35,tint:'rgba(255,100,80,.045)',glow:8,shk:.65,pl:.28,ch:4}
 };
+const add=(k,a)=>{EMO[k].m=EMO[k].m.concat(a.filter(x=>!EMO[k].m.includes(x)))};
+add('sad',['newtonCradle','pendulumWave','cascade','bubbleRise','hourglass','fireflies','clock','rainbowArc']);
+add('calm',['figure8','helix','phyllotaxis','spiro','lissajous','trefoil','cardioid','epicycle','solarSystem','globe','cylinder3D','fireflies','ferrisWheel','snakeChain','jumpRope','hourglass','slinky','rainbowArc','limacon','mirrorWings','pulseRings','clock','astroid']);
+add('happy',['squareDance','triangleSpin','hexGrid','marchGrid','trioTwirl','quartetSquare','twinRings','stairs','zipper','fan','crossingStreams','pyramid','screensaver','diamondRipple','conveyor','kaleidoQuad','spokesBurst','jumpRope','snakeChain','newtonCradle']);
+add('hype',['tunnel','torus3D','cube3D','globe','spokesBurst','kaleidoQuad','crossingStreams','screensaver','pulseRings','fan','zipper','helix','figure8','epicycle','astroid','squareDance','cascade','bubbleRise','conveyor']);
 let emo='calm';
 
 EMO.sad.m.push('breathe','lanterns','tide','pulseheart','waveStack','ripple');
