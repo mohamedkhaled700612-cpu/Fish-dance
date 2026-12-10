@@ -206,8 +206,7 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
     <button id="stopListen" type="button">⛔ إيقاف الاستماع</button>
     <small id="qNote" role="status" aria-live="polite" hidden style="display:block;width:100%;font-size:.75rem;opacity:.85;margin-top:4px">رُصد صوت يشبه التلاوة، وهذا تخمين صوتي وليس تأكيدًا أنه قرآن</small>
   </div>
-  <button id="claimMusicDevice" type="button" style="margin:6px auto;background:rgba(216,194,138,.2);color:#f5e8c4;border:1px solid rgba(216,194,138,.65);font-size:.78rem">⭐ تفعيل هذا الموبايل كموبايل أساسي للأغاني</button>
-  <div class="row" id="musicControls" hidden>
+  <div class="row" id="musicControls">
     <button id="mic">🎤 المايك</button>
     <label class="btn">🎵 اختار أغنية<input id="file" type="file" accept="audio/*"></label>
     <button id="play" hidden>▶ شغّل</button>
@@ -239,7 +238,7 @@ const R=Math.random,TAU=Math.PI*2,PI=Math.PI;
 const SP=[['#ff7a2e','#ffd2a8','#ff5a1a',1],['#2f7bff','#9fd0ff','#ffd23a',0],['#ffd93b','#fff4b0','#ffb800',0],['#ff4f9a','#ffc2dc','#c23bff',0],['#26e0c8','#c6fff6','#0aa58f',0]];
 const CFG={n:54,s:1,e:'auto',t:'ocean',v:true,q:'auto',fx:70};try{Object.assign(CFG,JSON.parse(localStorage.getItem('fishCfg')||'{}'))}catch(e){}rs();addEventListener('resize',rs);
 let N=CFG.n;const fish=[];
-const mkF=i=>({x:R()*W,y:R()*H*.7,vx:R()*2-1,vy:R()-.5,a:0,ph:R()*6,sz:.8+R()*.6,s:SP[i%5],ox:R()*TAU,tr:[]});for(let i=0;i<N;i++)fish.push(mkF(i));
+const mkF=i=>({x:R()*W,y:R()*H*.7,vx:R()*2-1,vy:R()-.5,a:0,ph:R()*6,sz:.8+R()*.6,s:SP[i%5],ox:R()*TAU,tr:[],agent:{personality:R(),curiosity:.35+R()*.65,sociability:.3+R()*.7,boldness:.25+R()*.75,tempoBias:.8+R()*.4,group:i%6,leader:i%11===0,state:'cruise',nextThink:0,targetX:null,targetY:null,lastMusicSegment:'soft',memoryX:0,memoryY:0,interactionCooldown:0}});for(let i=0;i<N;i++)fish.push(mkF(i));
 const bubbles=Array.from({length:40},()=>({x:R()*W,y:R()*H,r:1+R()*4,v:.3+R()*.8}));
 const marineParticles=Array.from({length:110},()=>({x:R()*W,y:R()*H,r:.5+R()*1.8,v:.12+R()*.45,p:R()*TAU}));
 const weeds=Array.from({length:14},(_,i)=>({x:(i+.5)/14*W+R()*30,h:80+R()*140,c:R()<.5?0:1,p:R()*6}));
@@ -575,22 +574,14 @@ function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=
  let n;do n=a[R()*a.length|0];while(n===mv||(mvRec&&a.length>5&&mvRec.includes(n)));mv=n;mvT=0;if(mvRec){mvRec.push(n);if(mvRec.length>4)mvRec.shift()}}
 // ===== الصوت =====
 let an=null,data,prev,level=0,bass=0,bavg=0,mid=0,treb=0,high=0,musicActive=false,dance=0,eS=.1,cS=.1,tS=.1,fluxA=0,onR=0,bpm=0,lastBeat=0,beatN=0,flash=0,burst=0,shake=0,hueG=0;const ints=[];let musicSegment='soft',musicSegmentSince=0,musicPulse=0,musicDropUntil=0;
-function setup(src){const ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.6;data=new Uint8Array(an.frequencyBinCount);prev=new Uint8Array(data.length);src(ac).connect(an);recDest=ac.createMediaStreamDestination();an.connect(recDest);document.getElementById('ui').classList.add('min');try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}return ac}
+function setup(src){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('Web Audio API غير مدعوم في هذا المتصفح');const ac=new AudioCtx();an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.6;data=new Uint8Array(an.frequencyBinCount);prev=new Uint8Array(data.length);src(ac).connect(an);recDest=ac.createMediaStreamDestination();an.connect(recDest);document.getElementById('ui').classList.add('min');try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}return ac}
 let tQ=[],tBusy=0;
 const msg=t=>{document.getElementById('msg').textContent=t;window.toast&&toast(t)};
-// تفعيل أدوات الأغاني دون كلمة مرور؛ يظل التحكم الصوتي على الهاتف الأساسي فقط.
-const PRIMARY_MUSIC_KEY='fishPrimaryMusicDevice_v2';
-let isPrimaryMusicDevice=false;
-try{isPrimaryMusicDevice=localStorage.getItem(PRIMARY_MUSIC_KEY)==='yes'}catch(e){}
+// الموسيقى متاحة على كل جهاز بشكل مستقل؛ لا توجد كلمة مرور أو جهاز أساسي.
+const isPrimaryMusicDevice=true;
 const musicControls=document.getElementById('musicControls');
-const claimMusicDevice=document.getElementById('claimMusicDevice');
-function syncMusicDeviceUI(){musicControls.hidden=!isPrimaryMusicDevice;claimMusicDevice.hidden=isPrimaryMusicDevice}
-syncMusicDeviceUI();
-claimMusicDevice.onclick=()=>{
-  try{localStorage.setItem(PRIMARY_MUSIC_KEY,'yes');isPrimaryMusicDevice=true;syncMusicDeviceUI();msg('⭐ تم تفعيل الأغاني على هذا الموبايل — بدون كلمة مرور');}
-  catch(e){msg('تعذر حفظ الاختيار. اسمح للموقع بحفظ البيانات ثم حاول مجددًا')}
-};
-document.getElementById('mic').onclick=async()=>{if(!isPrimaryMusicDevice)return;try{if(micStream)micStream.getTracks().forEach(k=>k.stop());const st=micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});setup(ac=>ac.createMediaStreamSource(st));msg('بسمعك.. شغّل الأغنية 🎶');gotSong()}catch(e){msg('المايك مقفول، اسمح بيه أو اختار أغنية')}};
+if(musicControls)musicControls.hidden=false;
+document.getElementById('mic').onclick=async()=>{try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Microphone unavailable');if(micStream)micStream.getTracks().forEach(k=>k.stop());const st=micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});setup(ac=>ac.createMediaStreamSource(st));msg('بسمعك.. شغّل الأغنية 🎶');gotSong()}catch(e){msg('المايك مقفول، اسمح بيه أو اختار أغنية')}};
 document.getElementById('stopListen').onclick=()=>{
  if(micStream){micStream.getTracks().forEach(k=>k.stop());micStream=null;an=null}
  try{if(au)au.pause()}catch(e){}
@@ -759,10 +750,10 @@ function prayerNear(){if(!nextPr)return false;const m=(nextPr.at-Date.now())/6e4
 // (اتشال التهدئة قبل الأذان بـ5 دقايق: دلوقتي الصوت بيقف وقت الأذان نفسه ويكمّل بعده)
 updPrayer();setInterval(updPrayer,20000);
 let au,fac,fileAn=null;const pb=document.getElementById('play');
-function ensure(){if(!au){au=new Audio();au.loop=true;au.playsInline=true;['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>au.addEventListener(ev,syncMusicPlayer));au.addEventListener('play',()=>{stopAdhanPrep();if(adhanOn){adhanResume=null;endAdhan()}});fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
+function ensure(){if(!(window.AudioContext||window.webkitAudioContext))throw new Error('المتصفح لا يدعم تحليل الصوت؛ جرّب Chrome أو Safari محدثًا');if(!au){au=new Audio();au.loop=true;au.playsInline=true;['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>au.addEventListener(ev,syncMusicPlayer));au.addEventListener('play',()=>{stopAdhanPrep();if(adhanOn){adhanResume=null;endAdhan()}});fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
 document.querySelector('label.btn').addEventListener('pointerdown',ensure);
-async function go(){if(!isPrimaryMusicDevice)return;if(adhanOn){adhanResume=null;endAdhan()}if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
-document.getElementById('file').onchange=e=>{if(!isPrimaryMusicDevice){e.target.value='';return}const f=e.target.files[0];if(!f)return;musicSegment='soft';musicSegmentSince=performance.now();ensure();au.src=URL.createObjectURL(f);musicPlayer.hidden=false;msg('🎵 '+f.name);syncMusicPlayer();go();gotSong()};
+async function go(){if(adhanOn){adhanResume=null;endAdhan()}if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
+document.getElementById('file').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;musicSegment='soft';musicSegmentSince=performance.now();ensure();au.src=URL.createObjectURL(f);musicPlayer.hidden=false;msg('🎵 '+f.name);syncMusicPlayer();go();gotSong()};
 pb.onclick=()=>{if(au.paused)go();else{au.pause();pb.textContent='▶ شغّل'}};
 // ===== الأذان: يوقف الأغنية أو التلاوة وقت الأذان، يشغّل الأذان، وبعده يكمّل من نفس المكان =====
 const ADHAN_SRC={n:['https://cdn.jsdelivr.net/gh/AalianKhan/adhans@master/adhan.mp3','https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan.mp3','https://www.islamcan.com/audio/adhan/azan1.mp3'],
@@ -833,7 +824,7 @@ adFile.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const c=awa
 // مشغل الأغاني: تقدم، استكمال، مستوى الصوت، وإيقاف واضح.
 const musicPlayer=document.getElementById('musicPlayer'),musicToggle=document.getElementById('musicToggle'),musicSeek=document.getElementById('musicSeek'),musicCurrent=document.getElementById('musicCurrent'),musicDuration=document.getElementById('musicDuration'),musicVolume=document.getElementById('musicVolume');
 const timeLabel=v=>{if(!Number.isFinite(v)||v<0)return'0:00';const m=Math.floor(v/60),sec=Math.floor(v%60);return m+':'+String(sec).padStart(2,'0')};
-function syncMusicPlayer(){if(!isPrimaryMusicDevice)return;const ready=!!(au&&au.src);musicPlayer.hidden=!ready;if(!ready)return;const dur=Number.isFinite(au.duration)?au.duration:0;musicCurrent.textContent=timeLabel(au.currentTime);musicDuration.textContent=timeLabel(dur);if(!musicSeeking&&dur)musicSeek.value=String(Math.round(au.currentTime/dur*1000));musicToggle.textContent=au.paused?'▶':'⏸';}
+function syncMusicPlayer(){const ready=!!(au&&au.src);musicPlayer.hidden=!ready;if(!ready)return;const dur=Number.isFinite(au.duration)?au.duration:0;musicCurrent.textContent=timeLabel(au.currentTime);musicDuration.textContent=timeLabel(dur);if(!musicSeeking&&dur)musicSeek.value=String(Math.round(au.currentTime/dur*1000));musicToggle.textContent=au.paused?'▶':'⏸';}
 let musicSeeking=false;musicToggle.onclick=()=>{if(!au)return;if(au.paused)go();else{au.pause();pb.textContent='▶ شغّل';syncMusicPlayer()}};
 musicSeek.addEventListener('input',()=>{musicSeeking=true;if(au&&Number.isFinite(au.duration)){musicCurrent.textContent=timeLabel(+musicSeek.value/1000*au.duration)}});
 musicSeek.addEventListener('change',()=>{if(au&&Number.isFinite(au.duration))au.currentTime=(+musicSeek.value/1000)*au.duration;musicSeeking=false;syncMusicPlayer()});
@@ -856,6 +847,82 @@ function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.lengt
    if(!quranMode&&quranVoiceScore>.72){setQuran(true,true);emo='calm';mvT=0;msg('🤍 تم رصد صوت تلاوة محتمل — وضع القرآن يعمل تلقائيًا');}
    if(quranMode&&!reciteOn&&!tasbeehOn&&!remoteQuran&&quranQuiet>420&&quranVoiceScore<.12){setQuran(false);msg('انتهت التلاوة الصوت — عادت رقصة الأسماك');nextMove();}
  }
+}
+// ===== MK AQUA BRAIN: autonomous, social and music-aware fish behavior =====
+// Runs only in the normal marine world. Quran choreography remains isolated.
+function updateAutonomousFish(f,i,t,dt){
+ const a=f.agent||(f.agent={personality:(f.ox/TAU)%1,curiosity:.55,sociability:.55,boldness:.5,tempoBias:1,group:i%6,leader:i%11===0,state:'cruise',nextThink:0,targetX:null,targetY:null,lastMusicSegment:'soft',memoryX:0,memoryY:0,interactionCooldown:0});
+ const step=Math.max(.25,Math.min(2.5,dt||1));
+ const song=!!(musicActive&&dance>.14&&level>.008&&!quranMode&&!adhanOn);
+ const segment=song?(musicSegment||'soft'):'silent';
+ if(t>a.nextThink||segment!==a.lastMusicSegment){
+  a.lastMusicSegment=segment;
+  if(song){a.state=segment==='party'?'play':segment==='groove'?'school':'drift';}
+  else{
+   const r=R();a.state=r<.28?'explore':r<.62?'school':r<.82?'play':'rest';
+  }
+  const margin=Math.max(44,Math.min(W,H)*.09);
+  a.targetX=margin+R()*Math.max(1,W-margin*2);
+  a.targetY=H*.12+R()*Math.max(1,H*.62);
+  a.memoryX=f.x;a.memoryY=f.y;a.nextThink=t+(song?2200:3800)+R()*(song?2600:5200);
+ }
+ let alignX=0,alignY=0,centerX=0,centerY=0,sepX=0,sepY=0,groupX=0,groupY=0,groupN=0,near=0;
+ const stride=Math.max(1,Math.floor(N/22));
+ for(let j=(i+stride)%stride;j<N;j+=stride){
+  const o=fish[j];if(!o||o===f||o.hidden||o.departing)continue;
+  const dx=o.x-f.x,dy=o.y-f.y,d2=dx*dx+dy*dy;
+  if(d2<185*185){alignX+=o.vx;alignY+=o.vy;centerX+=o.x;centerY+=o.y;near++;if(d2<54*54&&d2>1){const inv=1/(d2+18);sepX-=dx*inv*90;sepY-=dy*inv*90;}}
+  const oa=o.agent;if(oa&&oa.group===a.group&&d2<260*260){groupX+=o.x;groupY+=o.y;groupN++;}
+ }
+ let fx=0,fy=0;
+ if(near){
+  const align=.0065*a.sociability,cohesion=.000075*a.sociability;
+  fx+=(alignX/near-f.vx)*align+(centerX/near-f.x)*cohesion+sepX*.55;
+  fy+=(alignY/near-f.vy)*align+(centerY/near-f.y)*cohesion+sepY*.55;
+ }
+ if(groupN){fx+=(groupX/groupN-f.x)*.00011*a.sociability;fy+=(groupY/groupN-f.y)*.00011*a.sociability;}
+ // Individual exploration target: gentle attraction with a memory-based cooldown.
+ if(a.targetX!==null&&a.targetY!==null){
+  const dx=a.targetX-f.x,dy=a.targetY-f.y,d=Math.hypot(dx,dy)||1;
+  const pull=(a.state==='explore'?.00016*a.curiosity:a.state==='rest'?.000035:.000085)*(a.leader?1.2:.82);
+  fx+=dx*pull;fy+=dy*pull;
+  if(d<34){a.nextThink=Math.min(a.nextThink,t+180);}
+ }
+ // Habitat awareness: soft boundary avoidance and gentle clearance from the kelp line.
+ const edge=58;
+ if(f.x<edge)fx+=(edge-f.x)*.00055;if(f.x>W-edge)fx-=(f.x-(W-edge))*.00055;
+ if(f.y<edge)fy+=(edge-f.y)*.00055;if(f.y>H-145)fy-=(f.y-(H-145))*.00042;
+ if(Array.isArray(weeds)){
+  const wi=(i*7)%weeds.length,w=weeds[wi],dx=f.x-w.x,dy=f.y-(H-25),d2=dx*dx+dy*dy;
+  if(d2<105*105&&d2>1){const k=(105-Math.sqrt(d2))*.000018;fx+=(dx/Math.sqrt(d2))*k;fy+=(dy/Math.sqrt(d2))*k;}
+ }
+ // Playful but bounded social impulses; never teleport or abruptly reverse a fish.
+ if(a.state==='play'){
+  const pulse=Math.sin(t*.0017*a.tempoBias+a.personality*TAU+i*.13);
+  fx+=Math.cos(t*.0011*a.tempoBias+a.personality*TAU)*.018*pulse*a.boldness;
+  fy+=Math.sin(t*.0015*a.tempoBias+a.personality*TAU)*.014*pulse*a.boldness;
+ }else if(a.state==='drift'){
+  fx+=Math.sin(t*.00042+a.personality*TAU)*.004;
+  fy+=Math.cos(t*.00036+a.personality*TAU)*.003;
+ }else if(a.state==='rest'){
+  fx*=.72;fy*=.72;
+ }
+ // Music changes temperament, not just speed: bass expands the school, mids steer it,
+ // treble adds restrained fin-like variation. Existing 50 motion signatures remain active.
+ if(song){
+  const e=Math.max(0,Math.min(1,level*1.25+bass*.5+mid*.3+treb*.18));
+  const beatPhase=Math.sin((t-lastBeat)*.001*Math.max(.6,a.tempoBias));
+  const response=(.35+a.boldness*.65)*e;
+  fx+=Math.cos(f.a)*bass*.012*response+Math.sin(t*.003*a.tempoBias+a.personality*7)*mid*.006;
+  fy+=Math.sin(f.a)*bass*.009*response+Math.cos(t*.004*a.tempoBias+a.personality*5)*treb*.004;
+  if(t-lastBeat<48&&a.group===beatN%6){fx+=Math.cos(f.a)*.025*response;fy+=Math.sin(f.a)*.02*response;}
+  f.agentEnergy=e;
+ }else f.agentEnergy=Math.max(0,(f.agentEnergy||0)-.025*step);
+ const strength=song?.72:1;
+ f.vx+=fx*step*strength;f.vy+=fy*step*strength;
+ // Smooth individual memory: the previous heading influences the next turn slightly.
+ const speed=Math.hypot(f.vx,f.vy);
+ if(speed>.12){const heading=Math.atan2(f.vy,f.vx);a.memoryX+=(Math.cos(heading)-a.memoryX)*.025*step;a.memoryY+=(Math.sin(heading)-a.memoryY)*.025*step;f.vx+=a.memoryX*.00018*step;f.vy+=a.memoryY*.00018*step;}
 }
 function classify(dt){if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e;nextMove()}return}const bv=bpm||100;
  const sc={sad:(95-bv)/25+(.11-cS)*18+(.16-eS)*8-onR*2,hype:(bv-118)/20+(eS-.25)*10+(tS-.12)*12+onR,happy:(bv-100)/25+(cS-.11)*18+onR*.5,calm:.3,tarab:.2-Math.abs(bv-98)/35+(mid-bass)*1.5-onR*.4};
@@ -1456,7 +1523,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
    continue;
   }
   if(f.jmp){jumpStep(f,t,dt);drawFish(f,toneH);continue}
-  if(dance<.5){f.vx+=Math.cos(t*.0007+f.ox)*.035;f.vy+=Math.sin(t*.0009+f.ox*2)*.03;let ax=0,ay=0,cxg=0,cyg=0,sx=0,sy=0,near=0;const stride=Math.max(1,Math.floor(N/42));for(let j=(i+1)%stride;j<N;j+=stride){const o=fish[j];if(!o||o.hidden||o===f)continue;const dx=o.x-f.x,dy=o.y-f.y,d2=dx*dx+dy*dy;if(d2<125*125){ax+=o.vx;ay+=o.vy;cxg+=o.x;cyg+=o.y;near++;if(d2<34*34&&d2>1){sx-=dx/d2*260;sy-=dy/d2*260}}}if(near){const eco=document.body.dataset.world==='ecosystem',align=eco?.019:.012,cohesion=eco?.00034:.00022,separate=eco?.024:.018;f.vx+=(ax/near-f.vx)*align+(cxg/near-f.x)*cohesion+sx*separate;f.vy+=(ay/near-f.vy)*align+(cyg/near-f.y)*cohesion+sy*separate}if(f.x<50)f.vx+=.12;if(f.x>W-50)f.vx-=.12;if(f.y<60)f.vy+=.12;if(f.y>H-150)f.vy-=.12}
+  if(!quranMode&&!adhanOn)updateAutonomousFish(f,i,t,dt);
   // 50 individualized music-response profiles: bass drives body thrust,
   // mids guide turns/school choreography, highs create small fin-like flicks.
   if(musicActive && !quranMode && !adhanOn){
@@ -1548,8 +1615,8 @@ requestAnimationFrame(loop);
  $('ambientMode').onclick=()=>{ambient=!ambient;document.body.classList.toggle('ambient-view',ambient);$('ambientExit').hidden=!ambient;$('ambientMode').textContent=ambient?'🌙 إيقاف Ambient Mode':'🌙 Ambient Mode';if(ambient){if(typeof msg==='function')msg('وضع الاسترخاء يعمل — اضغط إظهار القائمة للعودة')}else if(typeof msg==='function')msg('رجعت للقائمة الرئيسية')};
  $('ambientExit').onclick=()=>$('ambientMode').click();
  // Smart Resume: يحفظ وضع العالم ومواقع الأسماك محليًا لاستكمال المشهد بعد إعادة فتح الموقع.
- function saveScene(){try{if(!Array.isArray(fish)||!fish.length)return;const data={world,emo:typeof emo==='string'?emo:'calm',move:typeof mv==='string'?mv:'circle',at:Date.now(),fish:fish.slice(0,180).map(f=>({x:f.x/W,y:f.y/H,vx:f.vx,vy:f.vy,ph:f.ph,sz:f.sz}))};localStorage.setItem(RESUME_KEY,JSON.stringify(data));lastSave=Date.now()}catch(e){}}
- function restoreScene(){try{const d=JSON.parse(localStorage.getItem(RESUME_KEY)||'null');if(!d||!Array.isArray(d.fish))return;setWorld(d.world||world);if(typeof d.emo==='string'&&EMO[d.emo])emo=d.emo;if(typeof d.move==='string'&&(MV2[d.move]||UNIT[d.move]))mv=d.move;d.fish.forEach((v,i)=>{const f=fish[i];if(!f)return;if(Number.isFinite(v.x)&&Number.isFinite(v.y)){f.x=Math.max(0,Math.min(W,W*v.x));f.y=Math.max(0,Math.min(H,H*v.y))}if(Number.isFinite(v.vx))f.vx=v.vx;if(Number.isFinite(v.vy))f.vy=v.vy;if(Number.isFinite(v.ph))f.ph=v.ph});if(typeof msg==='function')msg('⏯ تم استكمال آخر عالم بحري محفوظ')}catch(e){}}
+ function saveScene(){try{if(!Array.isArray(fish)||!fish.length)return;const data={world,emo:typeof emo==='string'?emo:'calm',move:typeof mv==='string'?mv:'circle',at:Date.now(),fish:fish.slice(0,180).map(f=>({x:f.x/W,y:f.y/H,vx:f.vx,vy:f.vy,ph:f.ph,sz:f.sz,agent:f.agent?{personality:f.agent.personality,curiosity:f.agent.curiosity,sociability:f.agent.sociability,boldness:f.agent.boldness,tempoBias:f.agent.tempoBias,group:f.agent.group,leader:f.agent.leader,state:f.agent.state,nextThink:Math.max(0,f.agent.nextThink-performance.now()),targetX:Number.isFinite(f.agent.targetX)?f.agent.targetX/W:null,targetY:Number.isFinite(f.agent.targetY)?f.agent.targetY/H:null,memoryX:f.agent.memoryX,memoryY:f.agent.memoryY,lastMusicSegment:f.agent.lastMusicSegment}:null}))};localStorage.setItem(RESUME_KEY,JSON.stringify(data));lastSave=Date.now()}catch(e){}}
+ function restoreScene(){try{const d=JSON.parse(localStorage.getItem(RESUME_KEY)||'null');if(!d||!Array.isArray(d.fish))return;setWorld(d.world||world);if(typeof d.emo==='string'&&EMO[d.emo])emo=d.emo;if(typeof d.move==='string'&&(MV2[d.move]||UNIT[d.move]))mv=d.move;d.fish.forEach((v,i)=>{const f=fish[i];if(!f)return;if(Number.isFinite(v.x)&&Number.isFinite(v.y)){f.x=Math.max(0,Math.min(W,W*v.x));f.y=Math.max(0,Math.min(H,H*v.y))}if(Number.isFinite(v.vx))f.vx=v.vx;if(Number.isFinite(v.vy))f.vy=v.vy;if(Number.isFinite(v.ph))f.ph=v.ph;if(v.agent&&f.agent){const a=v.agent;for(const k of ['personality','curiosity','sociability','boldness','tempoBias','memoryX','memoryY'])if(Number.isFinite(a[k]))f.agent[k]=a[k];if(Number.isInteger(a.group))f.agent.group=Math.max(0,Math.min(5,a.group));if(typeof a.leader==='boolean')f.agent.leader=a.leader;if(['cruise','explore','school','play','rest','drift'].includes(a.state))f.agent.state=a.state;f.agent.nextThink=performance.now()+Math.max(0,Math.min(12000,Number(a.nextThink)||0));f.agent.targetX=Number.isFinite(a.targetX)?Math.max(0,Math.min(1,a.targetX))*W:null;f.agent.targetY=Number.isFinite(a.targetY)?Math.max(0,Math.min(1,a.targetY))*H:null;if(typeof a.lastMusicSegment==='string')f.agent.lastMusicSegment=a.lastMusicSegment}});if(typeof msg==='function')msg('⏯ تم استكمال آخر عالم بحري محفوظ')}catch(e){}}
  setTimeout(restoreScene,700);setInterval(()=>{if(Date.now()-lastSave>4500)saveScene()},5000);addEventListener('pagehide',saveScene);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveScene()});
  // مكتبة أغاني محلية: ملف واحد يختاره المستخدم، محفوظ على الجهاز فقط.
  const DB_NAME='FishDanceOfflineLibrary',STORE='tracks';
@@ -1558,8 +1625,8 @@ requestAnimationFrame(loop);
  async function getTrack(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).get('last');r.onsuccess=()=>{db.close();resolve(r.result||null)};r.onerror=()=>{db.close();reject(r.error)}})}
  let selectedTrack=null;
  const fileInput=$('file');fileInput.addEventListener('change',()=>{selectedTrack=fileInput.files&&fileInput.files[0]||null});
- $('saveOfflineSong').onclick=async()=>{if(!isPrimaryMusicDevice){msg('فعّل هذا الهاتف كموبايل أساسي أولًا');return}if(!selectedTrack){msg('اختار أغنية أولًا، ثم احفظها Offline');return}if(selectedTrack.size>35*1024*1024){msg('الملف أكبر من 35 ميجابايت؛ اختر ملفًا أصغر لتوفير مساحة الجهاز');return}try{await putTrack(selectedTrack,selectedTrack.name,selectedTrack.type);msg('✓ اتحفظت الأغنية في مكتبتك Offline على هذا الجهاز')}catch(e){msg('تعذر الحفظ — قد تكون مساحة التخزين غير كافية')}};
- $('playOfflineSong').onclick=async()=>{if(!isPrimaryMusicDevice){msg('فعّل هذا الهاتف كموبايل أساسي أولًا');return}try{const item=await getTrack();if(!item){msg('مكتبتك Offline فارغة؛ اختار أغنية واحفظها أولًا');return}ensure();const old=window.__fishOfflineUrl;if(old)URL.revokeObjectURL(old);window.__fishOfflineUrl=URL.createObjectURL(item.blob);au.src=window.__fishOfflineUrl;musicPlayer.hidden=false;msg('📂 تشغيل من المكتبة Offline: '+item.name);syncMusicPlayer();go();gotSong()}catch(e){msg('تعذر فتح المكتبة Offline في هذا المتصفح')}};
+ $('saveOfflineSong').onclick=async()=>{if(!selectedTrack){msg('اختار أغنية أولًا، ثم احفظها Offline');return}if(selectedTrack.size>35*1024*1024){msg('الملف أكبر من 35 ميجابايت؛ اختر ملفًا أصغر لتوفير مساحة الجهاز');return}try{await putTrack(selectedTrack,selectedTrack.name,selectedTrack.type);msg('✓ اتحفظت الأغنية في مكتبتك Offline على هذا الجهاز')}catch(e){msg('تعذر الحفظ — قد تكون مساحة التخزين غير كافية')}};
+ $('playOfflineSong').onclick=async()=>{try{const item=await getTrack();if(!item){msg('مكتبتك Offline فارغة؛ اختار أغنية واحفظها أولًا');return}ensure();const old=window.__fishOfflineUrl;if(old)URL.revokeObjectURL(old);window.__fishOfflineUrl=URL.createObjectURL(item.blob);au.src=window.__fishOfflineUrl;musicPlayer.hidden=false;msg('📂 تشغيل من المكتبة Offline: '+item.name);syncMusicPlayer();go();gotSong()}catch(e){msg('تعذر فتح المكتبة Offline في هذا المتصفح')}};
  // Dynamic environment: subtle light shafts, suspended particles and habitat-specific color temperature.
  const envDots=Array.from({length:46},(_,i)=>({x:(i*73%997)/997,y:(i*193%991)/991,r:.6+(i%4)*.35,p:i*.73,s:.00008+(i%5)*.000025}));
  window.drawLivingEcosystem=(t)=>{if(document.body.classList.contains('quran-transition')||document.body.dataset.world==='social')return;const w=document.body.dataset.world||'ecosystem';ctx.save();if(w==='deep'){ctx.fillStyle='rgba(0,8,28,.12)';ctx.fillRect(0,0,W,H)}else if(w==='reef'){ctx.fillStyle='rgba(30,125,112,.045)';ctx.fillRect(0,0,W,H)}
