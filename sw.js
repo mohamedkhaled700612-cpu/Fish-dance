@@ -1,6 +1,6 @@
 /* Fish Dance offline shell: local app + previously fetched Quran text.
    Streaming audio and realtime room servers still require a connection. */
-const CACHE='fish-dance-shell-v47';
+const CACHE='fish-dance-v49';
 const QURAN_CACHE='fish-dance-quran-text-v2';
 const APP_FILES=['./','./index.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
@@ -8,7 +8,7 @@ self.addEventListener('install',event=>{
   self.skipWaiting();
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('fish-dance-shell-v')&&key!==CACHE).map(key=>caches.delete(key)))));
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('fish-dance-')&&key!==CACHE&&key!==QURAN_CACHE).map(key=>caches.delete(key)))));
   self.clients.claim();
 });
 self.addEventListener('fetch',event=>{
