@@ -760,12 +760,18 @@ musicVolume.addEventListener('input',()=>{if(au)au.volume=+musicVolume.value});
 document.getElementById('musicStop').onclick=()=>{if(au){au.pause();try{au.currentTime=0}catch(e){}pb.textContent='▶ شغّل';syncMusicPlayer()}};
 ['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>{if(au)au.addEventListener(ev,syncMusicPlayer)});
 
-function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.length;let S=0,b=0,m=0,h=0,cw=0,fl=0;
- for(let i=0;i<n;i++){const d=data[i];S+=d;cw+=i*d;if(i<6)b+=d;else if(i<40)m+=d;else if(i<120)h+=d;const df=d-prev[i];if(df>0)fl+=df}prev.set(data);
- const sv=CFG.s;S*=sv;b*=sv;m*=sv;h*=sv;level+=(S/n/255-level)*.3;bass=b/1530;mid=m/8670;treb=h/20400;high=treb;musicActive=!!an;
- eS+=(level-eS)*.008;cS+=((S?cw/S/n:0)-cS)*.008;tS+=(treb-tS)*.008;
- fl/=n*255;fluxA+=(fl-fluxA)*.05;if(fl>fluxA*1.6&&fl>.015)onR+=.03;onR*=.995;
- bavg+=(bass-bavg)*.05;dance=Math.max(0,Math.min(1,dance+(level>.05?.04:-.01)));
+function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.length;let S=0,b=0,m=0,h=0,cw=0,fl=0,peak=0;
+ for(let i=0;i<n;i++){const d=data[i];S+=d;peak=Math.max(peak,d);cw+=i*d;if(i<6)b+=d;else if(i<40)m+=d;else if(i<120)h+=d;const df=d-prev[i];if(df>0)fl+=df}prev.set(data);
+ const sv=CFG.s;S*=sv;b*=sv;m*=sv;h*=sv;const rawLevel=S/n/255;level+=(rawLevel-level)*.24;bass=b/1530;mid=m/8670;treb=h/20400;high=treb;musicActive=!!an;
+ // Normalize activity by musical bands, not the mostly-silent full spectrum.
+ // This keeps bass-heavy, vocal, and bright tracks responsive at ordinary phone volume.
+ const bandEnergy=Math.min(1,bass*.46+mid*.36+treb*.18);
+ eS+=(bandEnergy-eS)*.035;cS+=((S?cw/S/n:0)-cS)*.035;tS+=(treb-tS)*.035;
+ fl/=n*255;fluxA+=(fl-fluxA)*.12;if(fl>Math.max(.008,fluxA*1.22))onR=Math.min(1,onR+.12);else onR*=.94;
+ bavg+=(bass-bavg)*.035;
+ const audible=bandEnergy>.025||peak*sv>13;
+ const danceTarget=audible?Math.min(1,.28+bandEnergy*1.9):0;
+ dance+=(danceTarget-dance)*(audible?.085:.018);dance=Math.max(0,Math.min(1,dance));
  // Heuristic: detect sustained voice-like audio (mid-band dominant, limited bass).
  // This cannot identify Quran with certainty; it only detects a recitation-like voice profile.
  const voiceLike=level>.018&&mid>.018&&mid>bass*1.15&&treb>.006&&bass<.24;
@@ -838,7 +844,7 @@ function updateAutonomousFish(f,i,t,dt){
  // Music changes temperament, not just speed: bass expands the school, mids steer it,
  // treble adds restrained fin-like variation. Existing 50 motion signatures remain active.
  if(song){
-  const e=Math.max(0,Math.min(1,level*1.25+bass*.5+mid*.3+treb*.18));
+  const e=Math.max(0,Math.min(1,bass*.46+mid*.36+treb*.18));
   const beatPhase=Math.sin((t-lastBeat)*.001*Math.max(.6,a.tempoBias));
   const response=(.35+a.boldness*.65)*e;
   fx+=Math.cos(f.a)*bass*.012*response+Math.sin(t*.003*a.tempoBias+a.personality*7)*mid*.006;
@@ -1494,7 +1500,7 @@ EMO.hype.m.push('beatBurst','partyRing','risingArc','tanoura','eq','fireworks','
 EMO.tarab={n:'🎻 طربي',m:['swing','tanoura','pulseheart','ring2','breathe','couples','wave','infinity','rose5','lanterns','flower8','kaleido','waveStack','ripple','spiralBloom'],sp:7,k:.018,r:.3,tint:'rgba(255,170,80,.07)',glow:32,shk:0,pl:.18,ch:16};
 function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
- const beat=an&&bass>bavg*1.2&&bass>.22&&t-lastBeat>170;
+ const beat=an&&dance>.12&&t-lastBeat>220&&((bass>Math.max(.095,bavg*1.12)&&onR>.035)||(onR>.16&&bass>.07));
  if(beat){const iv=t-lastBeat;if(iv>250&&iv<1500){ints.push(iv);if(ints.length>20)ints.shift();const so=[...ints].sort((a,b)=>a-b);let v=60000/so[so.length>>1];while(v<75)v*=2;while(v>170)v/=2;bpm=Math.round(v)}
   lastBeat=t;beatN++;if(!quranMode&&dance>.5&&bass>.4&&musicSegment!=='soft'&&beatN%2===0)fishJump(t,musicSegment==='party'?2:1);if(beatN%4===0){for(let z=0;z<Math.min(N,24);z++){const f=fish[(z*7)%N];if(f)f.glow=Math.max(f.glow||0,.35+bass*.35)}}
   if(emo!='sad'){flash=1;burst=E.pl*2.5;shake=E.shk*dance;if(emo!='calm')shock.push({r:R0*.3,a:1,h:hueG});const c=emo=='hype'?12:emo=='happy'?6:2;for(let k=0;k<c;k++){const q=R()*TAU;sparks.push({x:cx+Math.cos(q)*R0,y:cy+Math.sin(q)*R0,vx:Math.cos(q)*4,vy:Math.sin(q)*4,l:1,h:(hueG+k*30)%360})}}
@@ -1505,7 +1511,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  if(emo=='sad'&&dance>.5&&R()<.08)sparks.push({x:R()*W,y:-5,vx:0,vy:1.5+R(),l:1.6,h:210});
  bp=bpm?Math.min(1,(t-lastBeat)/(60000/bpm)):0;
  // تقسيم الأغنية إلى هادئ / إيقاعي / حماسي من الطاقة والترددات والسرعة.
- if(an&&dance>.12){const energy=level*1.4+bass*.55+mid*.35,desired=(energy>.4||((bpm||0)>122&&energy>.28))?'party':(energy>.16||(bpm||0)>88?'groove':'soft');if(desired!==musicSegment&&t-musicSegmentSince>2300){musicSegment=desired;musicSegmentSince=t;mvT=0;nextMove();if(desired==='party'){musicPulse=1;musicDropUntil=t+1800;}}}else{musicSegment='soft';musicSegmentSince=t}
+ if(an&&dance>.12){const energy=Math.max(0,Math.min(1,eS*.46+(mid*.36)+(treb*.18)));const tempoFast=(bpm||0)>116;const bassDominant=bass>mid*.72;const bright=treb>Math.max(.025,mid*.48);const desired=(energy>.29||(tempoFast&&energy>.19&&bassDominant))?'party':(energy>.075||(tempoFast&&energy>.055)||mid>.09||bright?'groove':'soft');if(desired!==musicSegment&&t-musicSegmentSince>(desired==='soft'?3200:1750)){musicSegment=desired;musicSegmentSince=t;mvT=0;nextMove();if(desired==='party'){musicPulse=1;musicDropUntil=t+1800;}}}else{musicSegment='soft';musicSegmentSince=t}
  musicPulse*=.91;
  flash*=.88;burst*=.86;shake*=.85;hueG=(hueG+(.5+level*8*spd)*dt)%360;
  rot+=E.r*TAU*(bpm||100)/60/8*dt/60*(beatN%16<8?1:-1);
@@ -1529,45 +1535,45 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
   }
   if(f.jmp){jumpStep(f,t,dt);drawFish(f,toneH);continue}
   if(!quranMode&&!adhanOn)updateAutonomousFish(f,i,t,dt);
-  // 50 individualized music-response profiles: bass drives body thrust,
+  // 150 individualized music-response profiles: bass drives body thrust,
   // mids guide turns/school choreography, highs create small fin-like flicks.
   if(musicActive && !quranMode && !adhanOn){
-    const profile=(i*17+Math.floor(f.ox*13))%50;
-    const phase=t*(.0008+(profile%8)*.000075)+f.ox*2.37;
-    const energy=Math.min(1,Math.max(0,level*1.15+bass*.55+mid*.28+high*.16));
+    const profile=(i*37+Math.floor(f.ox*113))%150;
+    const family=profile%15, variation=(profile/15)|0;
+    const phase=t*(.00062+(family%7)*.000083+variation*.000012)+f.ox*(1.7+variation*.071);
+    const energy=Math.min(1,Math.max(0,bass*.46+mid*.36+high*.18));
     const bassDrive=Math.min(1.7,Math.max(0,bass))*((profile%5===0)?1.45:1);
     const midDrive=Math.min(1.4,Math.max(0,mid));
     const treble=Math.min(1.5,Math.max(0,high));
-    const individuality=.72+(profile%7)*.085;
+    const individuality=.62+(variation%10)*.095+(family%3)*.035;
     const sway=Math.sin(phase*(1+(profile%6)*.19))*individuality;
     const counter=Math.cos(phase*.63+(profile%11)*.41);
     // Each profile has a different swimming signature rather than a repeated random jitter.
     let steerX=0,steerY=0;
-    switch(profile%20){
-      case 0: steerX=sway; steerY=counter*.42; break;                 // smooth cruising
-      case 1: steerX=counter*.34; steerY=sway*.82; break;             // vertical bob
-      case 2: steerX=Math.sin(phase*1.7)*.72; steerY=Math.cos(phase)*.3; break;
-      case 3: steerX=Math.cos(phase*.55)*.85; steerY=Math.sin(phase*1.1)*.55; break;
-      case 4: steerX=sway*.55+counter*.25; steerY=-Math.abs(sway)*.5; break;
-      case 5: steerX=Math.sin(phase*.8)*.38; steerY=Math.sin(phase*1.9)*.7; break;
-      case 6: steerX=Math.cos(phase*1.35)*.58; steerY=Math.sin(phase*.72)*.62; break;
-      case 7: steerX=Math.sin(phase*.45)*.9; steerY=Math.cos(phase*1.4)*.22; break;
-      case 8: steerX=sway*.35; steerY=counter*.75; break;
-      case 9: steerX=Math.sin(phase*2.1)*.42; steerY=Math.cos(phase*1.6)*.48; break;
-      case 10: steerX=Math.cos(phase*.72)*.72; steerY=Math.sin(phase*2.4)*.28; break;
-      case 11: steerX=Math.sin(phase*.38)*.95; steerY=Math.cos(phase*.92)*.18; break;
-      case 12: steerX=Math.sin(phase*1.25)*.3+Math.cos(phase*.4)*.5; steerY=Math.sin(phase*1.8)*.58; break;
-      case 13: steerX=Math.cos(phase*2.7)*.25; steerY=Math.sin(phase*.58)*.82; break;
-      case 14: steerX=Math.sin(phase+Math.sin(phase*.4))*.7; steerY=Math.cos(phase*1.3)*.38; break;
-      case 15: steerX=Math.cos(phase*.31)*.82; steerY=Math.sin(phase*2.2)*.32; break;
-      case 16: steerX=Math.sin(phase*1.55)*.52; steerY=-Math.abs(Math.cos(phase*.8))*.62; break;
-      case 17: steerX=Math.cos(phase*1.9)*.48; steerY=Math.sin(phase*.47)*.78; break;
-      case 18: steerX=sway*.4+Math.sin(phase*.27)*.48; steerY=counter*.35+Math.cos(phase*1.7)*.4; break;
-      default: steerX=Math.sin(phase*2.35)*.36; steerY=Math.cos(phase*1.15)*.56;
+    // 15 genuinely different response families, each with 10 parameterized
+    // personalities = 150 distinct fish-response profiles (not dance sequences).
+    const v=(variation+1)/10, p=family;
+    switch(p){
+      case 0: steerX=sway; steerY=counter*.42; break;                         // fluid cruise
+      case 1: steerX=counter*.34; steerY=sway*.82; break;                    // vertical buoyancy
+      case 2: steerX=Math.sin(phase*1.7+v)*.72; steerY=Math.cos(phase)*.3; break;
+      case 3: steerX=Math.cos(phase*.55+v)*.85; steerY=Math.sin(phase*1.1)*.55; break;
+      case 4: steerX=sway*.55+counter*.25; steerY=-Math.abs(sway)*(.25+v*.35); break;
+      case 5: steerX=Math.sin(phase*.8)*.38; steerY=Math.sin(phase*(1.4+v))*.7; break;
+      case 6: steerX=Math.cos(phase*1.35)*.58; steerY=Math.sin(phase*.72+v)*.62; break;
+      case 7: steerX=Math.sin(phase*.45+v)*.9; steerY=Math.cos(phase*1.4)*.22; break;
+      case 8: steerX=sway*.35; steerY=counter*(.45+v*.4); break;
+      case 9: steerX=Math.sin(phase*(1.5+v))*.42; steerY=Math.cos(phase*1.6)*.48; break;
+      case 10: steerX=Math.cos(phase*.72+v)*.72; steerY=Math.sin(phase*2.4)*.28; break;
+      case 11: steerX=Math.sin(phase*(.25+v*.4))*.95; steerY=Math.cos(phase*.92+v)*.18; break;
+      case 12: steerX=Math.sin(phase*1.25)*.3+Math.cos(phase*.4+v)*.5; steerY=Math.sin(phase*1.8)*.58; break;
+      case 13: steerX=Math.cos(phase*(2.0+v))*.25; steerY=Math.sin(phase*.58+v)*.82; break;
+      default: steerX=Math.sin(phase+Math.sin(phase*.4+v))*.7; steerY=Math.cos(phase*1.3+v)*.38;
     }
-    const thrust=(.012+bassDrive*.026)*energy;
-    const finesse=(.008+midDrive*.018)*energy;
-    const flick=(.003+treble*.012)*energy;
+    const personalGain=.78+variation*.047;
+    const thrust=(.012+bassDrive*.026)*energy*personalGain;
+    const finesse=(.008+midDrive*.018)*energy*(.82+((variation*3)%10)*.035);
+    const flick=(.003+treble*.012)*energy*(.75+((variation*7)%10)*.05);
     f.vx+=(steerX*thrust+Math.cos(phase*2.2)*flick)*dt;
     f.vy+=(steerY*thrust+Math.sin(phase*1.8)*flick)*dt;
     // Natural body undulation and slight individual response delay.
@@ -1576,13 +1582,14 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
     f.vx+=Math.cos(f.a+Math.PI/2)*tail*finesse*dt;
     f.vy+=Math.sin(f.a+Math.PI/2)*tail*finesse*dt;
     // A beat causes a coordinated impulse, but individual fish respond at staggered strengths.
-    if(beat && profile%4!==0){
-      const response=.35+(profile%6)*.105;
+    if(beat && family!==(variation%4)){
+      const response=.28+(variation%10)*.075;
       f.vx+=Math.cos(f.a)*bassDrive*.24*response;
       f.vy+=Math.sin(f.a)*bassDrive*.24*response;
     }
     // Soft energy-dependent glow, never a harsh flashing strobe.
-    f.glow=Math.max(f.glow||0,Math.min(.5,energy*(.12+(profile%5)*.035)));
+    f.glow=Math.max(f.glow||0,Math.min(.5,energy*(.10+(variation%10)*.025)));
+    f.musicProfile=profile;
   }
   if(qA||dance>0||sh||introOn||t-dropT<520){let[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t);if(!isFinite(tx)||!isFinite(ty)){tx=f.x;ty=f.y}if(qA&&quranMode){const g=qSmooth(f,i,tx,ty,t,dt);tx=g[0];ty=g[1]}const k2=qA?(qWaqfHold?.022:.04):(sh||introOn?.03:kk),d2=qA?.92:(sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
   if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
