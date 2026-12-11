@@ -361,7 +361,7 @@ function quranBase(i,t){
  {const q=qSpecial(i,t);if(q)return q}
  if(tasbeehOn){const rc=Math.min(33,N);if(i<rc){const a=-Math.PI/2+i/rc*TAU;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]}const a=i*2.4+t*.0002,rr=r*.4*Math.sqrt((i-rc+1)/(N-rc||1));return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr]}
  // تشكيلات القرآن: حركة سرب حقيقية، عمق ثلاثي الأبعاد، وتدفق مستمر بدل الأشكال الثابتة.
- const block=Math.floor(t/20000),phase=block%51,style=qReciterStyle,f=fish[i];
+ const block=Math.floor(t/30000),phase=block%51,style=qReciterStyle,f=fish[i];
  const vo=qVoiceLvl(t),S=Math.min(W,H),dir=style%2?-1:1;
  const g=i*2.39996323,h1=((i*73856093)%1000)/1000,h2=((i*19349663)%1000)/1000;
  const dep=z=>{if(f)f.qdT=.72+.4*(z+1)/2;return z};
@@ -423,16 +423,16 @@ function quranBase(i,t){
  return[cx+p[0]*sc+sh,cy+p[1]*sc-sh];
 }
 let qVoS=0,qVoT=-1;function qVoiceLvl(t){if(t===qVoT)return qVoS;qVoT=t;const live=Math.min(1,(level||0)*2.5),breath=.5+.5*Math.sin(t*.0011);qVoS+=((live>.02?live:breath*.6)-qVoS)*.05;return qVoS}
-function quranTarget0(i,t){const blk=Math.floor(t/20000);if(quranMode&&blk!==qBlk){qBlk=blk;qBurstT=t}
+function quranTarget0(i,t){const blk=Math.floor(t/30000);if(quranMode&&blk!==qBlk){qBlk=blk;qBurstT=t}
  const f0=fish[i];if(quranMode&&!tasbeehOn&&!qWaqfHold&&false&&t-qMarkT>3200&&t-qEndT>5500&&f0){if(f0.bT!==qBurstT){f0.bT=qBurstT;const dx=f0.x-cx,dy=f0.y-cy,d=Math.hypot(dx,dy)||1,S=Math.min(W,H)*(.42+R()*.12);f0.bx=Math.max(20,Math.min(W-20,cx+dx/d*S));f0.by=Math.max(40,Math.min(H*.78,cy+dy/d*S*.9))}return[f0.bx,f0.by]}
  const p=quranBase(i,t);
  // أثناء قراءة الآية، يتغير التشكيل بحسب موضوع نصها؛ يظل الوقف والسجود والنبضات الخاصة لها الأولوية.
- if((reciteOn||remoteQuran)&&curAyah&&qTheme.key!=='reflection'&&!tasbeehOn&&!qWaqfHold&&t-qMarkT>3200&&t-qEndT>5500&&t-qSajT>9000){
+ if(false&&(reciteOn||remoteQuran)&&curAyah&&qTheme.key!=='reflection'&&!tasbeehOn&&!qWaqfHold&&t-qMarkT>3200&&t-qEndT>5500&&t-qSajT>9000){
   const [tx,ty]=qThemeTarget(i,t),blend=Math.min(1,(t-qTheme.since)/1100);
   return[p[0]+(tx-p[0])*blend,p[1]+(ty-p[1])*blend];
  }
  if(!quranMode||tasbeehOn||qWaqfHold||t-qMarkT<3200||t-qEndT<5500||t-qSajT<9000)return p;
- const m=qMaddAmt(t);if(m<.01)return p;const u=i/(N-1||1),x=cx+(u-.5)*W*.92,y=cy+Math.sin(u*TAU*1.5-t*.004)*Math.min(W,H)*.06*(.5+m);
+ return p;const m=0;const u=i/(N-1||1),x=cx+(u-.5)*W*.92,y=cy+Math.sin(u*TAU*1.5-t*.004)*Math.min(W,H)*.06*(.5+m);
  if(fish[i])fish[i].qdT=1;return[p[0]+(x-p[0])*m,p[1]+(y-p[1])*m]}
 let qMaddS=0,qMaddT=-1,qSus=0,qLvPrev=0;
 function qMaddAmt(t){if(t===qMaddT)return qMaddS;const dt=qMaddT<0?16:Math.min(60,t-qMaddT);qMaddT=t;let tgt=0;
@@ -576,7 +576,7 @@ async function fullSurahSource(surah){
 }
 function updateReciterInfo(name){const label=name||qR.selectedOptions[0]?.text||'القارئ المختار';const el=document.getElementById('qReciterInfo');if(el)el.textContent='🎙 القارئ: '+label+' — نمط حركة مميز';}
 function updateSyncInfo(text){const el=document.getElementById('qSyncInfo');if(el)el.textContent='📖 مزامنة الآيات: '+text;}
-function pulseFishFormation(){qFormationPulse=performance.now();for(let i=0;i<Math.min(N,18);i++){const f=fish[(i*3)%N];if(f)f.glow=Math.max(f.glow||0,.65)}}
+function pulseFishFormation(){}
 function queueSurahPreload(){const surah=qS.value,rec=qR.value;
  const textP=fetch(`https://api.alquran.cloud/v1/surah/${surah}/quran-uthmani`).then(r=>{if(!r.ok)throw Error('text');return r.json()}).then(j=>{if(j.code!==200||!j.data?.ayahs?.length)throw Error('text');return j});textP.catch(()=>{});
  qPreparedPromise=fullSurahSource(surah).then(full=>{if(+qS.value!==+surah||qR.value!==rec)throw Error('selection changed');if(!reciteOn){if(qPlayer.src!==full.url){qPlayer.src=full.url;qPlayer.load()}}return {textP,full,surah,rec}}).catch(e=>{qPreparedPromise=null;throw e});return qPreparedPromise}
@@ -816,7 +816,7 @@ function updateAutonomousFish(f,i,t,dt){
  }
  if(groupN){fx+=(groupX/groupN-f.x)*.00011*a.sociability;fy+=(groupY/groupN-f.y)*.00011*a.sociability;}
  // Individual exploration target: gentle attraction with a memory-based cooldown.
- if(a.targetX!==null&&a.targetY!==null){
+ if(!song&&a.targetX!==null&&a.targetY!==null){
   const dx=a.targetX-f.x,dy=a.targetY-f.y,d=Math.hypot(dx,dy)||1;
   const pull=(a.state==='explore'?.00016*a.curiosity:a.state==='rest'?.000035:.000085)*(a.leader?1.2:.82);
   fx+=dx*pull;fy+=dy*pull;
@@ -831,7 +831,7 @@ function updateAutonomousFish(f,i,t,dt){
   if(d2<105*105&&d2>1){const k=(105-Math.sqrt(d2))*.000018;fx+=(dx/Math.sqrt(d2))*k;fy+=(dy/Math.sqrt(d2))*k;}
  }
  // Playful but bounded social impulses; never teleport or abruptly reverse a fish.
- if(a.state==='play'){
+ if(song){}else if(a.state==='play'){
   const pulse=Math.sin(t*.0017*a.tempoBias+a.personality*TAU+i*.13);
   fx+=Math.cos(t*.0011*a.tempoBias+a.personality*TAU)*.018*pulse*a.boldness;
   fy+=Math.sin(t*.0015*a.tempoBias+a.personality*TAU)*.014*pulse*a.boldness;
@@ -849,20 +849,20 @@ function updateAutonomousFish(f,i,t,dt){
   const response=(.35+a.boldness*.65)*e;
   fx+=Math.cos(f.a)*bass*.012*response+Math.sin(t*.003*a.tempoBias+a.personality*7)*mid*.006;
   fy+=Math.sin(f.a)*bass*.009*response+Math.cos(t*.004*a.tempoBias+a.personality*5)*treb*.004;
-  if(t-lastBeat<48&&a.group===beatN%6){fx+=Math.cos(f.a)*.025*response;fy+=Math.sin(f.a)*.02*response;}
+  
   f.agentEnergy=e;
  }else f.agentEnergy=Math.max(0,(f.agentEnergy||0)-.025*step);
- const strength=song?.72:1;
+ const strength=song?.25:1;
  f.vx+=fx*step*strength;f.vy+=fy*step*strength;
  // Smooth individual memory: the previous heading influences the next turn slightly.
  const speed=Math.hypot(f.vx,f.vy);
  if(speed>.12){const heading=Math.atan2(f.vy,f.vx);a.memoryX+=(Math.cos(heading)-a.memoryX)*.025*step;a.memoryY+=(Math.sin(heading)-a.memoryY)*.025*step;f.vx+=a.memoryX*.00018*step;f.vy+=a.memoryY*.00018*step;}
 }
-function classify(dt){if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e;nextMove()}return}const bv=bpm||100;
+function classify(dt){if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e}return}const bv=bpm||100;
  const sc={sad:(95-bv)/25+(.11-cS)*18+(.16-eS)*8-onR*2,hype:(bv-118)/20+(eS-.25)*10+(tS-.12)*12+onR,happy:(bv-100)/25+(cS-.11)*18+onR*.5,calm:.3,tarab:.2-Math.abs(bv-98)/35+(mid-bass)*1.5-onR*.4};
  let best='calm';for(const k in sc)if(sc[k]>sc[best])best=k;
  if(best===cand)candT+=dt;else{cand=best;candT=0}
- if(candT>120&&cand!==emo){emo=cand;nextMove();if(emo=='hype'){jumpD();burst=2;flash=1.5;shake=18;for(let k=0;k<4;k++)shock.push({r:Rr*.1*k,a:1,h:k*90})}}}
+ if(candT>120&&cand!==emo){emo=cand;BRAIN.want=true;if(emo=='hype'){jumpD();burst=2;flash=1.5;shake=18;for(let k=0;k<4;k++)shock.push({r:Rr*.1*k,a:1,h:k*90})}}}
 // ===== الرسم =====
 function scene(t){
  if(!bgC){bgC=document.createElement('canvas');bgC.width=cv.width;bgC.height=cv.height;const b=bgC.getContext('2d');b.setTransform(cv.width/W,0,0,cv.width/W,0,0);const g=b.createLinearGradient(0,0,0,H);const T=TH();g.addColorStop(0,T.g[0]);g.addColorStop(.55,T.g[1]);g.addColorStop(1,T.g[2]);b.fillStyle=g;b.fillRect(0,0,W,H);b.fillStyle=T.sand;b.beginPath();b.moveTo(0,H);for(let x=0;x<=W;x+=20)b.lineTo(x,H-28-Math.sin(x*.01)*10);b.lineTo(W,H);b.fill();bgExtra(b)}ctx.drawImage(bgC,-16-tX*14,-16-tY*14,W+32,H+32);
@@ -896,12 +896,12 @@ function drawShadows(){const fl=quranMode?H*.8:H-32;ctx.save();for(const f of fi
  if(a<.02)continue;ctx.fillStyle=`rgba(0,8,18,${a*.45})`;ctx.beginPath();ctx.ellipse(x,fl,rx*1.5,ry*1.5,0,0,TAU);ctx.fill();
  ctx.fillStyle=`rgba(0,8,18,${a*.7})`;ctx.beginPath();ctx.ellipse(x,fl,rx,ry,0,0,TAU);ctx.fill()}ctx.restore()}
 function drawFishFx(f,i,t,dt){const u=i/(N-1||1);if(!quranMode)return;
- const e=(t-qWaveT)/1700;if(e<1.5){const front=e*1.3-.15,gw=Math.exp(-Math.pow((u-front)*7,2));if(gw>.03){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,214,120,${gw*.55})`;ctx.beginPath();ctx.arc(f.x,f.y,20*f.sz*(f.qd||1),0,TAU);ctx.fill();ctx.restore()}}
- if(f.wg>.02){const g=f.wg,rr=26*f.sz*(f.qd||1)*(1.4-g*.4);ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,rr);gr.addColorStop(0,`rgba(255,248,225,${g*.9})`);gr.addColorStop(1,'rgba(255,220,150,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(f.x,f.y,rr,0,TAU);ctx.fill();
+ const e=(t-qWaveT)/1700;if(false&&e<1.5){const front=e*1.3-.15,gw=Math.exp(-Math.pow((u-front)*7,2));if(gw>.03){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,214,120,${gw*.55})`;ctx.beginPath();ctx.arc(f.x,f.y,20*f.sz*(f.qd||1),0,TAU);ctx.fill();ctx.restore()}}
+ if(false&&f.wg>.02){const g=f.wg,rr=26*f.sz*(f.qd||1)*(1.4-g*.4);ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,rr);gr.addColorStop(0,`rgba(255,248,225,${g*.9})`);gr.addColorStop(1,'rgba(255,220,150,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(f.x,f.y,rr,0,TAU);ctx.fill();
   ctx.strokeStyle=`rgba(255,250,235,${g*.8})`;ctx.lineWidth=1.2;const L=rr*1.1;ctx.beginPath();ctx.moveTo(f.x-L,f.y);ctx.lineTo(f.x+L,f.y);ctx.moveTo(f.x,f.y-L);ctx.lineTo(f.x,f.y+L);ctx.stroke();ctx.restore();f.wg-=.022*dt}}
 function qTrail(f){if(!quranMode||lowQ||f.tr.length<6)return;ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';const n=f.tr.length/2;for(let q=1;q<n;q++){const a=q/n;ctx.strokeStyle=`rgba(255,215,140,${a*.42})`;ctx.lineWidth=(1+a*2.6)*f.sz*(f.qd||1);ctx.beginPath();ctx.moveTo(f.tr[q*2-2],f.tr[q*2-1]);ctx.lineTo(f.tr[q*2],f.tr[q*2+1]);ctx.stroke()}ctx.restore()}
 function drawFish0(f,hu){{const T=(qA&&isFinite(f.qdT))?f.qdT:1,Q=isFinite(f.qd)?f.qd:1;f.qd=Q+(T-Q)*.06}const s=f.sz*f.qd*(1+bass*EMO[emo].pl*dance),[body,belly,fin,stripe]=f.s,w=Math.sin(f.ph)*(qA?1.7:1);
- ctx.save();if(quranMode&&qFx.k==='ikhfa'){const e=performance.now()-qFx.t;if(e>=0&&e<900)ctx.globalAlpha*=1-.5*Math.sin(e/900*Math.PI)}ctx.translate(f.x,f.y);ctx.rotate(f.a);if(qA)ctx.rotate(Math.sin(f.ph-.9)*.07);if(Math.cos(f.a)<0)ctx.scale(1,-1);ctx.scale(s,s);
+ ctx.save();if(false&&quranMode&&qFx.k==='ikhfa'){const e=performance.now()-qFx.t;if(e>=0&&e<900)ctx.globalAlpha*=1-.5*Math.sin(e/900*Math.PI)}ctx.translate(f.x,f.y);ctx.rotate(f.a);if(qA)ctx.rotate(Math.sin(f.ph-.9)*.07);if(Math.cos(f.a)<0)ctx.scale(1,-1);ctx.scale(s,s);
  if(dance>.3&&!lowQ){ctx.fillStyle=`hsla(${hu},100%,60%,${.2*dance+bass*.2})`;ctx.beginPath();ctx.ellipse(0,0,22+bass*10,13+bass*6,0,0,TAU);ctx.fill()}
  ctx.fillStyle=fin;ctx.beginPath();ctx.moveTo(-12,0);ctx.quadraticCurveTo(-20,w*3,-27,-9+w*5);ctx.quadraticCurveTo(-22,w*4,-27,9+w*5);ctx.quadraticCurveTo(-20,w*3,-12,0);ctx.fill();
  ctx.beginPath();ctx.moveTo(-6,-7);ctx.quadraticCurveTo(0,-15,7,-8);ctx.fill();
@@ -1076,7 +1076,7 @@ function drawQuranWorld(t){drawRealSea(t);drawVerse(t);
 function drawFishReal(f,hu){{const T=(qA&&isFinite(f.qdT))?f.qdT:1,Q=isFinite(f.qd)?f.qd:1;f.qd=Q+(T-Q)*.06}
  const s=f.sz*f.qd*.9,[body,belly,fin]=f.s,ph=f.ph,sp=Math.hypot(f.vx,f.vy),amp=1.3+Math.min(2.4,sp*1.1),sn=Math.sin;
  const off=x=>sn(ph-x*.17)*amp*Math.pow(Math.max(0,(17-x))/32,1.5),far=Math.max(0,Math.min(1,(1.12-f.qd)/.42));
- ctx.save();if(qFx.k==='ikhfa'){const e=performance.now()-qFx.t;if(e>=0&&e<900)ctx.globalAlpha*=1-.5*sn(e/900*Math.PI)}
+ ctx.save();if(false&&qFx.k==='ikhfa'){const e=performance.now()-qFx.t;if(e>=0&&e<900)ctx.globalAlpha*=1-.5*sn(e/900*Math.PI)}
  ctx.translate(f.x,f.y);ctx.rotate(f.a);if(Math.cos(f.a)<0)ctx.scale(1,-1);ctx.scale(s,s);
  const tw=sn(ph-1.7)*4,ty=off(-14);
  ctx.fillStyle=fin;ctx.globalAlpha*=.55;ctx.beginPath();ctx.moveTo(-13,ty-1.5);ctx.quadraticCurveTo(-21,ty-4+tw*.4,-31,ty-11+tw);ctx.quadraticCurveTo(-26,ty+tw*.3,-31,ty+11+tw);ctx.quadraticCurveTo(-21,ty+4+tw*.4,-13,ty+1.5);ctx.fill();
@@ -1100,7 +1100,7 @@ function drawQuranWorldOld(t){
  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#06132b');g.addColorStop(.55,'#142344');g.addColorStop(1,'#080e20');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  const mx=W*.78,my=H*.17,mr=Math.min(W,H)*.065;let halo=ctx.createRadialGradient(mx,my,1,mx,my,mr*3.4);halo.addColorStop(0,'rgba(244,218,166,.24)');halo.addColorStop(1,'rgba(244,218,166,0)');ctx.fillStyle=halo;ctx.fillRect(mx-mr*3.4,my-mr*3.4,mr*6.8,mr*6.8);
  ctx.save();ctx.shadowColor='#f3d9a4';ctx.shadowBlur=22;ctx.fillStyle='#f3d9a4';ctx.beginPath();ctx.arc(mx,my,mr,0,TAU);ctx.fill();ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.arc(mx+mr*.42,my-mr*.2,mr*.88,0,TAU);ctx.fill();ctx.restore();
- for(const s of qStars){const tw=.5+.5*Math.sin(t*.0012+s.p);ctx.fillStyle=`rgba(255,239,207,${.12+.62*tw})`;ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r*(.8+tw*.55),0,TAU);ctx.fill();if(tw>.94){ctx.strokeStyle=`rgba(255,239,207,${.18+tw*.25})`;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(s.x*W-3,s.y*H);ctx.lineTo(s.x*W+3,s.y*H);ctx.moveTo(s.x*W,s.y*H-3);ctx.lineTo(s.x*W,s.y*H+3);ctx.stroke()}}
+ for(const s of qStars){const tw=.55;ctx.fillStyle=`rgba(255,239,207,${.12+.45*tw})`;ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r*(.8+tw*.55),0,TAU);ctx.fill();if(false){ctx.strokeStyle=`rgba(255,239,207,${.18+tw*.25})`;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(s.x*W-3,s.y*H);ctx.lineTo(s.x*W+3,s.y*H);ctx.moveTo(s.x*W,s.y*H-3);ctx.lineTo(s.x*W,s.y*H+3);ctx.stroke()}}
  // mosque silhouette with central dome, side domes and minarets
  const base=H*.79;ctx.fillStyle='#080f22';ctx.fillRect(0,base,W,H-base);
  const bw=Math.min(W*.48,390),bx=W/2-bw/2,bh=H*.16;ctx.fillRect(bx,base-bh,bw,bh);
@@ -1132,7 +1132,7 @@ function tNext(){const t=tQ.shift();if(!t){tBusy=0;return}tBusy=1;$T.textContent
 // --- Drop: تجمع نص ثانية ثم انفجار ---
 let dropT=-1e9,dropFired=1,lvF=0,lvS=0;
 function dropCheck(t){lvF+=(level-lvF)*.25;lvS+=(level-lvS)*.008;
- if(!dropFired&&t-dropT>520){dropFired=1;nextMove();jumpD();burst=3;flash=2;shake=22;for(let k=0;k<5;k++)shock.push({r:Math.min(W,H)*.04*k,a:1,h:(hueG+k*60)%360});try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}}
+ if(!dropFired&&t-dropT>520){dropFired=1;BRAIN.drop(t);jumpD();burst=3;flash=2;shake=22;for(let k=0;k<5;k++)shock.push({r:Math.min(W,H)*.04*k,a:1,h:(hueG+k*60)%360});try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}}
  if(qA||dance<.5||t-dropT<9000)return;if(lvS>.04&&lvF>.28&&lvF>lvS*1.6){dropT=t;dropFired=0}}
 function gather(i,t){const a=i*2.4+t*.004,r=Math.min(W,H)*.05*Math.sqrt((i+1)/N);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]}
 // --- الإمالة ---
@@ -1154,7 +1154,10 @@ function drawOceanMood(t){if(!ambOn||quranMode)return;ctx.save();ctx.globalCompo
 // --- المقدمة أول مرة ---
 let introOn=false,introEnd=0,introPts=[];
 function introStart(){try{if(localStorage.getItem('fishIntro1'))return;localStorage.setItem('fishIntro1','1')}catch(e){}introOn=true;introEnd=performance.now()+4500;introPts=textPoints('أهلاً');['أهلاً بيك 🐟','☰ بيفتح القائمة: أغاني، قرآن، وربط موبايلين','شغّل أغنية أو المايك 🎤 والسمك يرقص عليها','ميّل الموبايل… والمية هتتحرك معاك'].forEach((x,k)=>setTimeout(()=>toast(x),400+k*3300))}
-function fxTarget(i,t){if(introOn){if(t>introEnd)introOn=false;else{const p=introPts[i]||[0,0],s=Math.min(W,H)*.75;return[cx+p[0]*s,cy+p[1]*s]}}if(t-dropT<520)return gather(i,t);return target(mv,i,t)}
+function fxTarget(i,t){if(introOn){if(t>introEnd)introOn=false;else{const p=introPts[i]||[0,0],s=Math.min(W,H)*.75;return[cx+p[0]*s,cy+p[1]*s]}}if(t-dropT<520)return gather(i,t);
+ if(an&&dance>.3&&!qA&&mv!=='text'&&mv!=='draw'&&mv!=='lead'){const tw=BRAIN.clock+1000,k=(t-BRAIN.blendT)/BRAIN.blendMs;const cur=target(mv,i,tw);
+  if(k<1&&BRAIN.prev&&BRAIN.prev!==mv){const a=target(BRAIN.prev,i,tw),e=k*k*(3-2*k);if(a&&isFinite(a[0])&&isFinite(a[1]))return[a[0]+(cur[0]-a[0])*e,a[1]+(cur[1]-a[1])*e]}return cur}
+ return target(mv,i,t)}
 setTimeout(introStart,700);
 // --- لحظات القرآن ---
 const SAJ={7:206,13:15,16:50,17:109,19:58,22:[18,77],25:60,27:26,32:15,38:24,41:38,53:62,84:21,96:19};
@@ -1206,15 +1209,15 @@ function qSpecial(i,t){const r=Math.min(W,H)*.32;
   if(e<2400){const k=e/2400,a=u*TAU*3+e*.005,rr=r*Math.pow(1-k,1.6)*(.25+u*.85)+3;return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr]}
   const k=Math.min(1,(e-2400)/1400),ek=1-Math.pow(1-k,3),a=u*TAU+(e-2400)*.0002,pet=.85+.15*Math.abs(Math.cos(3*a));return[cx+Math.cos(a)*r*1.05*ek*pet,cy+Math.sin(a)*r*1.05*ek*pet]}
  if(reciteOn&&t-qSajT<9000)return sajdahTarget(i,t);
- if(reciteOn&&t-qMarkT<3200){const k=Math.floor(N*.6),inner=i<k,j=inner?i:i-k,c=inner?k:N-k,dirR=inner?1:-1,a=j/(c||1)*TAU+dirR*(t-qMarkT)*.0006-Math.PI/2,R=r*(inner?.6:.8);return[cx+Math.cos(a)*R,cy+Math.sin(a)*R]}
- qTawafOn=!tasbeehOn&&Math.floor(t/15000)%6===5;
+ if(false&&reciteOn&&t-qMarkT<3200){const k=Math.floor(N*.6),inner=i<k,j=inner?i:i-k,c=inner?k:N-k,dirR=inner?1:-1,a=j/(c||1)*TAU+dirR*(t-qMarkT)*.0006-Math.PI/2,R=r*(inner?.6:.8);return[cx+Math.cos(a)*R,cy+Math.sin(a)*R]}
+ qTawafOn=false;
  if(qTawafOn){const ln=i%4,k=Math.floor(i/4),c=Math.ceil(N/4),a=k/c*TAU-t*.00035*(1+.15*ln),rx=r*(.42+ln*.15);return[cx+Math.cos(a)*rx,cy+Math.sin(a)*rx*.62]}
  if(reciteOn&&qProg>0&&!tasbeehOn){const K=Math.max(6,N*.12|0);if(i>=N-K){const[x,y,R]=crs(),a=C0+(i-(N-K))/(K-1)*qProg*C1;return[x+Math.cos(a)*R,y+Math.sin(a)*R]}}
  return null}
 function qExtra(t){qWatch(t);const r=Math.min(W,H)*.32;ctx.save();
  if(qTawafOn){const s=r*.3,x=cx-s/2,y=cy-s/2;ctx.fillStyle='rgba(8,8,10,.92)';ctx.fillRect(x,y,s,s);ctx.fillStyle='rgba(243,217,164,.85)';ctx.fillRect(x,y+s*.22,s,s*.08);ctx.strokeStyle='rgba(243,217,164,.35)';ctx.strokeRect(x,y,s,s)}
- if(qWaqfHold){const b=(Math.sin(t*.0021)+1)/2;ctx.strokeStyle=`rgba(244,218,166,${.12+.2*b})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r*(.5+.35*b),0,TAU);ctx.stroke()}
- const e=t-qMarkT;if(reciteOn&&e<3200&&qMarkN){const al=Math.max(0,Math.min(1,e/450,(3200-e)/500));ctx.globalAlpha=al;const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r*.5);g.addColorStop(0,'rgba(20,28,40,.75)');g.addColorStop(1,'rgba(20,28,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*.5,0,TAU);ctx.fill();ctx.shadowColor='rgba(243,217,164,.9)';ctx.shadowBlur=18;ctx.fillStyle='#f6dfae';ctx.font=`700 ${Math.max(28,r*.42|0)}px Amiri,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(arNum(qMarkN),cx,cy+r*.03);ctx.shadowBlur=0;ctx.globalAlpha=1}
+ if(false&&qWaqfHold){const b=(Math.sin(t*.0021)+1)/2;ctx.strokeStyle=`rgba(244,218,166,${.12+.2*b})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r*(.5+.35*b),0,TAU);ctx.stroke()}
+ const e=t-qMarkT;if(false&&reciteOn&&e<3200&&qMarkN){const al=Math.max(0,Math.min(1,e/450,(3200-e)/500));ctx.globalAlpha=al;const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r*.5);g.addColorStop(0,'rgba(20,28,40,.75)');g.addColorStop(1,'rgba(20,28,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*.5,0,TAU);ctx.fill();ctx.shadowColor='rgba(243,217,164,.9)';ctx.shadowBlur=18;ctx.fillStyle='#f6dfae';ctx.font=`700 ${Math.max(28,r*.42|0)}px Amiri,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(arNum(qMarkN),cx,cy+r*.03);ctx.shadowBlur=0;ctx.globalAlpha=1}
  const se=t-qEndT;if(se<5500){ctx.globalCompositeOperation='lighter';if(se<2600){const k=se/2400,R=6+k*k*r*.25;const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R*3);g.addColorStop(0,`rgba(255,240,205,${.25+.6*k})`);g.addColorStop(1,'rgba(255,240,205,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R*3,0,TAU);ctx.fill()}else{const k=(se-2400)/3100,R=r*.3+k*r*1.6;const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,`rgba(255,240,205,${.55*(1-k)})`);g.addColorStop(1,'rgba(255,240,205,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';if(qEndName){ctx.globalAlpha=Math.min(1,(se-2600)/500,(5500-se)/600);ctx.fillStyle='#f6dfae';ctx.shadowColor='rgba(243,217,164,.9)';ctx.shadowBlur=16;ctx.font=`700 ${Math.max(22,r*.24|0)}px Amiri,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';ctx.fillText('صدق الله العظيم',cx,cy-r*.08);ctx.font=`600 ${Math.max(15,r*.13|0)}px Amiri,serif`;ctx.fillText('خُتمت '+qEndName,cx,cy+r*.18);ctx.shadowBlur=0;ctx.globalAlpha=1}}ctx.globalCompositeOperation='source-over'}
  if(reciteOn&&qProg>0){const[x,y,R]=crs();ctx.strokeStyle='rgba(243,217,164,.18)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,R,C0,C0+C1);ctx.stroke()}
  if((reciteOn||remoteQuran)&&curAyah){ctx.save();ctx.globalAlpha=.88;ctx.textAlign='center';ctx.direction='rtl';ctx.font=`600 ${Math.max(12,Math.min(16,W*.026))}px Cairo,sans-serif`;ctx.fillStyle='rgba(246,231,199,.9)';ctx.shadowColor='rgba(243,217,164,.45)';ctx.shadowBlur=8;ctx.fillText('موضوع الآية: '+qTheme.label,W/2,H*.94);ctx.restore()}
@@ -1250,7 +1253,7 @@ function qTjLoad(s){if(qTj[s]||qTjBusy[s])return;qTjBusy[s]=1;
    o[a]=x.split(/\s+/).filter((w,k)=>w&&(k===0||/[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC]/.test(w.replace(/\u0001[a-z_]+\u0002/g,'')))).map(w=>{const c=[];w.replace(/\u0001([a-z_]+)\u0002/g,(m,y)=>{c.push(y);return m});return c})}
   qTj[s]=o}).catch(()=>{qTjBusy[s]=0})}
 function qTjClasses(cur){const m=/آية (\d+)/.exec(curAyah&&curAyah.ref||''),s=+(qActiveSurah||qS.value);if(!m)return[];qTjLoad(s);const o=qTj[s];return(o&&o[+m[1]]&&o[+m[1]][cur])||[]}
-function qWordFish(cur,ex,W2){if(cur===qWordPrev)return;qWordPrev=cur;if(cur<0||!N)return;const f=fish[(R()*N)|0];if(f)f.wg=1;
+function qWordFish(cur,ex,W2){if(cur===qWordPrev)return;qWordPrev=cur;if(cur<0||!N)return;
  if(!ex||!W2||!W2[cur])return;const t=performance.now(),c=qTjClasses(cur).join(' ');
  if(c){const k=/qalqal/.test(c)?'qalq':/ghunnah/.test(c)?'ghunna':/ikhfa/.test(c)?'ikhfa':/idgham|iqlab/.test(c)?'idgham':'';if(k){qFx.k=k;qFx.t=t}}
  const w=W2[cur].replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[إأآٱ]/g,'ا');
@@ -1273,8 +1276,8 @@ function qMeanTarget(k,i,t){const S=Math.min(W,H),u=i/(N-1||1),a=u*TAU;
  }return null}
 function quranTarget(i,t){let p=quranTarget0(i,t);
  if(!(reciteOn&&curAyah)||tasbeehOn||qWaqfHold||t-qMarkT<3200||t-qEndT<5500||t-qSajT<9000)return p;
- if(qMean.k){const e=t-qMean.t;if(e>=0&&e<3200){const am=Math.min(1,e/500,(3200-e)/700),m=qMeanTarget(qMean.k,i,t);if(m&&isFinite(m[0])&&isFinite(m[1]))p=[p[0]+(m[0]-p[0])*am,p[1]+(m[1]-p[1])*am]}}
- if(qFx.k){const e=t-qFx.t;if(e>=0&&e<900)p=qTajApply(p,i,Math.sin(e/900*Math.PI),t)}
+ if(false&&qMean.k){const e=t-qMean.t;if(e>=0&&e<3200){const am=Math.min(1,e/500,(3200-e)/700),m=qMeanTarget(qMean.k,i,t);if(m&&isFinite(m[0])&&isFinite(m[1]))p=[p[0]+(m[0]-p[0])*am,p[1]+(m[1]-p[1])*am]}}
+ if(false&&qFx.k){const e=t-qFx.t;if(e>=0&&e<900)p=qTajApply(p,i,Math.sin(e/900*Math.PI),t)}
  return p}
 // حركة سلسة: كل سمكة تتبع هدفها بسرعة مختلفة وبمسار منحني (بدل الانفجار المفاجئ بين التشكيلات)
 function qSmooth(f,i,tx,ty,t,dt){if(f.sT===undefined||t-f.sT>250||!isFinite(f.sx)){f.sx=f.x;f.sy=f.y}f.sT=t;
@@ -1498,29 +1501,70 @@ EMO.calm.m.push('softOrbit','calmDrift','syncWave','breathe','lanterns','bloom',
 EMO.happy.m.push('syncWave','partyRing','risingArc','flower8','clap','fireworks','eq','stadium','orbit2','swing','bloom','kaleido','comet','wavePulse');
 EMO.hype.m.push('beatBurst','partyRing','risingArc','tanoura','eq','fireworks','zigzag','shout','clap','orbit2','heartbeat','kaleido','flower8','comet','spiralBloom','wavePulse');
 EMO.tarab={n:'🎻 طربي',m:['swing','tanoura','pulseheart','ring2','breathe','couples','wave','infinity','rose5','lanterns','flower8','kaleido','waveStack','ripple','spiralBloom'],sp:7,k:.018,r:.3,tint:'rgba(255,170,80,.07)',glow:32,shk:0,pl:.18,ch:16};
+
+// ===== MK MUSIC BRAIN: 130 حركة حقيقية، كل واحدة ليها معنى (مستوى طاقة + طابع + إحساس) =====
+const MOVES130=(()=>{const L={1:'هادي',2:'رايق',3:'حماس',4:'ذروة'};const out=[];for(const row of `name:lv:ch:moods
+circle:1:o:sct;heart:1:h:sct;star:2:g:hy;infinity:1:f:ct;butterfly:2:s:cht;crescent:1:h:sct;smile:2:h:h;twohearts:1:h:sct;galaxy:2:o:cht;tear:1:h:s;
+pairSpin:2:o:ht;flower8:2:p:hct;breathe:1:p:sc;swing:2:s:hct;tanoura:3:o:ty;eq:3:p:hy;heartbeat:2:p:st;fireworks:4:b:hy;stadium:3:o:hy;lanterns:1:r:sct;
+kaleido:2:o:cht;zigzag:3:g:y;shout:4:b:y;orbit2:2:o:h;bloom:2:p:cht;tide:1:f:sc;ring2:1:o:ct;pulseheart:2:p:sct;waveStack:1:f:sc;spiralBloom:2:o:cht;
+comet:3:o:hy;ripple:1:p:sc;wavePulse:2:f:hc;softOrbit:1:o:sc;calmDrift:1:f:sc;syncWave:2:f:ch;beatBurst:4:b:y;partyRing:3:o:hy;risingArc:2:r:h;figure8:1:f:ct;
+helix:2:o:ch;snakeChain:2:f:ch;phyllotaxis:1:o:c;spiro:2:o:ch;squareDance:2:g:h;triangleSpin:2:g:h;hexGrid:2:g:h;cascade:3:r:hy;pendulumWave:1:s:sc;ferrisWheel:2:o:h;
+solarSystem:1:o:c;marchGrid:3:g:y;pulseRings:3:p:y;spokesBurst:4:b:y;crossingStreams:3:f:hy;pyramid:3:g:hy;diamondRipple:3:p:hy;slinky:2:f:ch;kaleidoQuad:3:o:y;lissajous:1:f:c;
+trefoil:1:f:ct;cardioid:1:h:sc;astroid:3:g:y;fireflies:1:r:sc;conveyor:2:g:h;trioTwirl:2:o:h;quartetSquare:2:g:h;twinRings:2:o:ht;jumpRope:3:p:hy;rainbowArc:1:r:sc;
+hourglass:1:g:sc;cylinder3D:2:o:ch;globe:2:o:cy;cube3D:3:g:y;torus3D:3:o:y;stairs:2:r:h;zipper:3:g:hy;tunnel:4:o:y;fan:2:p:h;newtonCradle:1:s:sc;
+clock:1:g:c;mirrorWings:2:s:cht;musicPulseOrbit:1:o:sc;musicBassRipple:2:p:hy;musicDoubleHelix:2:o:ch;musicOrbitSchools:2:o:ch;musicSpiralGalaxy:2:o:cht;musicCometSwarm:3:o:hy;musicMantaGlide:1:f:sc;musicDolphinArc:2:f:ch;
+musicJellyBounce:1:p:sc;musicDiamondPulse:2:p:h;musicStarburst:4:b:y;musicPendulumRows:2:s:ch;musicZipperWave:3:f:hy;musicFanBloom:2:p:hc;musicPinwheel:3:o:hy;musicInfinityFlow:1:f:ct;musicFigureEightRows:2:f:ch;musicStaggeredKicks:3:p:y;
+musicBassCanyon:2:f:hy;musicTrebleRain:3:r:hy;musicOrbitalEclipse:1:o:ct;musicFlowerBurst:3:b:hy;musicWhirlpool:3:o:hy;musicWaveTrain:2:f:ch;musicMirroredV:2:g:h;musicBubbleColumns:2:r:ch;musicLightningZig:4:g:y;musicSpiralTunnel:4:o:y;
+musicRingExpansion:3:p:hy;musicCrossCurrent:2:f:ch;musicPulseGrid:3:g:hy;musicFlockOrbit:2:o:ch;musicBassBounce:3:p:hy;musicTrebleTwinkle:2:p:ch;musicRotatingDiamond:3:g:hy;musicCrescentChase:1:o:ct;musicSchoolSplit:3:b:hy;musicSchoolMerge:2:o:ch;
+musicRadialPulse:3:p:hy;musicFinaleBurst:4:b:y;dna:2:o:ch;fountain:3:r:hy;atom:2:o:ch;funnel:3:o:y;droop:1:h:s;couples:2:o:ht;conga:2:f:h;wave:2:f:ch`.split('\n').slice(1).join(';').split(';')){const x=row.trim();if(!x)continue;const [n,lv,ch,mo]=x.split(':');out.push({n,lv:+lv,ch,mo})}return out})();
+const BRAIN={sec:'intro',secAr:'مقدمة هادية',lv:1,bar:0,barsSince:0,lastChangeT:0,prev:null,blendT:-1e9,blendMs:1500,clock:0,lastT:0,posE:[0,0,0,0],barBeat:0,eFast:0,eSlow:0,tempoK:1,maxSp:3.2,recent:[],want:false,dropAt:-1e9,lastBeatSeen:-1,ready:false,lastMood:'c'};
+BRAIN.init=()=>{const ok=m=>!!(MV2[m]||UNIT[m]||['dna','fountain','atom','funnel','droop','couples','conga','wave'].includes(m));BRAIN.list=MOVES130.filter(m=>ok(m.n));BRAIN.ready=true};
+BRAIN.mood=()=>({sad:'s',calm:'c',happy:'h',hype:'y',tarab:'t'}[emo]||'c');
+BRAIN.pick=(forceBurst)=>{if(!BRAIN.ready)BRAIN.init();const lv=BRAIN.lv,md=BRAIN.mood(),bp=bpm||95;let pr=null;for(const m of BRAIN.list){if(m.n===mv||BRAIN.recent.includes(m.n))continue;let sc=-Math.abs(m.lv-lv)*1.7;if(m.mo.includes(md))sc+=1.6;
+ if(forceBurst){sc+=m.ch==='b'?3:m.ch==='p'?1:0}
+ else if(BRAIN.sec==='build'){sc+=('pogr'.includes(m.ch)?.8:0)}
+ else if(BRAIN.sec==='peak'){sc+=('bpgo'.includes(m.ch)?.8:0)}
+ else if(BRAIN.sec==='break'||lv===1){sc+=('fsoh'.includes(m.ch)?.9:0)}
+ if(bp<86&&'fsoh'.includes(m.ch))sc+=.8;if(bp>124&&'pgb'.includes(m.ch))sc+=.8;
+ if(pr&&pr.ch===m.ch)sc-=.0;sc+=Math.random()*1.1;if(!pr||sc>pr.sc)pr={n:m.n,ch:m.ch,sc}}
+ return pr?pr.n:null};
+BRAIN.change=(t,forceBurst)=>{if(mode==='lead'||mv==='text'||mv==='draw')return;const n=BRAIN.pick(forceBurst);if(!n)return;BRAIN.prev=mv;BRAIN.blendT=t;mv=n;mvT=0;BRAIN.recent.push(n);if(BRAIN.recent.length>14)BRAIN.recent.shift();BRAIN.want=false;BRAIN.barsSince=0;BRAIN.lastChangeT=t};
+BRAIN.drop=t=>{BRAIN.dropAt=t;BRAIN.change(t,true)};
+// ضربة اتكشفت: نعرف إحنا فين في الميزان (أول ضربة قوية = الدَّوْن بيت) ونقرر التغيير عليها بس
+BRAIN.beat=t=>{const b=BRAIN.posE,k=beatN%4;b[k]=b[k]*.92+bass;let best=0;for(let q=1;q<4;q++)if(b[q]>b[best])best=q;BRAIN.barBeat=(beatN-best+8)%4;
+ if(BRAIN.barBeat===0){BRAIN.bar++;BRAIN.barsSince++;const per=BRAIN.lv===1?8:BRAIN.lv===2?6:4;if(!BRAIN.drop_lock&&(BRAIN.want&&BRAIN.barsSince>=2||BRAIN.barsSince>=per)&&t-BRAIN.lastChangeT>4500)BRAIN.change(t,false)}};
+BRAIN.update=(t,dtMs)=>{if(!BRAIN.ready)BRAIN.init();const e=Math.max(0,Math.min(1,eS*.46+mid*.36+treb*.18));BRAIN.eFast+=(e-BRAIN.eFast)*.03;BRAIN.eSlow+=(e-BRAIN.eSlow)*.004;
+ BRAIN.eMax=Math.max((BRAIN.eMax||0)*.9997,BRAIN.eFast);let seg=musicSegment;if(seg==='groove'&&BRAIN.eFast>BRAIN.eMax*.85&&BRAIN.eFast>.1&&BRAIN.eMax>BRAIN.eSlow*1.15)seg='party';const up=BRAIN.eFast>BRAIN.eSlow*1.28&&BRAIN.eFast>.08,down=BRAIN.eFast<BRAIN.eSlow*.7;let sec,lv;
+ if(seg==='party'){sec='peak';lv=(t-BRAIN.dropAt<9000||up)?4:3}else if(seg==='groove'){sec=up?'build':'groove';lv=2}else{sec=down&&BRAIN.eSlow>.1?'break':(BRAIN.bar<6?'intro':'verse');lv=1}
+ if(sec!==BRAIN.sec||lv!==BRAIN.lv){const bigJump=Math.abs(lv-BRAIN.lv)>=1;BRAIN.sec=sec;BRAIN.lv=lv;if(bigJump)BRAIN.want=true}
+ BRAIN.secAr={intro:'مقدمة هادية',verse:'مقطع هادي',break:'استراحة',groove:'إيقاع رايق',build:'بيحمّس…',peak:'ذروة'}[sec];
+ const base=bpm?bpm/100:.95,lvF=[0,.72,.9,1.05,1.2][lv],want=Math.max(.45,Math.min(1.5,base*lvF*.9));BRAIN.tempoK+=(want-BRAIN.tempoK)*.02;BRAIN.clock+=dtMs*BRAIN.tempoK;
+ BRAIN.maxSp+=([0,3.2,4.6,6.2,7.4][lv]-BRAIN.maxSp)*.03;
+ // مفيش ضربات واضحة (صوت هادي)؟ نغيّر بالوقت بس وببطء
+ if(!bpm||t-lastBeat>3000){if(t-BRAIN.lastChangeT>(lv===1?18000:11000))BRAIN.change(t,false)}};
 function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
  const beat=an&&dance>.12&&t-lastBeat>220&&((bass>Math.max(.095,bavg*1.12)&&onR>.035)||(onR>.16&&bass>.07));
  if(beat){const iv=t-lastBeat;if(iv>250&&iv<1500){ints.push(iv);if(ints.length>20)ints.shift();const so=[...ints].sort((a,b)=>a-b);let v=60000/so[so.length>>1];while(v<75)v*=2;while(v>170)v/=2;bpm=Math.round(v)}
-  lastBeat=t;beatN++;if(!quranMode&&dance>.5&&bass>.4&&musicSegment!=='soft'&&beatN%2===0)fishJump(t,musicSegment==='party'?2:1);if(beatN%4===0){for(let z=0;z<Math.min(N,24);z++){const f=fish[(z*7)%N];if(f)f.glow=Math.max(f.glow||0,.35+bass*.35)}}
+  lastBeat=t;beatN++;BRAIN.beat(t);if(!quranMode&&dance>.5&&bass>.4&&BRAIN.lv>=3&&BRAIN.barBeat===0)fishJump(t,1);if(beatN%4===0){for(let z=0;z<Math.min(N,24);z++){const f=fish[(z*7)%N];if(f)f.glow=Math.max(f.glow||0,.35+bass*.35)}}
   if(emo!='sad'){flash=1;burst=E.pl*2.5;shake=E.shk*dance;if(emo!='calm')shock.push({r:R0*.3,a:1,h:hueG});const c=emo=='hype'?12:emo=='happy'?6:2;for(let k=0;k<c;k++){const q=R()*TAU;sparks.push({x:cx+Math.cos(q)*R0,y:cy+Math.sin(q)*R0,vx:Math.cos(q)*4,vy:Math.sin(q)*4,l:1,h:(hueG+k*30)%360})}}
-  if(dance>.5&&beatN%E.ch==0)nextMove();if(dance>.5&&musicSegment!=='soft'&&beatN%4===0){musicPulse=1;for(let z=0;z<Math.min(N,36);z++){const f=fish[(z*11)%N];if(f){f.glow=Math.max(f.glow||0,.22+bass*.28);f.vy-=Math.min(1.8,bass*1.2)}}}if(dance>.5&&(emo=='hype'||emo=='happy'||musicSegment==='party')&&beatN%16==0)jumpD()}
+  if(dance>.5&&musicSegment!=='soft'&&beatN%4===0){musicPulse=1;for(let z=0;z<Math.min(N,36);z++){const f=fish[(z*11)%N];if(f){f.glow=Math.max(f.glow||0,.22+bass*.28);f.vy-=Math.min(1.8,bass*1.2)}}}if(dance>.5&&musicSegment==='party'&&BRAIN.barBeat===0&&BRAIN.bar%8===0)jumpD()}
  if(dance>.5)classify(dt);dropCheck(t);tiltStep();ambStep(t);
  if(mv=='text'&&names.length>1){nmT+=dt;if(nmT>220){nmT=0;nameI++;tPts=textPoints(names[nameI%names.length]);mvT=-900}}
- mvT+=dt;if(dance>.5&&mvT>700)nextMove();
+ mvT+=dt;if(an&&dance>.3&&!quranMode)BRAIN.update(t,Math.min(50,t-(BRAIN.lastT||t)));BRAIN.lastT=t;
  if(emo=='sad'&&dance>.5&&R()<.08)sparks.push({x:R()*W,y:-5,vx:0,vy:1.5+R(),l:1.6,h:210});
  bp=bpm?Math.min(1,(t-lastBeat)/(60000/bpm)):0;
  // تقسيم الأغنية إلى هادئ / إيقاعي / حماسي من الطاقة والترددات والسرعة.
- if(an&&dance>.12){const energy=Math.max(0,Math.min(1,eS*.46+(mid*.36)+(treb*.18)));const tempoFast=(bpm||0)>116;const bassDominant=bass>mid*.72;const bright=treb>Math.max(.025,mid*.48);const desired=(energy>.29||(tempoFast&&energy>.19&&bassDominant))?'party':(energy>.075||(tempoFast&&energy>.055)||mid>.09||bright?'groove':'soft');if(desired!==musicSegment&&t-musicSegmentSince>(desired==='soft'?3200:1750)){musicSegment=desired;musicSegmentSince=t;mvT=0;nextMove();if(desired==='party'){musicPulse=1;musicDropUntil=t+1800;}}}else{musicSegment='soft';musicSegmentSince=t}
+ if(an&&dance>.12){const energy=Math.max(0,Math.min(1,eS*.46+(mid*.36)+(treb*.18)));const tempoFast=(bpm||0)>116;const bassDominant=bass>mid*.72;const bright=treb>Math.max(.025,mid*.48);const desired=(energy>.29||(tempoFast&&energy>.19&&bassDominant))?'party':(energy>.075||(tempoFast&&energy>.055)||mid>.09||bright?'groove':'soft');if(desired!==musicSegment&&t-musicSegmentSince>(desired==='soft'?3200:1750)){musicSegment=desired;musicSegmentSince=t;if(desired==='party'){musicPulse=1;musicDropUntil=t+1800;}}}else{musicSegment='soft';musicSegmentSince=t}
  musicPulse*=.91;
  flash*=.88;burst*=.86;shake*=.85;hueG=(hueG+(.5+level*8*spd)*dt)%360;
  rot+=E.r*TAU*(bpm||100)/60/8*dt/60*(beatN%16<8?1:-1);
  Rr=R0*(1+bass*E.pl*.6+burst*.4);secK+=((dance>.5&&lvS>.02?Math.max(.72,Math.min(1.35,.7+.3*lvF/lvS)):1)-secK)*.03;Rr*=secK;
  ctx.save();ctx.translate((R()-.5)*shake,(R()-.5)*shake);if(quranMode){drawQuranWorld(t);qExtra(t)}else{scene(t);drawOceanMood(t);if(window.drawLivingEcosystem)window.drawLivingEcosystem(t);drawViz();drawDolph(t,dt);drawOcto(t);drawJellies(t);}if(emo=='sad'&&dance>.3)rainFx(t);
  ctx.lineWidth=4;for(let k=shock.length-1;k>=0;k--){const w=shock[k];w.r+=14*dt;w.a-=.025*dt;if(w.a<=0){shock.splice(k,1);continue}ctx.strokeStyle=`hsla(${w.h},100%,70%,${w.a})`;ctx.beginPath();ctx.arc(w.x??cx,w.y??cy,w.r,0,TAU);ctx.stroke()}
- document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':(dance>.5?E.n+'  '+(bpm||'..')+' BPM':'رقصة الأسماك');
+ document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':(dance>.5?E.n+'  '+(bpm||'..')+' BPM · '+BRAIN.secAr:'رقصة الأسماك');
  toneStep();drawSurface(t);if(!lowQ)drawShadows();
- const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=qA?(qWaqfHold?.5:(quranMode?Math.max(1.8,Math.min(W,H)*.0068):.95)):(sh?10:dance>.5?E.sp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
+ const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=qA?(qWaqfHold?.5:(quranMode?Math.max(1.8,Math.min(W,H)*.0068):.95)):(sh?10:dance>.5?BRAIN.maxSp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
  for(let i=0;i<N;i++){
   const f=fish[i];
   if(f.hidden)continue;
@@ -1535,71 +1579,21 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
   }
   if(f.jmp){jumpStep(f,t,dt);drawFish(f,toneH);continue}
   if(!quranMode&&!adhanOn)updateAutonomousFish(f,i,t,dt);
-  // 150 individualized music-response profiles: bass drives body thrust,
-  // mids guide turns/school choreography, highs create small fin-like flicks.
+  // طبقة موسيقية متماسكة: المدرسة كلها بتتنفس مع الإيقاع (قوية على أول الميزان) بدل ارتعاش عشوائي لكل سمكة.
   if(musicActive && !quranMode && !adhanOn){
-    const profile=(i*37+Math.floor(f.ox*113))%150;
-    const family=profile%15, variation=(profile/15)|0;
-    const phase=t*(.00062+(family%7)*.000083+variation*.000012)+f.ox*(1.7+variation*.071);
-    const energy=Math.min(1,Math.max(0,bass*.46+mid*.36+high*.18));
-    const bassDrive=Math.min(1.7,Math.max(0,bass))*((profile%5===0)?1.45:1);
-    const midDrive=Math.min(1.4,Math.max(0,mid));
-    const treble=Math.min(1.5,Math.max(0,high));
-    const individuality=.62+(variation%10)*.095+(family%3)*.035;
-    const sway=Math.sin(phase*(1+(profile%6)*.19))*individuality;
-    const counter=Math.cos(phase*.63+(profile%11)*.41);
-    // Each profile has a different swimming signature rather than a repeated random jitter.
-    let steerX=0,steerY=0;
-    // 15 genuinely different response families, each with 10 parameterized
-    // personalities = 150 distinct fish-response profiles (not dance sequences).
-    const v=(variation+1)/10, p=family;
-    switch(p){
-      case 0: steerX=sway; steerY=counter*.42; break;                         // fluid cruise
-      case 1: steerX=counter*.34; steerY=sway*.82; break;                    // vertical buoyancy
-      case 2: steerX=Math.sin(phase*1.7+v)*.72; steerY=Math.cos(phase)*.3; break;
-      case 3: steerX=Math.cos(phase*.55+v)*.85; steerY=Math.sin(phase*1.1)*.55; break;
-      case 4: steerX=sway*.55+counter*.25; steerY=-Math.abs(sway)*(.25+v*.35); break;
-      case 5: steerX=Math.sin(phase*.8)*.38; steerY=Math.sin(phase*(1.4+v))*.7; break;
-      case 6: steerX=Math.cos(phase*1.35)*.58; steerY=Math.sin(phase*.72+v)*.62; break;
-      case 7: steerX=Math.sin(phase*.45+v)*.9; steerY=Math.cos(phase*1.4)*.22; break;
-      case 8: steerX=sway*.35; steerY=counter*(.45+v*.4); break;
-      case 9: steerX=Math.sin(phase*(1.5+v))*.42; steerY=Math.cos(phase*1.6)*.48; break;
-      case 10: steerX=Math.cos(phase*.72+v)*.72; steerY=Math.sin(phase*2.4)*.28; break;
-      case 11: steerX=Math.sin(phase*(.25+v*.4))*.95; steerY=Math.cos(phase*.92+v)*.18; break;
-      case 12: steerX=Math.sin(phase*1.25)*.3+Math.cos(phase*.4+v)*.5; steerY=Math.sin(phase*1.8)*.58; break;
-      case 13: steerX=Math.cos(phase*(2.0+v))*.25; steerY=Math.sin(phase*.58+v)*.82; break;
-      default: steerX=Math.sin(phase+Math.sin(phase*.4+v))*.7; steerY=Math.cos(phase*1.3+v)*.38;
-    }
-    const personalGain=.78+variation*.047;
-    const thrust=(.012+bassDrive*.026)*energy*personalGain;
-    const finesse=(.008+midDrive*.018)*energy*(.82+((variation*3)%10)*.035);
-    const flick=(.003+treble*.012)*energy*(.75+((variation*7)%10)*.05);
-    f.vx+=(steerX*thrust+Math.cos(phase*2.2)*flick)*dt;
-    f.vy+=(steerY*thrust+Math.sin(phase*1.8)*flick)*dt;
-    // Natural body undulation and slight individual response delay.
-    f.musicPhase=(f.musicPhase||0)+(.035+midDrive*.045+treble*.025)*dt;
-    const tail=Math.sin(f.musicPhase+f.ox)*f.sz;
-    f.vx+=Math.cos(f.a+Math.PI/2)*tail*finesse*dt;
-    f.vy+=Math.sin(f.a+Math.PI/2)*tail*finesse*dt;
-    // A beat causes a coordinated impulse, but individual fish respond at staggered strengths.
-    if(beat && family!==(variation%4)){
-      const response=.28+(variation%10)*.075;
-      f.vx+=Math.cos(f.a)*bassDrive*.24*response;
-      f.vy+=Math.sin(f.a)*bassDrive*.24*response;
-    }
-    // Soft energy-dependent glow, never a harsh flashing strobe.
-    f.glow=Math.max(f.glow||0,Math.min(.5,energy*(.10+(variation%10)*.025)));
-    f.musicProfile=profile;
+    if(beat){const dx=f.x-cx,dy=f.y-cy,d=Math.hypot(dx,dy)||1,acc=(BRAIN.barBeat===0?1:.32)*Math.min(1.4,bass)*[0,.25,.45,.75,1][BRAIN.lv]*(.8+.4*((i*7)%5)/4);f.vx+=dx/d*acc;f.vy+=dy/d*acc}
+    f.glow=Math.max(f.glow||0,Math.min(.3,(BRAIN.eFast||0)*.5));
   }
+
   if(qA||dance>0||sh||introOn||t-dropT<520){let[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t);if(!isFinite(tx)||!isFinite(ty)){tx=f.x;ty=f.y}if(qA&&quranMode){const g=qSmooth(f,i,tx,ty,t,dt);tx=g[0];ty=g[1]}const k2=qA?(qWaqfHold?.022:.04):(sh||introOn?.03:kk),d2=qA?.92:(sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
   if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
   const sp=Math.hypot(f.vx,f.vy);if(sp>mx){f.vx*=mx/sp;f.vy*=mx/sp}
   f.x+=f.vx*dt;f.y+=f.vy*dt;if(!isFinite(f.x)||!isFinite(f.y)){f.x=cx;f.y=cy;f.vx=f.vy=0}
   if(sp>(qA?.08:.15)){let d=Math.atan2(f.vy,f.vx)-f.a;d=Math.atan2(Math.sin(d),Math.cos(d));f.a+=d*(qA?(quranMode?.12:.07):.3)}
-  f.tr.push(f.x,f.y);{const TL=quranMode?40:12;while(f.tr.length>TL)f.tr.splice(0,2)}qTrail(f);
+  f.tr.push(f.x,f.y);{const TL=quranMode?14:12;while(f.tr.length>TL)f.tr.splice(0,2)}qTrail(f);
   const hu=(!qA&&dance>.3&&an)?(toneH+f.ox*25)%360:(E.glow<0?(hueG+f.ox*60)%360:E.glow);
   if(dance>.3&&!lowQ){ctx.strokeStyle=`hsla(${hu},100%,65%,${.3*dance})`;ctx.lineWidth=3*f.sz;ctx.beginPath();ctx.moveTo(f.tr[0],f.tr[1]);for(let q=2;q<f.tr.length;q+=2)ctx.lineTo(f.tr[q],f.tr[q+1]);ctx.stroke()}
-  f.ph+=(qA?.07+sp*.1:.15+level*2*spd+sp*.06)*dt;drawFish(f,hu);drawFishFx(f,i,t,dt);const gl=Math.max(f.glow||0,tasbeehOn&&i<tasLitN?.8:0);if(gl>.02){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,226,160,${gl*.45})`;ctx.beginPath();ctx.arc(f.x,f.y,18*f.sz,0,TAU);ctx.fill();ctx.restore();f.glow=Math.max(0,(f.glow||0)-.012*dt)}}
+  f.ph+=(qA?.07+sp*.1:(musicActive&&dance>.3?.09+BRAIN.tempoK*.07+sp*.05:.15+level*2*spd+sp*.06))*dt;drawFish(f,hu);drawFishFx(f,i,t,dt);const gl=Math.max(f.glow||0,tasbeehOn&&i<tasLitN?.8:0);if(gl>.02){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,226,160,${gl*.45})`;ctx.beginPath();ctx.arc(f.x,f.y,18*f.sz,0,TAU);ctx.fill();ctx.restore();f.glow=Math.max(0,(f.glow||0)-.012*dt)}}
  drawSplash(dt);
  if(quranMode){const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,Math.min(W,H)*.48);glow.addColorStop(0,'rgba(231,207,151,.12)');glow.addColorStop(1,'rgba(231,207,151,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H)}
  if(E.tint&&dance>.3&&!quranMode){ctx.fillStyle=E.tint;ctx.globalAlpha=dance;ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1}
