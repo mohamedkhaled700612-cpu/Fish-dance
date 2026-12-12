@@ -54,6 +54,15 @@ input[type=file]{display:none}
 /* إضافات العالم الحي — بنفس هوية الأعماق البحرية والأزرق والمرجاني */
 #worldTools{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:7px 0}
 #worldTools button{font-size:.78rem;padding:8px 11px;background:rgba(90,190,210,.14);color:#eafcff;border:1px solid rgba(160,235,245,.32)}
+#worldTools{display:grid;gap:7px;text-align:right}
+.fd-menu-group{border:1px solid rgba(160,235,245,.22);border-radius:14px;background:rgba(0,20,35,.22);overflow:hidden}
+.fd-menu-group>summary{list-style:none;cursor:pointer;padding:9px 11px;font-size:.82rem;font-weight:700;color:#dffaff;display:flex;align-items:center;justify-content:space-between}
+.fd-menu-group>summary::-webkit-details-marker{display:none}
+.fd-menu-group>summary:after{content:'＋';opacity:.75}.fd-menu-group[open]>summary:after{content:'−'}
+.fd-menu-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 7px 8px}
+#worldTools .fd-menu-items button{width:100%;min-width:0;font-size:.75rem;padding:8px 6px;line-height:1.45}
+@media(max-width:520px){#worldTools .fd-menu-items button{flex:initial}}
+
 #worldPanel{position:fixed;inset:0;z-index:10010;display:grid;place-items:center;padding:16px;background:rgba(0,12,24,.78);backdrop-filter:blur(9px)}
 #worldPanel[hidden]{display:none!important}
 .world-card{width:min(94vw,490px);max-height:86dvh;overflow:auto;background:linear-gradient(160deg,rgba(5,55,80,.98),rgba(2,25,42,.98));color:#eafcff;border:1px solid rgba(160,220,235,.35);border-radius:23px;padding:17px;box-shadow:0 18px 55px #0009}
@@ -225,12 +234,23 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
   <h1 id="title">رقصة الأسماك</h1>
   <p id="msg">شغّل أغنية والسمك هيرقص على إحساسها. اكتب كلمة، أو ارسم، أو قوده بصباعك</p>
   <button id="ambienceBtn" type="button" aria-pressed="true">🌊 مؤثرات البحر: مفعّلة</button>
-  <div id="worldTools" aria-label="أدوات العالم البحري">
-    <button id="worldOpen" type="button">🪸 عالمك البحري</button>
-    <button id="photoMode" type="button">📸 Photo Mode</button>
-    <button id="encyclopediaOpen" type="button">🐠 موسوعة الكائنات</button>
-    <button id="fdDiscoveryBtn" type="button">🏆 الاكتشافات</button>
-    <button id="ambientMode" type="button">🌙 Ambient Mode</button>
+  <div id="worldTools" aria-label="قائمة ميزات رقصة الأسماك">
+    <details class="fd-menu-group" open><summary>🌊 العالم والتجربة</summary><div class="fd-menu-items">
+      <button id="worldOpen" type="button">🪸 عالمك البحري</button>
+      <button id="photoMode" type="button">📸 وضع التصوير</button>
+      <button id="ambientMode" type="button">🌙 الوضع الهادئ</button>
+    </div></details>
+    <details class="fd-menu-group"><summary>🔎 الاكتشاف والذكريات</summary><div class="fd-menu-items">
+      <button id="encyclopediaOpen" type="button">🐠 موسوعة الكائنات</button>
+      <button id="fdDiscoveryBtn" type="button">🏆 الإنجازات</button>
+      <button id="fdCollectionBtn" type="button">🗝️ المكتشفات والأسرار</button>
+      <button id="fdLivingMemoryBtn" type="button">📖 سجل حياة المحيط</button>
+      <button id="fdMomentsBtn" type="button">🎥 أفضل اللحظات</button>
+    </div></details>
+    <details class="fd-menu-group"><summary>🤝 الأصدقاء والمشاركة</summary><div class="fd-menu-items">
+      <button id="fdInviteBtn" type="button">🔗 دعوة صديق</button>
+      <button id="fdShareMomentBtn" type="button">💌 مشاركة ذكرى</button>
+    </div></details>
   </div>
   <div class="quick-actions" aria-label="مساعدة وتثبيت التطبيق">
     <button id="howToBtn" type="button">❔ كيفية اللعب</button>
@@ -282,7 +302,7 @@ const R=Math.random,TAU=Math.PI*2,PI=Math.PI;
 const SP=[['#ff7a2e','#ffd2a8','#ff5a1a',1],['#2f7bff','#9fd0ff','#ffd23a',0],['#ffd93b','#fff4b0','#ffb800',0],['#ff4f9a','#ffc2dc','#c23bff',0],['#26e0c8','#c6fff6','#0aa58f',0]];
 const CFG={n:54,s:1,e:'auto',t:'ocean',v:true,q:'auto',fx:70};try{Object.assign(CFG,JSON.parse(localStorage.getItem('fishCfg')||'{}'))}catch(e){}rs();addEventListener('resize',rs);
 let N=CFG.n;const fish=[];
-const mkF=i=>({x:R()*W,y:R()*H*.7,vx:R()*2-1,vy:R()-.5,a:0,ph:R()*6,sz:.8+R()*.6,s:SP[i%5],ox:R()*TAU,tr:[],agent:{personality:R(),curiosity:.35+R()*.65,sociability:.3+R()*.7,boldness:.25+R()*.75,tempoBias:.8+R()*.4,group:i%6,leader:i%11===0,state:'cruise',nextThink:0,targetX:null,targetY:null,lastMusicSegment:'soft',memoryX:0,memoryY:0,interactionCooldown:0}});for(let i=0;i<N;i++)fish.push(mkF(i));
+const mkF=i=>({x:R()*W,y:R()*H*.7,vx:R()*2-1,vy:R()-.5,a:0,ph:R()*6,sz:.8+R()*.6,s:SP[i%5],ox:R()*TAU,tr:[],agent:{personality:R(),curiosity:.35+R()*.65,sociability:.3+R()*.7,boldness:.25+R()*.75,tempoBias:.8+R()*.4,group:i%6,leader:i%11===0,state:'cruise',nextThink:0,targetX:null,targetY:null,lastMusicSegment:'soft',memoryX:0,memoryY:0,interactionCooldown:0,musicTraits:{bass:.5,mid:.5,treble:.5,confidence:0},lastMusicHeading:null}});for(let i=0;i<N;i++)fish.push(mkF(i));
 const bubbles=Array.from({length:40},()=>({x:R()*W,y:R()*H,r:1+R()*4,v:.3+R()*.8}));
 const marineParticles=Array.from({length:110},()=>({x:R()*W,y:R()*H,r:.5+R()*1.8,v:.12+R()*.45,p:R()*TAU}));
 const weeds=Array.from({length:14},(_,i)=>({x:(i+.5)/14*W+R()*30,h:80+R()*140,c:R()<.5?0:1,p:R()*6}));
@@ -331,9 +351,9 @@ function fishDisconnect(){
 }
 function fishHandleConnection(conn){
   fishConn=conn;
-  conn.on('open',()=>{clearTimeout(fishJoinTimer);fishConnected=true;document.getElementById('qrBox').hidden=true;if(reciteOn&&curAyah)setTimeout(()=>fishSend({type:'q-ayah',text:curAyah.text,ref:curAyah.ref,reciter:qResolvedReciter}),400);setTimeout(()=>fishSend({type:'world-state',world:document.body.dataset.world||'ecosystem'}),250);fishStatus('🟢 الهاتفان متصلان — انتقال السمك مفعّل');});
+  conn.on('open',()=>{clearTimeout(fishJoinTimer);fishConnected=true;document.getElementById('qrBox').hidden=true;if(reciteOn&&curAyah)setTimeout(()=>fishSend({type:'q-ayah',text:curAyah.text,ref:curAyah.ref,reciter:qResolvedReciter}),400);setTimeout(()=>fishSend({type:'world-state',world:document.body.dataset.world||'ecosystem'}),250);fishStatus('🟢 الهاتفان متصلان — انتقال السمك مفعّل');window.dispatchEvent(new CustomEvent('fd-friend-connected'));});
   conn.on('data',data=>{
-    if(!data)return;if(data.type==='q-ayah'||data.type==='q-off'){onRemoteQuran(data);return}if(data.type==='world-state'){window.dispatchEvent(new CustomEvent('fish-dance-world-change',{detail:String(data.world||'ecosystem')}));return}if(data.type==='fd-interaction'){window.dispatchEvent(new CustomEvent('fish-dance-remote-interaction',{detail:data}));return}if(data.type!=='fish-hop')return;
+    if(!data)return;if(data.type==='fd-social-note'){window.dispatchEvent(new CustomEvent('fd-social-note',{detail:String(data.text||'').slice(0,180)}));return}if(data.type==='q-ayah'||data.type==='q-off'){onRemoteQuran(data);return}if(data.type==='world-state'){window.dispatchEvent(new CustomEvent('fish-dance-world-change',{detail:String(data.world||'ecosystem')}));return}if(data.type==='fd-interaction'){window.dispatchEvent(new CustomEvent('fish-dance-remote-interaction',{detail:data}));return}if(data.type!=='fish-hop')return;
     const f=fish.find(x=>x.hidden)||fish[Math.floor(R()*fish.length)];
     if(!f)return;
     const fromLeft=data.edge!=='left';
@@ -544,7 +564,7 @@ function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=
  if(!quranMode&&dance>.35&&an){const pools={soft:['breathe','softOrbit','calmDrift','waveStack','tide','ring2','bloom','pairSpin'],groove:['syncWave','flower8','spiralBloom','comet','orbit2','kaleido','swing','ripple','mexWave','pairSpin'],party:['beatBurst','partyRing','risingArc','fireworks','shout','clap','tanoura','zigzag','mexWave']};for(const k in NEWP)pools[k]=pools[k].concat(NEWP[k]);a=(pools[musicSegment]||[]).concat(a.filter(x=>!['softOrbit','calmDrift','syncWave','beatBurst','partyRing','risingArc'].includes(x)));}
  let n;do n=a[R()*a.length|0];while(n===mv||(mvRec&&a.length>5&&mvRec.includes(n)));mv=n;mvT=0;if(mvRec){mvRec.push(n);if(mvRec.length>4)mvRec.shift()}}
 // ===== الصوت =====
-let an=null,data,prev,level=0,bass=0,bavg=0,mid=0,treb=0,high=0,musicActive=false,dance=0,eS=.1,cS=.1,tS=.1,fluxA=0,onR=0,bpm=0,lastBeat=0,beatN=0,flash=0,burst=0,shake=0,hueG=0;const ints=[];let musicSegment='soft',musicSegmentSince=0,musicPulse=0,musicDropUntil=0;
+let an=null,data,prev,level=0,bass=0,bavg=0,mid=0,treb=0,high=0,musicActive=false,musicInputMode='none',dance=0,eS=.1,cS=.1,tS=.1,fluxA=0,onR=0,bpm=0,lastBeat=0,beatN=0,flash=0,burst=0,shake=0,hueG=0;const ints=[];let musicSegment='soft',musicSegmentSince=0,musicPulse=0,musicDropUntil=0;
 function setup(src){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('Web Audio API غير مدعوم في هذا المتصفح');const ac=new AudioCtx();an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.6;data=new Uint8Array(an.frequencyBinCount);prev=new Uint8Array(data.length);src(ac).connect(an);recDest=ac.createMediaStreamDestination();an.connect(recDest);document.getElementById('ui').classList.add('min');try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}return ac}
 let tQ=[],tBusy=0;
 const msg=t=>{const el=document.getElementById('msg');if(el)el.textContent=String(t==null?'':t);if(typeof window.toast==='function')window.toast(t)};window.msg=msg;
@@ -552,9 +572,9 @@ const msg=t=>{const el=document.getElementById('msg');if(el)el.textContent=Strin
 const isPrimaryMusicDevice=true;
 const musicControls=document.getElementById('musicControls');
 if(musicControls)musicControls.hidden=false;
-document.getElementById('mic').onclick=async()=>{try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Microphone unavailable');if(micStream)micStream.getTracks().forEach(k=>k.stop());const st=micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});setup(ac=>ac.createMediaStreamSource(st));msg('بسمعك.. شغّل الأغنية 🎶');gotSong()}catch(e){msg('المايك مقفول، اسمح بيه أو اختار أغنية')}};
+document.getElementById('mic').onclick=async()=>{try{if(musicSignatureAcc&&musicSignatureAcc.n)finishMusicSignature();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Microphone unavailable');if(micStream)micStream.getTracks().forEach(k=>k.stop());if(au&&!au.paused)au.pause();musicInputMode='mic';musicSessionCounted=false;musicFileMeta='';musicFingerprintReady=false;musicWindowCount=0;musicSignature={id:'unidentified',samples:0,tempo:0,energy:0,bass:0,mid:0,treble:0,flux:0};musicSignatureAcc={n:0,tempo:0,energy:0,bass:0,mid:0,treble:0,flux:0};const st=micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});musicTrackName='';musicSignature={id:'unidentified',samples:0,tempo:0,energy:0,bass:0,mid:0,treble:0,flux:0};musicSignatureAcc={n:0,tempo:0,energy:0,bass:0,mid:0,treble:0,flux:0};setup(ac=>ac.createMediaStreamSource(st));msg('بسمعك.. شغّل الأغنية 🎶');gotSong()}catch(e){msg('المايك مقفول، اسمح بيه أو اختار أغنية')}};
 document.getElementById('stopListen').onclick=()=>{
- if(micStream){micStream.getTracks().forEach(k=>k.stop());micStream=null;an=null}
+ if(micStream){micStream.getTracks().forEach(k=>k.stop());micStream=null;an=null}musicInputMode='none';musicActive=false;
  try{if(au)au.pause()}catch(e){}
  stopBaq();stopTasbeeh();
 level=bass=mid=treb=0;dance=0;quranVoiceScore=0;quranQuiet=0;if(quranMode)setQuran(false);
@@ -724,7 +744,7 @@ let au,fac,fileAn=null;const pb=document.getElementById('play');
 function ensure(){if(!(window.AudioContext||window.webkitAudioContext))throw new Error('المتصفح لا يدعم تحليل الصوت؛ جرّب Chrome أو Safari محدثًا');if(!au){au=new Audio();au.loop=true;au.playsInline=true;['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>au.addEventListener(ev,syncMusicPlayer));au.addEventListener('play',()=>{stopAdhanPrep();if(adhanOn){adhanResume=null;endAdhan()}});fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
 document.querySelector('label.btn').addEventListener('pointerdown',ensure);
 async function go(){if(adhanOn){adhanResume=null;endAdhan()}if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
-document.getElementById('file').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;musicSegment='soft';musicSegmentSince=performance.now();ensure();au.src=URL.createObjectURL(f);musicPlayer.hidden=false;msg('🎵 '+f.name);syncMusicPlayer();go();gotSong()};
+document.getElementById('file').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(musicSignatureAcc&&musicSignatureAcc.n)finishMusicSignature();if(micStream){micStream.getTracks().forEach(k=>k.stop());micStream=null;}musicInputMode='file';musicSessionCounted=false;musicTrackName=f.name||'';musicFileMeta=[f.size||0,f.type||'',f.lastModified||0].join('|');musicFingerprintReady=false;musicWindowCount=0;musicSignature={id:'unidentified',samples:0,tempo:0,energy:0,bass:0,mid:0,treble:0,flux:0};musicSignatureAcc={n:0,tempo:0,energy:0,bass:0,mid:0,treble:0,flux:0};musicSegment='soft';musicSegmentSince=performance.now();ensure();au.src=URL.createObjectURL(f);musicPlayer.hidden=false;msg('🎵 '+f.name);syncMusicPlayer();go();gotSong()};
 pb.onclick=()=>{if(au.paused)go();else{au.pause();pb.textContent='▶ شغّل'}};
 // ===== الأذان: يوقف الأغنية أو التلاوة وقت الأذان، يشغّل الأذان، وبعده يكمّل من نفس المكان =====
 const ADHAN_SRC={n:['https://cdn.jsdelivr.net/gh/AalianKhan/adhans@master/adhan.mp3','https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan.mp3','https://www.islamcan.com/audio/adhan/azan1.mp3'],
@@ -805,14 +825,15 @@ document.getElementById('musicStop').onclick=()=>{if(au){au.pause();try{au.curre
 
 function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.length;let S=0,b=0,m=0,h=0,cw=0,fl=0,peak=0;
  for(let i=0;i<n;i++){const d=data[i];S+=d;peak=Math.max(peak,d);cw+=i*d;if(i<6)b+=d;else if(i<40)m+=d;else if(i<120)h+=d;const df=d-prev[i];if(df>0)fl+=df}prev.set(data);
- const sv=CFG.s;S*=sv;b*=sv;m*=sv;h*=sv;const rawLevel=S/n/255;level+=(rawLevel-level)*.24;bass=b/1530;mid=m/8670;treb=h/20400;high=treb;musicActive=!!an;
+ const sv=CFG.s;S*=sv;b*=sv;m*=sv;h*=sv;const rawLevel=S/n/255;level+=(rawLevel-level)*.24;bass=b/1530;mid=m/8670;treb=h/20400;high=treb;
  // Normalize activity by musical bands, not the mostly-silent full spectrum.
  // This keeps bass-heavy, vocal, and bright tracks responsive at ordinary phone volume.
  const bandEnergy=Math.min(1,bass*.46+mid*.36+treb*.18);
  eS+=(bandEnergy-eS)*.035;cS+=((S?cw/S/n:0)-cS)*.035;tS+=(treb-tS)*.035;
  fl/=n*255;fluxA+=(fl-fluxA)*.12;if(fl>Math.max(.008,fluxA*1.22))onR=Math.min(1,onR+.12);else onR*=.94;
  bavg+=(bass-bavg)*.035;
- const audible=bandEnergy>.025||peak*sv>13;
+ musicActive=!!an&&(musicInputMode==='mic'?!!(micStream&&micStream.active):musicInputMode==='file'?!!(au&&!au.paused&&!au.ended):false);
+ const audible=musicActive&&(bandEnergy>.025||peak*sv>13);
  const danceTarget=audible?Math.min(1,.28+bandEnergy*1.9):0;
  dance+=(danceTarget-dance)*(audible?.085:.018);dance=Math.max(0,Math.min(1,dance));
  // Heuristic: detect sustained voice-like audio (mid-band dominant, limited bass).
@@ -827,24 +848,107 @@ function listen(){if(!an)return;an.getByteFrequencyData(data);const n=data.lengt
 }
 // ===== MK AQUA BRAIN: autonomous, social and music-aware fish behavior =====
 // Runs only in the normal marine world. Quran choreography remains isolated.
+// Music Signature + song-specific behavioral memory. Reuses the existing analyser only.
+const MUSIC_MEMORY_KEY='fishDanceMusicMemoryV2';
+let musicSignature={id:'unidentified',samples:0,tempo:0,energy:0,bass:0,mid:0,treble:0,flux:0};
+let musicSignatureAcc={n:0,tempo:0,energy:0,bass:0,mid:0,treble:0,flux:0};
+let musicMemory={};
+try{musicMemory=JSON.parse(localStorage.getItem(MUSIC_MEMORY_KEY)||'{}')||{}}catch(e){musicMemory={}}
+let musicMemoryLastSave=0,musicShowcase={until:0,kind:'none',seed:0},musicEventCooldown=0,musicTrackName='',musicFileMeta='';
+let lastShowcaseSegment='soft',musicFingerprintReady=false,musicWindowCount=0,musicSessionCounted=false;
+function musicHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)}
+function signatureDistance(a,b){
+ if(!a||!b)return 1;
+ const av=[Math.min(1,(a.tempo||0)/180),a.energy||0,a.bass||0,a.mid||0,a.treble||0,Math.min(1,(a.flux||0)*8)];
+ const bv=[Math.min(1,(b.tempo||0)/180),b.energy||0,b.bass||0,b.mid||0,b.treble||0,Math.min(1,(b.flux||0)*8)];
+ const weights=[.12,.2,.17,.19,.17,.15];let d=0,w=0;
+ for(let i=0;i<av.length;i++){d+=Math.abs(av[i]-bv[i])*weights[i];w+=weights[i]}
+ return d/w;
+}
+function findSimilarMusicSignature(profile){
+ let bestId='',bestDistance=1;
+ for(const id of Object.keys(musicMemory)){
+  const old=musicMemory[id];if(!old||!old.signature)continue;
+  const d=signatureDistance(profile,old.signature);
+  if(d<bestDistance){bestDistance=d;bestId=id;}
+ }
+ return bestDistance<=.105?bestId:'';
+}
+function currentMusicId(){
+ if(musicSignature.id&&musicSignature.id.indexOf('audio-')===0)return musicSignature.id;
+ if(musicFileMeta)return 'file-'+musicHash(musicFileMeta);
+ return musicSignature.id&&musicSignature.id!=='unidentified'?musicSignature.id:'profile-unidentified';
+}
+function saveMusicMemory(force=false){
+ const now=Date.now();if(!force&&now-musicMemoryLastSave<12000)return;
+ musicMemoryLastSave=now;
+ try{const keys=Object.keys(musicMemory);if(keys.length>30){keys.sort((a,b)=>(musicMemory[a]?.lastSeen||0)-(musicMemory[b]?.lastSeen||0));for(let i=0;i<keys.length-30;i++)delete musicMemory[keys[i]];}localStorage.setItem(MUSIC_MEMORY_KEY,JSON.stringify(musicMemory))}catch(e){}
+}
+function finishMusicSignature(){
+ if(!musicSignatureAcc.n)return;
+ const a=musicSignatureAcc,n=a.n;
+ const avg={tempo:a.tempo/n,energy:a.energy/n,bass:a.bass/n,mid:a.mid/n,treble:a.treble/n,flux:a.flux/n};
+ const id=currentMusicId();
+ musicSignature={id,samples:n,...avg};
+ const old=musicMemory[id]||(musicMemory[id]={plays:0,segments:{soft:0,groove:0,party:0},responses:{bass:0,mid:0,treble:0},seed:Math.random(),lastSeen:0});
+ old.signature=avg;old.lastSeen=Date.now();saveMusicMemory(true);
+}
+function sampleMusicSignature(){
+ if(!musicActive||!an||quranMode||adhanOn)return;
+ const a=musicSignatureAcc;a.n++;a.tempo+=bpm||0;a.energy+=Math.max(0,Math.min(1,eS*.46+mid*.36+treb*.18));
+ a.bass+=bass;a.mid+=mid;a.treble+=treb;a.flux+=fluxA;
+ if(a.n>=90){
+  const n=a.n,avg={tempo:a.tempo/n,energy:a.energy/n,bass:a.bass/n,mid:a.mid/n,treble:a.treble/n,flux:a.flux/n};
+  // Fingerprint is based on measured sound, not the displayed filename.
+  if(!musicFingerprintReady){
+   const similar=findSimilarMusicSignature(avg);
+   const q=[Math.round(avg.tempo/4),Math.round(avg.energy*20),Math.round(avg.bass*20),Math.round(avg.mid*20),Math.round(avg.treble*20),Math.round(avg.flux*100)];
+   musicSignature.id=similar||('audio-'+musicHash(q.join(':')));musicFingerprintReady=true;
+  }
+  const id=currentMusicId(),old=musicMemory[id]||(musicMemory[id]={plays:0,segments:{soft:0,groove:0,party:0},responses:{bass:0,mid:0,treble:0},seed:Math.random(),lastSeen:0});
+  musicSignature={id,samples:n,...avg,seed:old.seed||0};
+  old.signature=avg;old.lastSeen=Date.now();
+  musicWindowCount++;a.n=0;a.tempo=a.energy=a.bass=a.mid=a.treble=a.flux=0;
+  if(musicWindowCount%4===0)saveMusicMemory();
+ }
+}
 function updateAutonomousFish(f,i,t,dt){
- const a=f.agent||(f.agent={personality:(f.ox/TAU)%1,curiosity:.55,sociability:.55,boldness:.5,tempoBias:1,group:i%6,leader:i%11===0,state:'cruise',nextThink:0,targetX:null,targetY:null,lastMusicSegment:'soft',memoryX:0,memoryY:0,interactionCooldown:0});
- const step=Math.max(.25,Math.min(2.5,dt||1));
+ const a=f.agent||(f.agent={personality:(f.ox/TAU)%1,curiosity:.55,sociability:.55,boldness:.5,tempoBias:1,group:i%6,leader:i%11===0,state:'cruise',nextThink:0,nextUpdate:0,targetX:null,targetY:null,lastMusicSegment:'soft',memoryX:0,memoryY:0,interactionCooldown:0,preferredStyle:i%4,decisionCount:0,musicTraits:{bass:.5,mid:.5,treble:.5,confidence:0},lastMusicHeading:null});
+ if(!a.musicTraits||typeof a.musicTraits!=='object')a.musicTraits={bass:.5,mid:.5,treble:.5,confidence:0};
+ if(!Number.isFinite(a.musicTraits.bass))a.musicTraits.bass=.5;
+ if(!Number.isFinite(a.musicTraits.mid))a.musicTraits.mid=.5;
+ if(!Number.isFinite(a.musicTraits.treble))a.musicTraits.treble=.5;
+ if(!Number.isFinite(a.musicTraits.confidence))a.musicTraits.confidence=0;
+ // Stagger decisions: the fish still moves every frame, but expensive social sensing runs ~10-14 times/sec.
+ if(t<(a.nextUpdate||0))return;
+ a.nextUpdate=t+((lowQ||fpsA>27)?145:82)+(i%5)*5;
+ const step=Math.max(.25,Math.min(3.2,(dt||1)*3.2));
  const song=!!(musicActive&&dance>.14&&level>.008&&!quranMode&&!adhanOn);
  const segment=song?(musicSegment||'soft'):'silent';
+ const mem=musicMemory[musicSignature.id]||null;
  if(t>a.nextThink||segment!==a.lastMusicSegment){
-  a.lastMusicSegment=segment;
-  if(song){a.state=segment==='party'?'play':segment==='groove'?'school':'drift';}
-  else{
+  a.lastMusicSegment=segment;a.decisionCount++;
+  if(song){
+   const energy=Math.max(0,Math.min(1,bass*.46+mid*.36+treb*.18));
+   const personal=(a.personality-.5)*.22;
+   const bias=mem&&mem.responses?((mem.responses.bass||0)+(mem.responses.mid||0)+(mem.responses.treble||0))*.012:0;
+   const v=energy+personal+bias;
+   a.state=segment==='party'?(v>.52?'play':a.preferredStyle===0?'orbit':'school'):segment==='groove'?(v>.3?'school':'drift'):'drift';
+   // Every fish has its own timing and spatial intention; no synchronized choreography queue.
+   const margin=Math.max(44,Math.min(W,H)*.09),angle=a.personality*TAU+i*.37;
+   const radius=35+((i*19)%95),driftX=(R()-.5)*W*(a.boldness*.34),driftY=(R()-.5)*H*(a.curiosity*.25);
+   const phase=(musicSignature.seed||0)+(a.personality*TAU)+(i*.173)+(BRAIN.barBeat*.11);
+   a.targetX=Math.max(margin,Math.min(W-margin,W*.5+Math.cos(angle+phase*.12)*radius+driftX));
+   a.targetY=Math.max(H*.12,Math.min(H*.76,H*.43+Math.sin(angle+phase*.12)*radius+driftY));
+   a.nextThink=t+1050+R()*2050+a.personality*650;
+  }else{
    const r=R();a.state=f._fdWaterStress?'rest':f._fdHungry?'explore':f._fdNight?(r<.72?'rest':'school'):r<.28?'explore':r<.62?'school':r<.82?'play':'rest';
+   const margin=Math.max(44,Math.min(W,H)*.09);a.targetX=margin+R()*Math.max(1,W-margin*2);a.targetY=H*.12+R()*Math.max(1,H*.62);
+   a.nextThink=t+3800+R()*5200;
   }
-  const margin=Math.max(44,Math.min(W,H)*.09);
-  a.targetX=margin+R()*Math.max(1,W-margin*2);
-  a.targetY=H*.12+R()*Math.max(1,H*.62);
-  a.memoryX=f.x;a.memoryY=f.y;a.nextThink=t+(song?2200:3800)+R()*(song?2600:5200);
  }
  let alignX=0,alignY=0,centerX=0,centerY=0,sepX=0,sepY=0,groupX=0,groupY=0,groupN=0,near=0;
- const stride=Math.max(1,Math.floor(N/22));
+ const stride=Math.max(1,Math.ceil(N/(lowQ?10:20)));
  for(let j=(i+stride)%stride;j<N;j+=stride){
   const o=fish[j];if(!o||o===f||o.hidden||o.departing)continue;
   const dx=o.x-f.x,dy=o.y-f.y,d2=dx*dx+dy*dy;
@@ -852,54 +956,45 @@ function updateAutonomousFish(f,i,t,dt){
   const oa=o.agent;if(oa&&oa.group===a.group&&d2<260*260){groupX+=o.x;groupY+=o.y;groupN++;}
  }
  let fx=0,fy=0;
- if(near){
-  const align=.0065*a.sociability,cohesion=.000075*a.sociability;
-  fx+=(alignX/near-f.vx)*align+(centerX/near-f.x)*cohesion+sepX*.55;
-  fy+=(alignY/near-f.vy)*align+(centerY/near-f.y)*cohesion+sepY*.55;
- }
+ if(near){const align=.0065*a.sociability,cohesion=.000075*a.sociability;fx+=(alignX/near-f.vx)*align+(centerX/near-f.x)*cohesion+sepX*.55;fy+=(alignY/near-f.vy)*align+(centerY/near-f.y)*cohesion+sepY*.55;}
  if(groupN){fx+=(groupX/groupN-f.x)*.00011*a.sociability;fy+=(groupY/groupN-f.y)*.00011*a.sociability;}
- // Individual exploration target: gentle attraction with a memory-based cooldown.
- if(!song&&a.targetX!==null&&a.targetY!==null){
+ if(a.targetX!==null&&a.targetY!==null){
   const dx=a.targetX-f.x,dy=a.targetY-f.y,d=Math.hypot(dx,dy)||1;
-  const pull=(a.state==='explore'?.00016*a.curiosity:a.state==='rest'?.000035:.000085)*(a.leader?1.2:.82);
-  fx+=dx*pull;fy+=dy*pull;
-  if(d<34){a.nextThink=Math.min(a.nextThink,t+180);}
+  const pull=song?(a.state==='play'?.00015:a.state==='school'?.00012:.000085):(a.state==='explore'?.00016*a.curiosity:a.state==='rest'?.000035:.000085);
+  fx+=dx*pull*(a.leader?1.12:.82);fy+=dy*pull*(a.leader?1.12:.82);
+  if(d<34)a.nextThink=Math.min(a.nextThink,t+180);
  }
- // Habitat awareness: soft boundary avoidance and gentle clearance from the kelp line.
- const edge=58;
- if(f.x<edge)fx+=(edge-f.x)*.00055;if(f.x>W-edge)fx-=(f.x-(W-edge))*.00055;
+ const edge=58;if(f.x<edge)fx+=(edge-f.x)*.00055;if(f.x>W-edge)fx-=(f.x-(W-edge))*.00055;
  if(f.y<edge)fy+=(edge-f.y)*.00055;if(f.y>H-145)fy-=(f.y-(H-145))*.00042;
- if(Array.isArray(weeds)){
-  const wi=(i*7)%weeds.length,w=weeds[wi],dx=f.x-w.x,dy=f.y-(H-25),d2=dx*dx+dy*dy;
-  if(d2<105*105&&d2>1){const k=(105-Math.sqrt(d2))*.000018;fx+=(dx/Math.sqrt(d2))*k;fy+=(dy/Math.sqrt(d2))*k;}
- }
- // Playful but bounded social impulses; never teleport or abruptly reverse a fish.
- if(song){}else if(a.state==='play'){
-  const pulse=Math.sin(t*.0017*a.tempoBias+a.personality*TAU+i*.13);
-  fx+=Math.cos(t*.0011*a.tempoBias+a.personality*TAU)*.018*pulse*a.boldness;
-  fy+=Math.sin(t*.0015*a.tempoBias+a.personality*TAU)*.014*pulse*a.boldness;
- }else if(a.state==='drift'){
-  fx+=Math.sin(t*.00042+a.personality*TAU)*.004;
-  fy+=Math.cos(t*.00036+a.personality*TAU)*.003;
- }else if(a.state==='rest'){
-  fx*=.72;fy*=.72;
- }
- // Music changes temperament, not just speed: bass expands the school, mids steer it,
- // treble adds restrained fin-like variation. Existing 50 motion signatures remain active.
+ if(Array.isArray(weeds)){const wi=(i*7)%weeds.length,w=weeds[wi],dx=f.x-w.x,dy=f.y-(H-25),d2=dx*dx+dy*dy;if(d2<105*105&&d2>1){const k=(105-Math.sqrt(d2))*.000018;fx+=(dx/Math.sqrt(d2))*k;fy+=(dy/Math.sqrt(d2))*k;}}
+ if(!song&&a.state==='play'){const pulse=Math.sin(t*.0017*a.tempoBias+a.personality*TAU+i*.13);fx+=Math.cos(t*.0011*a.tempoBias+a.personality*TAU)*.018*pulse*a.boldness;fy+=Math.sin(t*.0015*a.tempoBias+a.personality*TAU)*.014*pulse*a.boldness;}
+ else if(!song&&a.state==='drift'){fx+=Math.sin(t*.00042+a.personality*TAU)*.004;fy+=Math.cos(t*.00036+a.personality*TAU)*.003;}
+ else if(!song&&a.state==='rest'){fx*=.72;fy*=.72;}
  if(song){
-  const e=Math.max(0,Math.min(1,bass*.46+mid*.36+treb*.18));
-  const beatPhase=Math.sin((t-lastBeat)*.001*Math.max(.6,a.tempoBias));
-  const response=(.35+a.boldness*.65)*e;
-  fx+=Math.cos(f.a)*bass*.012*response+Math.sin(t*.003*a.tempoBias+a.personality*7)*mid*.006;
-  fy+=Math.sin(f.a)*bass*.009*response+Math.cos(t*.004*a.tempoBias+a.personality*5)*treb*.004;
-  
+  const e=Math.max(0,Math.min(1,bass*.46+mid*.36+treb*.18)),beatPhase=Math.sin((t-lastBeat)*.001*Math.max(.6,a.tempoBias));
+  const dominant=bass>mid&&bass>treb?'bass':mid>treb?'mid':'treble';
+  const heading=Math.atan2(f.vy,f.vx),turn=a.lastMusicHeading===null?0:Math.abs(Math.atan2(Math.sin(heading-a.lastMusicHeading),Math.cos(heading-a.lastMusicHeading)));
+  const stability=1-Math.min(1,turn/Math.PI),traits=a.musicTraits;
+  traits[dominant]=Math.max(0,Math.min(1,(traits[dominant]||.5)*.992+stability*.008));
+  traits.confidence=Math.min(1,(traits.confidence||0)+.002);
+  a.lastMusicHeading=heading;
+  const learned=.86+(traits[dominant]-.5)*.34, response=(.35+a.boldness*.65)*e*learned;
+  fx+=Math.cos(f.a)*bass*.012*response+Math.sin(t*.003*a.tempoBias+a.personality*7)*mid*.006*(.9+traits.mid*.2);
+  fy+=Math.sin(f.a)*bass*.009*response+Math.cos(t*.004*a.tempoBias+a.personality*5)*treb*.004*(.9+traits.treble*.2);
+  // Rare collective moments: each fish joins with an individual role and offset.
+  if(t<musicShowcase.until&&a.interactionCooldown<t){
+   const role=(i+Math.floor(a.personality*7))%6,phase=musicShowcase.seed+a.personality*TAU+i*.19;
+   const ring=75+((i*23)%Math.max(90,Math.min(W,H)*.22)),tx=cx+Math.cos(phase)*ring,ty=cy+Math.sin(phase)*ring*.62;
+   if(role===0||role===1){fx+=(tx-f.x)*.000105;fy+=(ty-f.y)*.000105;}
+   else if(role===2){fx+=Math.cos(phase+Math.PI/2)*.009;fy+=Math.sin(phase+Math.PI/2)*.007;}
+   else if(role===3&&groupN){fx+=(groupX/groupN-f.x)*.00014;fy+=(groupY/groupN-f.y)*.00014;}
+   else if(role===4){fx+=(cx-f.x)*.000055;fy+=(cy-f.y)*.000055;}
+   a.interactionCooldown=t+850+R()*1450;
+  }
   f.agentEnergy=e;
  }else f.agentEnergy=Math.max(0,(f.agentEnergy||0)-.025*step);
- const strength=song?.25:1;
- f.vx+=fx*step*strength;f.vy+=fy*step*strength;
- // Smooth individual memory: the previous heading influences the next turn slightly.
- const speed=Math.hypot(f.vx,f.vy);
- if(speed>.12){const heading=Math.atan2(f.vy,f.vx);a.memoryX+=(Math.cos(heading)-a.memoryX)*.025*step;a.memoryY+=(Math.sin(heading)-a.memoryY)*.025*step;f.vx+=a.memoryX*.00018*step;f.vy+=a.memoryY*.00018*step;}
+ const strength=song?.32:1;f.vx+=fx*step*strength;f.vy+=fy*step*strength;
+ const speed=Math.hypot(f.vx,f.vy);if(speed>.12){const heading=Math.atan2(f.vy,f.vx);a.memoryX+=(Math.cos(heading)-a.memoryX)*.025*step;a.memoryY+=(Math.sin(heading)-a.memoryY)*.025*step;f.vx+=a.memoryX*.00018*step;f.vy+=a.memoryY*.00018*step;}
 }
 function classify(dt){if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e}return}const bv=bpm||100;
  const sc={sad:(95-bv)/25+(.11-cS)*18+(.16-eS)*8-onR*2,hype:(bv-118)/20+(eS-.25)*10+(tS-.12)*12+onR,happy:(bv-100)/25+(cS-.11)*18+onR*.5,calm:.3,tarab:.2-Math.abs(bv-98)/35+(mid-bass)*1.5-onR*.4};
@@ -1594,11 +1689,31 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
   if(dance>.5&&musicSegment!=='soft'&&beatN%4===0){musicPulse=1;for(let z=0;z<Math.min(N,36);z++){const f=fish[(z*11)%N];if(f){f.glow=Math.max(f.glow||0,.22+bass*.28);f.vy-=Math.min(1.8,bass*1.2)}}}if(dance>.5&&musicSegment==='party'&&BRAIN.barBeat===0&&BRAIN.bar%8===0)jumpD()}
  if(dance>.5)classify(dt);dropCheck(t);tiltStep();ambStep(t);
  if(mv=='text'&&names.length>1){nmT+=dt;if(nmT>220){nmT=0;nameI++;tPts=textPoints(names[nameI%names.length]);mvT=-900}}
- mvT+=dt;if(an&&dance>.3&&!quranMode)BRAIN.update(t,Math.min(50,t-(BRAIN.lastT||t)));BRAIN.lastT=t;
+ mvT+=dt;if(musicActive&&an&&dance>.3&&!quranMode&&!adhanOn)BRAIN.update(t,Math.min(50,t-(BRAIN.lastT||t)));BRAIN.lastT=t;
  if(emo=='sad'&&dance>.5&&R()<.08)sparks.push({x:R()*W,y:-5,vx:0,vy:1.5+R(),l:1.6,h:210});
  bp=bpm?Math.min(1,(t-lastBeat)/(60000/bpm)):0;
  // تقسيم الأغنية إلى هادئ / إيقاعي / حماسي من الطاقة والترددات والسرعة.
  if(an&&dance>.12){const energy=Math.max(0,Math.min(1,eS*.46+(mid*.36)+(treb*.18)));const tempoFast=(bpm||0)>116;const bassDominant=bass>mid*.72;const bright=treb>Math.max(.025,mid*.48);const desired=(energy>.29||(tempoFast&&energy>.19&&bassDominant))?'party':(energy>.075||(tempoFast&&energy>.055)||mid>.09||bright?'groove':'soft');if(desired!==musicSegment&&t-musicSegmentSince>(desired==='soft'?3200:1750)){musicSegment=desired;musicSegmentSince=t;if(desired==='party'){musicPulse=1;musicDropUntil=t+1800;}}}else{musicSegment='soft';musicSegmentSince=t}
+ // Learn a compact signature from the already-running analyser; no second analyser or timer.
+ if(an&&dance>.12&&!quranMode&&!adhanOn){
+  sampleMusicSignature();
+  const id=musicSignature.id,mm=musicMemory[id]||(musicMemory[id]={plays:0,segments:{soft:0,groove:0,party:0},responses:{bass:0,mid:0,treble:0},seed:Math.random(),lastSeen:0});
+  if(musicFingerprintReady&&!musicSessionCounted){mm.plays=(mm.plays||0)+1;musicSessionCounted=true;mm.lastSeen=Date.now();saveMusicMemory(true);}
+  if(musicSegment!==lastShowcaseSegment){
+   mm.segments=mm.segments||{soft:0,groove:0,party:0};mm.segments[musicSegment]=(mm.segments[musicSegment]||0)+1;
+   if(musicSegment==='party'&&t>musicEventCooldown&&BRAIN.eFast>Math.max(.12,(BRAIN.eSlow||0)*1.18)){
+    musicShowcase={until:t+2200+R()*850,kind:'peak',seed:R()*TAU};musicEventCooldown=t+18000+R()*9000;
+    const dominant=bass>mid&&bass>treb?'bass':mid>treb?'mid':'treble';
+    mm.responses=mm.responses||{bass:0,mid:0,treble:0};mm.responses[dominant]=Math.min(30,(mm.responses[dominant]||0)+.25);
+   }
+   lastShowcaseSegment=musicSegment;mm.lastSeen=Date.now();saveMusicMemory();
+  }
+  // A sudden musical transition can create a rare event, but a cooldown prevents spam.
+  if(fluxA>.095&&musicSegment!=='soft'&&t>musicEventCooldown){
+   musicShowcase={until:t+1800,kind:'transition',seed:R()*TAU};musicEventCooldown=t+19000+R()*9000;
+  }
+  saveMusicMemory();
+ }else if((!an||!musicActive)&&musicSignatureAcc.n){finishMusicSignature();musicSignatureAcc={n:0,tempo:0,energy:0,bass:0,mid:0,treble:0,flux:0};lastShowcaseSegment='soft';}
  musicPulse*=.91;
  flash*=.88;burst*=.86;shake*=.85;hueG=(hueG+(.5+level*8*spd)*dt)%360;
  rot+=E.r*TAU*(bpm||100)/60/8*dt/60*(beatN%16<8?1:-1);
@@ -1624,11 +1739,11 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
   if(!quranMode&&!adhanOn)updateAutonomousFish(f,i,t,dt);
   // طبقة موسيقية متماسكة: المدرسة كلها بتتنفس مع الإيقاع (قوية على أول الميزان) بدل ارتعاش عشوائي لكل سمكة.
   if(musicActive && !quranMode && !adhanOn){
-    if(beat){const dx=f.x-cx,dy=f.y-cy,d=Math.hypot(dx,dy)||1,acc=(BRAIN.barBeat===0?1:.32)*Math.min(1.4,bass)*[0,.25,.45,.75,1][BRAIN.lv]*(.8+.4*((i*7)%5)/4);f.vx+=dx/d*acc;f.vy+=dy/d*acc}
+    if(beat&&((i*17+Math.floor((f.agent?.personality||0)*13))%5===0)){const phase=(f.agent?.personality||0)*TAU+i*.41,acc=(BRAIN.barBeat===0?.42:.16)*Math.min(1.1,bass)*[0,.25,.45,.75,1][BRAIN.lv];f.vx+=Math.cos(phase)*acc;f.vy+=Math.sin(phase)*acc*.72}
     f.glow=Math.max(f.glow||0,Math.min(.3,(BRAIN.eFast||0)*.5));
   }
 
-  if(qA||dance>0||sh||introOn||t-dropT<520){let[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t);if(!isFinite(tx)||!isFinite(ty)){tx=f.x;ty=f.y}if(qA&&quranMode){const g=qSmooth(f,i,tx,ty,t,dt);tx=g[0];ty=g[1]}const k2=qA?(qWaqfHold?.022:.04):(sh||introOn?.03:kk),d2=qA?.92:(sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
+  if(qA||(!musicActive&&dance>0)||sh||introOn||t-dropT<520){let[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t);if(!isFinite(tx)||!isFinite(ty)){tx=f.x;ty=f.y}if(qA&&quranMode){const g=qSmooth(f,i,tx,ty,t,dt);tx=g[0];ty=g[1]}const k2=qA?(qWaqfHold?.022:.04):(sh||introOn?.03:kk),d2=qA?.92:(sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
   if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
   const sp=Math.hypot(f.vx,f.vy);if(sp>mx){f.vx*=mx/sp;f.vy*=mx/sp}
   f.x+=f.vx*dt;f.y+=f.vy*dt;if(!isFinite(f.x)||!isFinite(f.y)){f.x=cx;f.y=cy;f.vx=f.vy=0}
@@ -2052,8 +2167,8 @@ window.__ASC=A;
  $('ambientMode').onclick=()=>{ambient=!ambient;document.body.classList.toggle('ambient-view',ambient);$('ambientExit').hidden=!ambient;$('ambientMode').textContent=ambient?'🌙 إيقاف Ambient Mode':'🌙 Ambient Mode';if(ambient){if(typeof window.msg==='function')window.msg('وضع الاسترخاء يعمل — اضغط إظهار القائمة للعودة')}else if(typeof window.msg==='function')window.msg('رجعت للقائمة الرئيسية')};
  $('ambientExit').onclick=()=>$('ambientMode').click();
  // Smart Resume: يحفظ وضع العالم ومواقع الأسماك محليًا لاستكمال المشهد بعد إعادة فتح الموقع.
- function saveScene(){try{if(!Array.isArray(fish)||!fish.length)return;const data={world,emo:typeof emo==='string'?emo:'calm',move:typeof mv==='string'?mv:'circle',at:Date.now(),fish:fish.slice(0,180).map(f=>({x:f.x/W,y:f.y/H,vx:f.vx,vy:f.vy,ph:f.ph,sz:f.sz,agent:f.agent?{personality:f.agent.personality,curiosity:f.agent.curiosity,sociability:f.agent.sociability,boldness:f.agent.boldness,tempoBias:f.agent.tempoBias,group:f.agent.group,leader:f.agent.leader,state:f.agent.state,nextThink:Math.max(0,f.agent.nextThink-performance.now()),targetX:Number.isFinite(f.agent.targetX)?f.agent.targetX/W:null,targetY:Number.isFinite(f.agent.targetY)?f.agent.targetY/H:null,memoryX:f.agent.memoryX,memoryY:f.agent.memoryY,lastMusicSegment:f.agent.lastMusicSegment}:null}))};localStorage.setItem(RESUME_KEY,JSON.stringify(data));lastSave=Date.now()}catch(e){}}
- function restoreScene(){try{const d=JSON.parse(localStorage.getItem(RESUME_KEY)||'null');if(!d||!Array.isArray(d.fish))return;setWorld(d.world||world);if(typeof d.emo==='string'&&EMO[d.emo])emo=d.emo;if(typeof d.move==='string'&&(MV2[d.move]||UNIT[d.move]))mv=d.move;d.fish.forEach((v,i)=>{const f=fish[i];if(!f)return;if(Number.isFinite(v.x)&&Number.isFinite(v.y)){f.x=Math.max(0,Math.min(W,W*v.x));f.y=Math.max(0,Math.min(H,H*v.y))}if(Number.isFinite(v.vx))f.vx=v.vx;if(Number.isFinite(v.vy))f.vy=v.vy;if(Number.isFinite(v.ph))f.ph=v.ph;if(v.agent&&f.agent){const a=v.agent;for(const k of ['personality','curiosity','sociability','boldness','tempoBias','memoryX','memoryY'])if(Number.isFinite(a[k]))f.agent[k]=a[k];if(Number.isInteger(a.group))f.agent.group=Math.max(0,Math.min(5,a.group));if(typeof a.leader==='boolean')f.agent.leader=a.leader;if(['cruise','explore','school','play','rest','drift'].includes(a.state))f.agent.state=a.state;f.agent.nextThink=performance.now()+Math.max(0,Math.min(12000,Number(a.nextThink)||0));f.agent.targetX=Number.isFinite(a.targetX)?Math.max(0,Math.min(1,a.targetX))*W:null;f.agent.targetY=Number.isFinite(a.targetY)?Math.max(0,Math.min(1,a.targetY))*H:null;if(typeof a.lastMusicSegment==='string')f.agent.lastMusicSegment=a.lastMusicSegment}});if(typeof window.msg==='function')window.msg('⏯ تم استكمال آخر عالم بحري محفوظ')}catch(e){}}
+ function saveScene(){try{if(!Array.isArray(fish)||!fish.length)return;const data={world,emo:typeof emo==='string'?emo:'calm',move:typeof mv==='string'?mv:'circle',at:Date.now(),fish:fish.slice(0,180).map(f=>({x:f.x/W,y:f.y/H,vx:f.vx,vy:f.vy,ph:f.ph,sz:f.sz,agent:f.agent?{personality:f.agent.personality,curiosity:f.agent.curiosity,sociability:f.agent.sociability,boldness:f.agent.boldness,tempoBias:f.agent.tempoBias,group:f.agent.group,leader:f.agent.leader,state:f.agent.state,nextThink:Math.max(0,f.agent.nextThink-performance.now()),targetX:Number.isFinite(f.agent.targetX)?f.agent.targetX/W:null,targetY:Number.isFinite(f.agent.targetY)?f.agent.targetY/H:null,memoryX:f.agent.memoryX,memoryY:f.agent.memoryY,lastMusicSegment:f.agent.lastMusicSegment,musicTraits:f.agent.musicTraits?{bass:f.agent.musicTraits.bass,mid:f.agent.musicTraits.mid,treble:f.agent.musicTraits.treble,confidence:f.agent.musicTraits.confidence}:null}:null}))};localStorage.setItem(RESUME_KEY,JSON.stringify(data));lastSave=Date.now()}catch(e){}}
+ function restoreScene(){try{const d=JSON.parse(localStorage.getItem(RESUME_KEY)||'null');if(!d||!Array.isArray(d.fish))return;setWorld(d.world||world);if(typeof d.emo==='string'&&EMO[d.emo])emo=d.emo;if(typeof d.move==='string'&&(MV2[d.move]||UNIT[d.move]))mv=d.move;d.fish.forEach((v,i)=>{const f=fish[i];if(!f)return;if(Number.isFinite(v.x)&&Number.isFinite(v.y)){f.x=Math.max(0,Math.min(W,W*v.x));f.y=Math.max(0,Math.min(H,H*v.y))}if(Number.isFinite(v.vx))f.vx=v.vx;if(Number.isFinite(v.vy))f.vy=v.vy;if(Number.isFinite(v.ph))f.ph=v.ph;if(v.agent&&f.agent){const a=v.agent;for(const k of ['personality','curiosity','sociability','boldness','tempoBias','memoryX','memoryY'])if(Number.isFinite(a[k]))f.agent[k]=a[k];if(Number.isInteger(a.group))f.agent.group=Math.max(0,Math.min(5,a.group));if(typeof a.leader==='boolean')f.agent.leader=a.leader;if(['cruise','explore','school','play','rest','drift'].includes(a.state))f.agent.state=a.state;f.agent.nextThink=performance.now()+Math.max(0,Math.min(12000,Number(a.nextThink)||0));f.agent.targetX=Number.isFinite(a.targetX)?Math.max(0,Math.min(1,a.targetX))*W:null;f.agent.targetY=Number.isFinite(a.targetY)?Math.max(0,Math.min(1,a.targetY))*H:null;if(typeof a.lastMusicSegment==='string')f.agent.lastMusicSegment=a.lastMusicSegment;if(a.musicTraits&&typeof a.musicTraits==='object'){f.agent.musicTraits={bass:Math.max(0,Math.min(1,Number(a.musicTraits.bass)||.5)),mid:Math.max(0,Math.min(1,Number(a.musicTraits.mid)||.5)),treble:Math.max(0,Math.min(1,Number(a.musicTraits.treble)||.5)),confidence:Math.max(0,Math.min(1,Number(a.musicTraits.confidence)||0))}}}});if(typeof window.msg==='function')window.msg('⏯ تم استكمال آخر عالم بحري محفوظ')}catch(e){}}
  setTimeout(restoreScene,700);setInterval(()=>{if(Date.now()-lastSave>4500)saveScene()},5000);addEventListener('pagehide',saveScene);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveScene()});
  // مكتبة أغاني محلية: ملف واحد يختاره المستخدم، محفوظ على الجهاز فقط.
  const DB_NAME='FishDanceOfflineLibrary',STORE='tracks';
@@ -2489,21 +2604,25 @@ document.querySelectorAll('[data-mushaf]').forEach(b=>b.addEventListener('click'
  'use strict';
  const $=id=>document.getElementById(id), canvas=$('c');
  if(!canvas || !Array.isArray(fish)) return;
- const STORE='fishDanceDiscoveryWorldV3', INTRO='fishDanceOnboardingV1';
- const old=(()=>{try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch(_){return {}}})();
+ const STORE='fishDanceDiscoveryWorldV4', INTRO='fishDanceOnboardingV2';
+ const old=(()=>{try{return JSON.parse(localStorage.getItem(STORE)||localStorage.getItem('fishDanceDiscoveryWorldV3')||'{}')}catch(_){return {}}})();
  const state={
   stats:Object.assign({touches:0,feeds:0,foodEaten:0,currents:0,fishInspected:0,inspectedIds:[],rareEvents:0,discoveries:[],sessions:0,nightVisits:0,events:0,unlocked:[]},old.stats||{}),
   discoveries:Array.isArray(old.discoveries)?old.discoveries:[],
   dayCycle:old.dayCycle!==false, food:[], visitors:[], flow:null, ripples:[], particles:[],
   lastRare:0,lastEvent:0,lastTap:0,lastPointer:null,pointerStart:null,dragging:false,activeVisitor:null,
-  phase:typeof old.phase==='number'?old.phase:0, ecology:Object.assign({waterQuality:100,lastTick:0,warned:false},old.ecology||{}), lastFrame:0, introDemo:0
+  phase:typeof old.phase==='number'?old.phase:0, ecology:Object.assign({waterQuality:100,lastTick:0,warned:false},old.ecology||{}), lastFrame:0, introDemo:0,
+  fishMemories:old.fishMemories&&typeof old.fishMemories==='object'?old.fishMemories:{},
+  chronicle:Array.isArray(old.chronicle)?old.chronicle.slice(-60):[], snapshots:Array.isArray(old.snapshots)?old.snapshots.slice(0,5):[],
+  weather:old.weather&&typeof old.weather==='object'?old.weather:{kind:'calm',changedAt:Date.now(),nextAt:Date.now()+90000},
+  secrets:Array.isArray(old.secrets)?old.secrets:[], autoCamera:old.autoCamera!==false, lastCapture:0, lastWeatherForce:0, tapTrail:[]
  };
  if(!Array.isArray(state.stats.unlocked))state.stats.unlocked=[];
  if(!Array.isArray(state.stats.inspectedIds))state.stats.inspectedIds=[];
  if(!Number.isFinite(state.ecology.waterQuality))state.ecology.waterQuality=100;
  state.ecology.waterQuality=Math.max(0,Math.min(100,state.ecology.waterQuality));
  const toast=t=>{const el=$('fdToast');if(!el)return;el.textContent=t;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2600)};
- const save=()=>{try{localStorage.setItem(STORE,JSON.stringify({stats:state.stats,discoveries:state.discoveries,dayCycle:state.dayCycle,phase:state.phase,ecology:state.ecology}))}catch(_){}};
+ const save=()=>{try{localStorage.setItem(STORE,JSON.stringify({stats:state.stats,discoveries:state.discoveries,dayCycle:state.dayCycle,phase:state.phase,ecology:state.ecology,fishMemories:state.fishMemories,chronicle:state.chronicle.slice(-60),snapshots:state.snapshots.slice(0,5),weather:state.weather,secrets:state.secrets,autoCamera:state.autoCamera}))}catch(_){}};
  const bump=(key,n=1)=>{state.stats[key]=(Number(state.stats[key])||0)+n;checkAchievements();save()};
  const achievementDefs=[
   ['first_touch','👆','أول لمسة','المس المحيط لأول مرة.',1,'touches'],
@@ -2516,8 +2635,45 @@ document.querySelectorAll('[data-mushaf]').forEach(b=>b.addEventListener('click'
   ['rare','✨','عين الاكتشاف','شاهد حدثًا بحريًا نادرًا.',1,'rareEvents'],
   ['collector','📚','جامع الكائنات','اكتشف 3 زوار بحريين مختلفين.',3,'discoveries'],
   ['night','🌙','حارس الأعماق','شاهد المحيط في مرحلته الليلية.',1,'nightVisits'],
-  ['events','⚡','شاهد الطبيعة','شاهد 5 أحداث بيئية.',5,'events']
+  ['events','⚡','شاهد الطبيعة','شاهد 5 أحداث بيئية.',5,'events'],
+  ['friend','🤝','رفيق المحيط','تواصل مع صديق داخل غرفة.',1,'friendSessions'],
+  ['memory','📖','ذاكرة المحيط','سجّل 10 لحظات في سجل المحيط.',10,'memoryEntries'],
+  ['secret','🗝️','باحث الأسرار','اكتشف سرًا مخفيًا.',1,'secretsFound']
  ];
+ function fishMemory(f){
+  if(!f)return null;const i=Math.max(0,fish.indexOf(f));f._fdId=f._fdId||('fd-fish-'+i);
+  let m=state.fishMemories[f._fdId];if(!m){m=state.fishMemories[f._fdId]={name:['لؤلؤة','مرجان','نسمة','موجة','زُرقة'][i%5],interactions:0,feeds:0,inspections:0,trust:0,curiosity:Math.max(0,Math.min(1,Number(f.agent?.curiosity)||.5)),firstSeen:Date.now(),lastSeen:Date.now(),favorite:'لم يتحدد بعد'};}
+  return m;
+ }
+ function rememberFish(f,kind){const m=fishMemory(f);if(!m)return;m.interactions++;m.lastSeen=Date.now();if(kind==='feed')m.feeds++;if(kind==='inspect')m.inspections++;m.trust=Math.min(100,(Number(m.trust)||0)+(kind==='feed'?3:kind==='inspect'?1:0.35));if(kind==='feed')m.favorite='الطعام';else if(kind==='touch'&&m.interactions>3)m.favorite='الاقتراب واللمس';const a=f.agent||{};if(Number.isFinite(a.curiosity)){a.curiosity=Math.max(.08,Math.min(.98,a.curiosity+(kind==='touch'?.002:kind==='feed'?.001:0)));m.curiosity=a.curiosity;}save();}
+ function memoryEntry(type,title,detail,score=0){
+  const item={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),time:Date.now(),type,title:String(title||'لحظة بحرية').slice(0,90),detail:String(detail||'').slice(0,180)};
+  state.chronicle.unshift(item);state.chronicle=state.chronicle.slice(0,60);state.stats.memoryEntries=(Number(state.stats.memoryEntries)||0)+1;save();
+  if(score>=3)setTimeout(()=>{if(!document.hidden)captureBestMoment(title,score);},420);checkAchievements();return item;
+ }
+ function captureBestMoment(reason,score=1,force=false){
+  if(!state.autoCamera&&!force)return false;const now=Date.now();if(!force&&now-state.lastCapture<90000)return false;
+  try{const base=canvas,overlay=state.fx;if(!base||!base.width||!base.height)return false;const shot=document.createElement('canvas');shot.width=480;shot.height=270;const c=shot.getContext('2d');if(!c)return false;c.fillStyle='#031a2a';c.fillRect(0,0,480,270);c.drawImage(base,0,0,480,270);if(overlay)c.drawImage(overlay,0,0,480,270);const data=shot.toDataURL('image/jpeg',.48);const visibleFish=fish.filter(f=>f&&!f.hidden&&!f.departing).length;const momentScore=(Number(score)||0)+Math.min(2,visibleFish/12)+Math.min(2,state.visitors.length*1.1)+(state.flow?.life>0?.35:0)+(state.food.length>5?.25:0);state.snapshots.push({time:now,reason:String(reason||'لحظة مميزة').slice(0,70),score:momentScore,data});state.snapshots.sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0));state.snapshots=state.snapshots.slice(0,5);state.lastCapture=now;save();toast('📸 حفظت الكاميرا لحظة مميزة من محيطك');return true;}catch(e){console.warn('Fish Dance auto camera:',e);return false;}
+ }
+ function renderChronicle(){const content=$('fdV3Content');$('fdV3Title').textContent='📖 سجل حياة المحيط';$('fdV3Subtitle').textContent='ذكريات محلية محفوظة على هذا الجهاز؛ لا تُرفع إلى خادم.';content.replaceChildren();if(!state.chronicle.length){const p=document.createElement('p');p.textContent='لم تُسجّل لحظات بعد. ابدأ بالتفاعل مع الأسماك واكتشاف الزوار.';content.append(p);}else state.chronicle.slice(0,35).forEach(m=>{const row=document.createElement('div');row.className='fdv3-item';const title=document.createElement('b');title.textContent=m.title;const detail=document.createElement('small');detail.textContent=m.detail+' · '+new Date(m.time).toLocaleString('ar-EG');row.append(title,detail);content.append(row)});$('fdV3Panel').hidden=false;}
+ function renderMoments(){const content=$('fdV3Content');$('fdV3Title').textContent='📸 أفضل لحظات المحيط';$('fdV3Subtitle').textContent='الكاميرا تختار لقطات عند أحداث مميزة. الصور المصغرة تحفظ محليًا على جهازك.';content.replaceChildren();const toggle=document.createElement('button');toggle.type='button';toggle.textContent='الكاميرا الذكية: '+(state.autoCamera?'مفعّلة':'متوقفة');toggle.onclick=()=>{state.autoCamera=!state.autoCamera;toggle.textContent='الكاميرا الذكية: '+(state.autoCamera?'مفعّلة':'متوقفة');save()};content.append(toggle);if(!state.snapshots.length){const p=document.createElement('p');p.textContent='لا توجد لقطات بعد. ستُحفظ لقطة عند اكتشاف زائر نادر أو حدوث لحظة مهمة.';content.append(p);}state.snapshots.forEach((m,i)=>{const card=document.createElement('div');card.className='fdv3-item';const img=document.createElement('img');img.src=m.data;img.alt='لحظة محفوظة من المحيط';img.loading='lazy';img.style.cssText='width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px';const label=document.createElement('small');label.textContent=m.reason+' · تقييم اللحظة '+(Number(m.score)||0).toFixed(1)+' · '+new Date(m.time).toLocaleString('ar-EG');const actions=document.createElement('div');actions.className='fdv3-actions';const dl=document.createElement('a');dl.href=m.data;dl.download='fish-dance-memory-'+(i+1)+'.jpg';dl.textContent='حفظ الصورة';dl.style.cssText='color:#ffe0b9;font-size:.8rem;padding:8px';const del=document.createElement('button');del.type='button';del.textContent='حذف';del.onclick=()=>{state.snapshots.splice(i,1);save();renderMoments()};actions.append(dl,del);card.append(img,label,actions);content.append(card)});$('fdV3Panel').hidden=false;}
+ function drawWeather(c,t,w,h){const weather=state.weather||{kind:'calm'};const kind=weather.kind||'calm';if(kind==='rain'||kind==='storm'){c.save();c.strokeStyle=kind==='storm'?'rgba(170,220,255,.32)':'rgba(170,225,245,.22)';c.lineWidth=1;for(let i=0;i<Math.min(48,Math.ceil(w/12));i++){const x=(i*97+(t*.12))%w,y=(i*53+(t*.42))%h;c.beginPath();c.moveTo(x,y);c.lineTo(x-5,y+13);c.stroke()}c.restore();if(kind==='storm'){const flash=(Math.sin(t*.0041)+Math.sin(t*.0017)>.985)?.12:0;if(flash){c.fillStyle='rgba(190,225,255,'+flash+')';c.fillRect(0,0,w,h)}}}else if(kind==='plankton'){c.save();c.fillStyle='rgba(95,235,220,.18)';for(let i=0;i<24;i++){const x=(i*131+t*.009)%w,y=(i*71+Math.sin(t*.0008+i)*35)%h;c.beginPath();c.arc(x,y,1.5+(i%3),0,Math.PI*2);c.fill()}c.restore();}}
+ const weatherKinds=[{id:'calm',name:'صفاء هادئ'},{id:'current',name:'تيار بحري'},{id:'rain',name:'مطر فوق السطح'},{id:'storm',name:'عاصفة بعيدة'},{id:'plankton',name:'عوالق مضيئة'}];
+ function changeWeather(kind,automatic=false){if(!weatherKinds.some(x=>x.id===kind))return;state.weather={kind,changedAt:Date.now(),nextAt:Date.now()+90000};if(kind==='current'){state.flow={x1:innerWidth*.12,y1:innerHeight*.35,x2:innerWidth*.88,y2:innerHeight*.65,life:7,max:7};}if(kind==='storm'){for(const f of fish){if(f&&!f.hidden&&!f.departing){f.vx*=.7;f.vy*=.7;if(f.agent)f.agent.state='drift'}}}memoryEntry('weather','تغيّر طقس المحيط: '+weatherKinds.find(x=>x.id===kind).name,'تغيرت الظروف داخل العالم البحري.',automatic?2:1);toast('🌦️ الطقس الآن: '+weatherKinds.find(x=>x.id===kind).name);}
+ function updateWeather(dt){if(activeQuran()||document.hidden)return;const now=Date.now();if(!state.weather.nextAt)state.weather.nextAt=now+90000;if(now>=state.weather.nextAt){const current=state.weather.kind||'calm';let choices=weatherKinds.filter(x=>x.id!==current);const next=choices[Math.floor(Math.random()*choices.length)];changeWeather(next.id,true);state.weather.nextAt=Date.now()+90000+Math.random()*60000;}if(now-state.lastWeatherForce>900){state.lastWeatherForce=now;const kind=state.weather.kind;if(kind==='current'||kind==='storm'){for(const f of fish){if(!f||f.hidden||f.departing)continue;f.vx+=(Math.random()-.5)*(kind==='storm'?.025:.012);f.vy+=(Math.random()-.5)*(kind==='storm'?.025:.012);}}}}
+ function revealSecret(id,title,detail){if(state.secrets.includes(id))return;state.secrets.push(id);state.stats.secretsFound=(Number(state.stats.secretsFound)||0)+1;memoryEntry('secret','🗝️ سر مكتشف: '+title,detail,4);for(let i=0;i<22;i++)state.particles.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*1.2,vy:(Math.random()-.5)*1.2,life:2+Math.random()*2,color:'#c9b6ff'});toast('🗝️ اكتشفت سرًا مخفيًا: '+title);checkAchievements();}
+ function trackSecrets(p){const now=Date.now();state.tapTrail.push({x:p.x,y:p.y,t:now});state.tapTrail=state.tapTrail.filter(x=>now-x.t<9000).slice(-12);if(state.tapTrail.length>=7){const a=state.tapTrail.slice(-7),spread=Math.max(...a.map(x=>x.x))-Math.min(...a.map(x=>x.x))+Math.max(...a.map(x=>x.y))-Math.min(...a.map(x=>x.y));if(spread<innerWidth*.24)revealSecret('quiet_ripple','تموجة خفية','تفاعل متكرر في بقعة واحدة كشف استجابة مخفية.');}if(state.tapTrail.length>=4){const a=state.tapTrail.slice(-4),corners=a.map(x=>(x.x<innerWidth/2?'L':'R')+(x.y<innerHeight/2?'T':'B')).join('');if(corners==='LT'+'RT'+'RB'+'LB')revealSecret('four_corners','بوابة الجهات الأربع','زيارة زوايا المحيط بالترتيب فتحت أثرًا خفيًا.');}if((Math.cos(state.phase*Math.PI*2)+1)/2>.72&&state.tapTrail.length>=3)revealSecret('moon_call','نداء القمر','تفاعل ليلي متكرر أيقظ سرًا من أسرار الأعماق.');}
+ function inviteFriend(){const code=$('fishRoom')?.value?.trim()||'';const text='تعال نزور محيط بعض في رقصة الأسماك 🐠\nافتح الموقع: '+location.href+(code?'\nكود الغرفة: '+code:'\nأنشئ غرفة وشارك كودها معي.');if(navigator.share){navigator.share({title:'دعوة إلى رقصة الأسماك',text,url:location.href}).catch(()=>{});}else if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>toast('تم نسخ دعوة الصديق'),()=>toast('انسخ رابط الموقع وكود الغرفة يدويًا'));}else toast(text);}
+ function shareLastMemory(){const m=state.chronicle[0];if(!m){toast('لا توجد ذكرى لمشاركتها بعد');return}const text='من محيطي في رقصة الأسماك: '+m.title+' — '+m.detail;try{if(typeof fishConnected!=='undefined'&&fishConnected&&typeof fishSend==='function'){fishSend({type:'fd-social-note',text:text.slice(0,180)});toast('💌 أُرسلت الذكرى إلى صديقك المتصل');}else if(navigator.share){navigator.share({title:'ذكرى من المحيط',text}).catch(()=>{});}else if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>toast('تم نسخ الذكرى للمشاركة'));}else toast('لا يوجد صديق متصل أو وسيلة مشاركة متاحة');}catch(_){toast('تعذرت مشاركة الذكرى الآن')}}
+ function installNextFeatures(){
+  $('fdLivingMemoryBtn')?.addEventListener('click',renderChronicle);$('fdMomentsBtn')?.addEventListener('click',renderMoments);$('fdInviteBtn')?.addEventListener('click',inviteFriend);$('fdShareMomentBtn')?.addEventListener('click',shareLastMemory);
+  $('photoMode')?.addEventListener('click',()=>captureBestMoment('صورة يدوية من المحيط',1,true));
+  $('worldOpen')?.addEventListener('click',()=>{setTimeout(()=>{const card=$('worldPanel');if(!card||card.hidden)return;let box=$('fdWeatherControl');if(!box){box=document.createElement('section');box.id='fdWeatherControl';box.style.cssText='margin:12px 0;padding:10px;border:1px solid #ffffff2b;border-radius:14px';box.innerHTML='<b style="display:block;margin-bottom:7px">🌦️ الطقس الديناميكي</b><select id="fdWeatherSelect" aria-label="اختيار طقس المحيط" style="width:100%;padding:8px;border-radius:10px"></select><small id="fdWeatherHint" style="display:block;margin-top:6px;opacity:.75">الطقس هنا محاكاة داخلية، وليس حالة الطقس الحقيقية.</small>';const select=box.querySelector('select');weatherKinds.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;select.append(o)});select.value=state.weather.kind||'calm';select.addEventListener('change',()=>changeWeather(select.value));card.querySelector('.world-grid')?.insertAdjacentElement('afterend',box);} },0)});
+  window.addEventListener('fd-social-note',e=>{const note=String(e.detail||'').slice(0,120);toast('💌 رسالة من صديق: '+note);memoryEntry('social','وصلت رسالة من صديق',note,2)});
+  window.addEventListener('fd-friend-connected',()=>{state.stats.friendSessions=(Number(state.stats.friendSessions)||0)+1;memoryEntry('social','انضم صديق إلى المحيط','اتصل جهاز آخر بالغرفة وبدأت المشاركة.',3);checkAchievements()});
+  document.addEventListener('pointerdown',e=>{if(e.target!==canvas||!$('fdIntro').hidden||activeQuran()||!$('fdV3Panel').hidden)return;const r=canvas.getBoundingClientRect();trackSecrets({x:e.clientX-r.left,y:e.clientY-r.top});},{passive:true});
+  const initialWeather=weatherKinds.find(x=>x.id===state.weather.kind);if(!initialWeather)state.weather={kind:'calm',changedAt:Date.now(),nextAt:Date.now()+90000};
+ }
  function checkAchievements(){let changed=false;for(const [id,ico,name,desc,goal,key] of achievementDefs){const value=key==='discoveries'?state.discoveries.length:Number(state.stats[key])||0;if(value>=goal&&!state.stats.unlocked.includes(id)){state.stats.unlocked.push(id);changed=true;toast('🏆 إنجاز جديد: '+name)}}if(changed)save()}
  function ensureStyles(){if($('fdV3Styles'))return;const s=document.createElement('style');s.id='fdV3Styles';s.textContent=`
  #fdV3Overlay{position:fixed;inset:0;z-index:2;pointer-events:none}.ui{z-index:5}
@@ -2545,31 +2701,31 @@ document.querySelectorAll('[data-mushaf]').forEach(b=>b.addEventListener('click'
   {id:'turtle',name:'السلحفاة الزائرة',emoji:'🐢',desc:'زائر هادئ يعبر المشهد ثم يعود إلى الأعماق.',rarity:'ملحمي',color:'#9de0ae'},
   {id:'glow_ray',name:'شعاع الأعماق',emoji:'✨',desc:'ظاهرة ضوئية حية نادرة تتشكل حول الزوار البحرية.',rarity:'أسطوري',color:'#d6a8ff'}
  ];
- function renderDiscoveries(){const content=$('fdV3Content');$('fdV3Title').textContent='🐚 موسوعة الكائنات';$('fdV3Subtitle').textContent='الكائنات التي شاهدتها تُحفظ في هذا الجهاز. الكائنات غير المكتشفة تظل سرًا.';content.replaceChildren();const grid=document.createElement('div');grid.className='fdv3-grid';visitors.forEach(v=>{const found=state.discoveries.includes(v.id),card=document.createElement('div');card.className='fdv3-item'+(found?'':' locked');const icon=document.createElement('div');icon.className='ico';icon.textContent=found?v.emoji:'❔';const name=document.createElement('b');name.textContent=found?v.name:'زائر غير مكتشف';const desc=document.createElement('small');desc.textContent=found?v.desc:'استمر في استكشاف المحيط لمقابلته.';const rare=document.createElement('small');rare.textContent=found?'الندرة: '+v.rarity:'الحالة: مخفي';card.append(icon,name,desc,rare);grid.append(card)});content.append(grid);$('fdV3Panel').hidden=false}
+ function renderDiscoveries(){const content=$('fdV3Content');$('fdV3Title').textContent='🐚 موسوعة الكائنات';$('fdV3Subtitle').textContent='الكائنات التي شاهدتها تُحفظ في هذا الجهاز. الكائنات غير المكتشفة تظل سرًا.';content.replaceChildren();const grid=document.createElement('div');grid.className='fdv3-grid';visitors.forEach(v=>{const found=state.discoveries.includes(v.id),card=document.createElement('div');card.className='fdv3-item'+(found?'':' locked');const icon=document.createElement('div');icon.className='ico';icon.textContent=found?v.emoji:'❔';const name=document.createElement('b');name.textContent=found?v.name:'زائر غير مكتشف';const desc=document.createElement('small');desc.textContent=found?v.desc:'استمر في استكشاف المحيط لمقابلته.';const rare=document.createElement('small');rare.textContent=found?'الندرة: '+v.rarity:'الحالة: مخفي';card.append(icon,name,desc,rare);grid.append(card)});content.append(grid);const secretBox=document.createElement('div');secretBox.className='fdv3-item';secretBox.style.marginTop='9px';const secretTitle=document.createElement('b');secretTitle.textContent='🗝️ أسرار المحيط';const secretText=document.createElement('small');secretText.textContent='الأسرار المكتشفة: '+state.secrets.length+' / 3. جرّب أنماطًا مختلفة من التفاعل؛ بعض الاستجابات لا تظهر من أول مرة.';secretBox.append(secretTitle,secretText);content.append(secretBox);$('fdV3Panel').hidden=false}
  function renderAwards(){const content=$('fdV3Content');$('fdV3Title').textContent='🏆 إنجازاتك';$('fdV3Subtitle').textContent='كل إنجاز مرتبط بفعل حقيقي داخل المحيط.';content.replaceChildren();const grid=document.createElement('div');grid.className='fdv3-grid';achievementDefs.forEach(([id,ico,name,desc,goal,key])=>{const value=key==='discoveries'?state.discoveries.length:Number(state.stats[key])||0,done=state.stats.unlocked.includes(id),card=document.createElement('div');card.className='fdv3-item'+(done?'':' locked');const icon=document.createElement('div');icon.className='ico';icon.textContent=done?'🏅':ico;const title=document.createElement('b');title.textContent=name;const text=document.createElement('small');text.textContent=done?'تم فتح الإنجاز ✓':desc;const meter=document.createElement('div');meter.className='fdv3-meter';const bar=document.createElement('i');bar.style.width=Math.min(100,value/goal*100)+'%';meter.append(bar);const progress=document.createElement('small');progress.textContent=Math.min(value,goal)+' / '+goal;card.append(icon,title,text,meter,progress);grid.append(card)});content.append(grid);$('fdV3Panel').hidden=false}
- function openFish(f){if(!f)return;state.selectedFish=f;const i=fish.indexOf(f),a=f.agent||{},n=['الفضولية','الاجتماعية','المستكشفة','الهادئة','الجريئة'];f._fdId=f._fdId||('fd-fish-'+i);if(!Array.isArray(state.stats.inspectedIds))state.stats.inspectedIds=[];if(!state.stats.inspectedIds.includes(f._fdId)){state.stats.inspectedIds.push(f._fdId);bump('fishInspected')}$('fdV3FishEmoji').textContent='🐠';$('fdV3FishName').textContent='سمكة '+n[i%5];$('fdV3FishDesc').textContent='لها شخصية مستقلة وتتفاعل مع المحيط بطريقتها.';const stats=$('fdV3FishStats');stats.replaceChildren();[['الفضول',a.curiosity],['الاجتماعية',a.sociability],['الجرأة',a.boldness],['ميل الإيقاع',a.tempoBias]].forEach(([label,val])=>{const row=document.createElement('div');row.className='fdv3-stat';const l=document.createElement('span');l.textContent=label;const r=document.createElement('strong');r.textContent=Number.isFinite(val)?Math.round(val*100)+'%':'—';row.append(l,r);stats.append(row)});$('fdV3FishCard').hidden=false}
+ function openFish(f){if(!f)return;state.selectedFish=f;const i=fish.indexOf(f),a=f.agent||{},n=['الفضولية','الاجتماعية','المستكشفة','الهادئة','الجريئة'];f._fdId=f._fdId||('fd-fish-'+i);const mem=fishMemory(f);rememberFish(f,'inspect');if(!Array.isArray(state.stats.inspectedIds))state.stats.inspectedIds=[];if(!state.stats.inspectedIds.includes(f._fdId)){state.stats.inspectedIds.push(f._fdId);bump('fishInspected')}memoryEntry('fish','تعرفت على '+mem.name,'تفاعلت مع سمكة '+n[i%5]+'؛ عدد تفاعلاتها '+mem.interactions+'.',0);$('fdV3FishEmoji').textContent='🐠';$('fdV3FishName').textContent=mem.name+' · سمكة '+n[i%5];$('fdV3FishDesc').textContent='لها شخصية مستقلة وتتغير ألفتها تدريجيًا مع تفاعلك.';const stats=$('fdV3FishStats');stats.replaceChildren();[['الفضول',a.curiosity],['الاجتماعية',a.sociability],['الجرأة',a.boldness],['ميل الإيقاع',a.tempoBias],['الألفة المكتسبة',mem.trust/100],['عدد التفاعلات',mem.interactions]].forEach(([label,val])=>{const row=document.createElement('div');row.className='fdv3-stat';const l=document.createElement('span');l.textContent=label;const r=document.createElement('strong');r.textContent=label==='عدد التفاعلات'?String(val):Number.isFinite(val)?Math.round(val*100)+'%':'—';row.append(l,r);stats.append(row)});$('fdV3FishCard').hidden=false}
  function fitFx(){if(!state.fx)return;const d=Math.min(devicePixelRatio||1,1.5);state.fx.width=Math.round(innerWidth*d);state.fx.height=Math.round(innerHeight*d);state.fx.style.width='100%';state.fx.style.height='100%';state.fxctx.setTransform(d,0,0,d,0,0)}
  function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
  function activeQuran(){return typeof quranMode!=='undefined'&&quranMode}
  function sendShared(action,extra={}){try{if(typeof fishSend==='function'&&typeof fishConnected!=='undefined'&&fishConnected)fishSend(Object.assign({type:'fd-interaction',action},extra))}catch(_){}}
- function addFood(x,y,count=9,share=true){for(let i=0;i<count;i++)state.food.push({x:x+(Math.random()-.5)*38,y:y+(Math.random()-.5)*30,vx:(Math.random()-.5)*.7,vy:-.2-Math.random()*.7,r:2.2+Math.random()*2.2,life:16+Math.random()*8});bump('feeds');if(share)sendShared('feed',{x:x/Math.max(1,W),y:y/Math.max(1,H),count});toast('🫧 الطعام ظهر في الماء… راقب الأسماك وهي تقترب')}
+ function addFood(x,y,count=9,share=true){for(let i=0;i<count;i++)state.food.push({x:x+(Math.random()-.5)*38,y:y+(Math.random()-.5)*30,vx:(Math.random()-.5)*.7,vy:-.2-Math.random()*.7,r:2.2+Math.random()*2.2,life:16+Math.random()*8});bump('feeds');if(share)sendShared('feed',{x:x/Math.max(1,W),y:y/Math.max(1,H),count});memoryEntry('feeding','أُلقي الطعام في الماء','اقتربت الأسماك من الطعام وبدأت البحث عنه.',1);toast('🫧 الطعام ظهر في الماء… راقب الأسماك وهي تقترب')}
  function feedCenter(){if(activeQuran()){toast('التفاعل متوقف أثناء وضع القرآن');return}addFood((typeof W==='number'?W:innerWidth)*.5,(typeof H==='number'?H:innerHeight)*.56,15)}
- function startCurrent(x1,y1,x2,y2,share=true){if(activeQuran())return;state.flow={x1,y1,x2,y2,life:5.2,max:5.2};bump('currents');if(share)sendShared('current',{x1:x1/Math.max(1,W),y1:y1/Math.max(1,H),x2:x2/Math.max(1,W),y2:y2/Math.max(1,H)});toast('🌊 تيار مائي جديد يؤثر على حركة المحيط')}
- function knockGlass(x,y,share=true){if(activeQuran())return;state.ripples.push({x,y,r:8,life:1.1});for(const f of fish){if(!f||f.hidden||f.departing)continue;const dx=f.x-x,dy=f.y-y,d=Math.hypot(dx,dy)||1;if(d<260){const power=(1-d/260)*.9;f.vx+=dx/d*power;f.vy+=dy/d*power;if(f.agent){f.agent.state='explore';f.agent.nextThink=performance.now()+900}}}for(let i=0;i<10;i++)state.particles.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,life:.7,color:'#a7efff'});if(share)sendShared('knock',{x:x/Math.max(1,W),y:y/Math.max(1,H)});toast('🔔 استجابت الأسماك لطرقة خفيفة على الزجاج')}
+ function startCurrent(x1,y1,x2,y2,share=true){if(activeQuran())return;state.flow={x1,y1,x2,y2,life:5.2,max:5.2};bump('currents');memoryEntry('current','صنعت تيارًا مائيًا','تغير اتجاه حركة الأسماك مع التيار.',1);if(share)sendShared('current',{x1:x1/Math.max(1,W),y1:y1/Math.max(1,H),x2:x2/Math.max(1,W),y2:y2/Math.max(1,H)});toast('🌊 تيار مائي جديد يؤثر على حركة المحيط')}
+ function knockGlass(x,y,share=true){if(activeQuran())return;state.ripples.push({x,y,r:8,life:1.1});for(const f of fish){if(!f||f.hidden||f.departing)continue;const dx=f.x-x,dy=f.y-y,d=Math.hypot(dx,dy)||1;if(d<260){const power=(1-d/260)*.9;f.vx+=dx/d*power;f.vy+=dy/d*power;if(f.agent){f.agent.state='explore';f.agent.nextThink=performance.now()+900}}}for(let i=0;i<10;i++)state.particles.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,life:.7,color:'#a7efff'});if(share)sendShared('knock',{x:x/Math.max(1,W),y:y/Math.max(1,H)});memoryEntry('interaction','طرقة على زجاج المحيط','استجابت الأسماك للموجة الصوتية الافتراضية.',1);toast('🔔 استجابت الأسماك لطرقة خفيفة على الزجاج')}
  window.addEventListener('fish-dance-remote-interaction',e=>{const d=e.detail||{};if(d.action==='feed')addFood(Math.max(0,Math.min(1,Number(d.x)||0))*W,Math.max(0,Math.min(1,Number(d.y)||0))*H,Math.max(1,Math.min(20,Number(d.count)||8)),false);else if(d.action==='current')startCurrent((Number(d.x1)||0)*W,(Number(d.y1)||0)*H,(Number(d.x2)||1)*W,(Number(d.y2)||.5)*H,false);else if(d.action==='knock')knockGlass((Number(d.x)||.5)*W,(Number(d.y)||.5)*H,false);else if(d.action==='visitor'){if(!state.visitors.some(v=>v.id===d.id)){state.visitors.push({id:String(d.id||'moon_jelly'),x:(Number(d.x)||.5)*W,y:(Number(d.y)||.4)*H,vx:(Number(d.vx)||.2)*W,vy:0,phase:Math.random()*6.28,life:25,found:false})}}else if(d.action==='discovery'){if(visitors.some(v=>v.id===d.id)&&!state.discoveries.includes(d.id)){state.discoveries.push(d.id);save();toast('🐚 صديقك اكتشف: '+visitors.find(v=>v.id===d.id).name);checkAchievements()}}});
- function spawnVisitor(force=false){if(activeQuran()||document.hidden||!state.fx)return false;const now=Date.now();if(!force&&now-state.lastRare<85000)return false;if(state.visitors.length>=2)return false;state.lastRare=now;const pool=visitors.filter(v=>!state.discoveries.includes(v.id)),choices=pool.length?pool:visitors,weights={moon_jelly:42,manta:27,seahorse:20,turtle:8,glow_ray:3};let pick=Math.random()*choices.reduce((n,v)=>n+(weights[v.id]||1),0),v=choices[0];for(const item of choices){pick-=(weights[item.id]||1);if(pick<=0){v=item;break}}const side=Math.random()<.5?-1:1;const visitor={id:v.id,x:side<0?-55:innerWidth+55,y:innerHeight*(.22+Math.random()*.48),vx:-side*(.35+Math.random()*.35),vy:(Math.random()-.5)*.15,phase:Math.random()*6.28,life:28+Math.random()*10,found:false};state.visitors.push(visitor);if(!force)sendShared('visitor',{id:v.id,x:visitor.x/Math.max(1,W),y:visitor.y/Math.max(1,H),vx:visitor.vx/Math.max(1,W)});bump('rareEvents');bump('events');toast('✨ حركة غير مألوفة في الأعماق… ابحث عن الزائر!');return true}
- function discover(v,share=true){if(!v||v.found)return;v.found=true;if(!state.discoveries.includes(v.id)){state.discoveries.push(v.id);if(share)sendShared('discovery',{id:v.id});save();const data=visitors.find(x=>x.id===v.id);toast('🎉 اكتشفت: '+(data?.name||'كائن بحري جديد'));checkAchievements();renderDiscoveries()} }
+ function spawnVisitor(force=false){if(activeQuran()||document.hidden||!state.fx)return false;const now=Date.now();if(!force&&now-state.lastRare<85000)return false;if(state.visitors.length>=2)return false;state.lastRare=now;const pool=visitors.filter(v=>!state.discoveries.includes(v.id)),choices=pool.length?pool:visitors,weights={moon_jelly:42,manta:27,seahorse:20,turtle:8,glow_ray:3};let pick=Math.random()*choices.reduce((n,v)=>n+(weights[v.id]||1),0),v=choices[0];for(const item of choices){pick-=(weights[item.id]||1);if(pick<=0){v=item;break}}const side=Math.random()<.5?-1:1;const visitor={id:v.id,x:side<0?-55:innerWidth+55,y:innerHeight*(.22+Math.random()*.48),vx:-side*(.35+Math.random()*.35),vy:(Math.random()-.5)*.15,phase:Math.random()*6.28,life:28+Math.random()*10,found:false};state.visitors.push(visitor);if(!force)sendShared('visitor',{id:v.id,x:visitor.x/Math.max(1,W),y:visitor.y/Math.max(1,H),vx:visitor.vx/Math.max(1,W)});bump('rareEvents');bump('events');memoryEntry('visitor','ظهر زائر نادر في الأعماق','هناك كائن جديد يعبر المشهد؛ اقترب منه لاكتشافه.',4);toast('✨ حركة غير مألوفة في الأعماق… ابحث عن الزائر!');return true}
+ function discover(v,share=true){if(!v||v.found)return;v.found=true;if(!state.discoveries.includes(v.id)){state.discoveries.push(v.id);if(share)sendShared('discovery',{id:v.id});save();const data=visitors.find(x=>x.id===v.id);memoryEntry('discovery','اكتشاف جديد: '+(data?.name||'كائن بحري'),'أُضيف هذا الزائر إلى موسوعة محيطك.',5);toast('🎉 اكتشفت: '+(data?.name||'كائن بحري جديد'));checkAchievements();renderDiscoveries()} }
  function nearestFish(p){let best=null,dist=Infinity;for(const f of fish){if(!f||f.hidden||f.departing)continue;const d=Math.hypot(f.x-p.x,f.y-p.y);if(d<dist){dist=d;best=f}}return dist<Math.max(28,(best?.sz||1)*27)?best:null}
- function pullFish(p,power=1){for(const f of fish){if(!f||f.hidden||f.departing)continue;const dx=p.x-f.x,dy=p.y-f.y,d=Math.hypot(dx,dy)||1;if(d<210){const a=f.agent||{},strength=(1-d/210)*(.42+(a.curiosity||.5)*.3)*power;f.vx+=dx/d*strength;f.vy+=dy/d*strength;if(a){a.targetX=p.x;a.targetY=p.y;a.state='play';a.nextThink=performance.now()+950}}}}
+ function pullFish(p,power=1){for(const f of fish){if(!f||f.hidden||f.departing)continue;const dx=p.x-f.x,dy=p.y-f.y,d=Math.hypot(dx,dy)||1;if(d<210){const a=f.agent||{},mem=fishMemory(f),bond=1+Math.min(100,Number(mem?.trust)||0)/350,strength=(1-d/210)*(.42+(a.curiosity||.5)*.3)*power*bond;f.vx+=dx/d*strength;f.vy+=dy/d*strength;if(a){a.targetX=p.x;a.targetY=p.y;a.state='play';a.nextThink=performance.now()+950}}}}
  function interact(e){if(!$('fdIntro').hidden||!$('fdDiscoveries').hidden||$('fdV3Panel')&&!$('fdV3Panel').hidden||activeQuran())return;const p=point(e);state.lastPointer=p;state.dragging=false;pullFish(p,1.25);bump('touches');for(let i=0;i<6;i++)state.particles.push({x:p.x,y:p.y,vx:(Math.random()-.5)*2,vy:(Math.random()-.5)*2,life:.55,color:'#9defff'});
   const now=Date.now();if(now-state.lastTap<370){addFood(p.x,p.y,8);state.lastTap=0;return}state.lastTap=now;
   const visitor=state.visitors.find(v=>Math.hypot(v.x-p.x,v.y-p.y)<52);if(visitor){discover(visitor);return}
-  const f=nearestFish(p);if(f){openFish(f)}
+  const f=nearestFish(p);if(f){rememberFish(f,'touch');openFish(f)}
  }
  canvas.addEventListener('pointerdown',e=>{if(!$('fdIntro').hidden||!$('fdDiscoveries').hidden||$('fdV3Panel')&&!$('fdV3Panel').hidden||$('fdV3FishCard')&&!$('fdV3FishCard').hidden)return;if(activeQuran())return;state.lastPointer=point(e);state.pointerStart={...state.lastPointer};state.dragging=false;interact(e)},{passive:true});
  canvas.addEventListener('pointermove',e=>{if(!state.lastPointer||activeQuran())return;const p=point(e);if(Math.hypot(p.x-state.lastPointer.x,p.y-state.lastPointer.y)>8)state.dragging=true;pullFish(p,.58);state.lastPointer=p},{passive:true});
  const endPointer=e=>{if(state.pointerStart&&state.dragging&&!activeQuran()){const p=point(e);if(Math.hypot(p.x-state.pointerStart.x,p.y-state.pointerStart.y)>55)startCurrent(state.pointerStart.x,state.pointerStart.y,p.x,p.y)}state.lastPointer=null;state.pointerStart=null;state.dragging=false};window.addEventListener('pointerup',endPointer,{passive:true});window.addEventListener('pointercancel',()=>{state.lastPointer=null;state.dragging=false});
- function updateFood(dt){for(let i=state.food.length-1;i>=0;i--){const p=state.food[i];p.life-=dt;p.vy-=.015*dt*60;p.x+=p.vx*dt*60;p.y+=p.vy*dt*60;p.vx*=.99;p.vy*=.99;let eater=null,near=Infinity;for(const f of fish){if(!f||f.hidden||f.departing)continue;const d=Math.hypot(f.x-p.x,f.y-p.y);if(d<near){near=d;eater=f}}if(eater&&near<Math.max(12,eater.sz*10)){state.food.splice(i,1);eater._fdSatiety=Math.min(1,(Number(eater._fdSatiety)||.45)+.22);bump('foodEaten');if(eater.agent){eater.agent.state='play';eater.agent.nextThink=performance.now()+1800}continue}if(p.life<=0||p.y<-20){state.food.splice(i,1);state.ecology.waterQuality=Math.max(0,state.ecology.waterQuality-.45);continue}if(eater&&near<230){const dx=eater.x-p.x,dy=eater.y-p.y,d=Math.max(1,near);p.vx+=dx/d*.025*dt*60;p.vy+=dy/d*.025*dt*60;eater.vx-=dx/d*.008*dt*60;eater.vy-=dy/d*.008*dt*60}}}
+ function updateFood(dt){for(let i=state.food.length-1;i>=0;i--){const p=state.food[i];p.life-=dt;p.vy-=.015*dt*60;p.x+=p.vx*dt*60;p.y+=p.vy*dt*60;p.vx*=.99;p.vy*=.99;let eater=null,near=Infinity;for(const f of fish){if(!f||f.hidden||f.departing)continue;const d=Math.hypot(f.x-p.x,f.y-p.y);if(d<near){near=d;eater=f}}if(eater&&near<Math.max(12,eater.sz*10)){state.food.splice(i,1);eater._fdSatiety=Math.min(1,(Number(eater._fdSatiety)||.45)+.22);rememberFish(eater,'feed');bump('foodEaten');if((Number(state.stats.foodEaten)||0)%5===0)memoryEntry('feeding','وجبة جماعية في المحيط','الأسماك استهلكت خمس حبات طعام إضافية.',2);if(eater.agent){eater.agent.state='play';eater.agent.nextThink=performance.now()+1800}continue}if(p.life<=0||p.y<-20){state.food.splice(i,1);state.ecology.waterQuality=Math.max(0,state.ecology.waterQuality-.45);continue}if(eater&&near<230){const dx=eater.x-p.x,dy=eater.y-p.y,d=Math.max(1,near);p.vx+=dx/d*.025*dt*60;p.vy+=dy/d*.025*dt*60;eater.vx-=dx/d*.008*dt*60;eater.vy-=dy/d*.008*dt*60}}}
  function updateFlow(dt){if(!state.flow)return;const f=state.flow;f.life-=dt;if(f.life<=0){state.flow=null;return}const dx=f.x2-f.x1,dy=f.y2-f.y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;for(const fishy of fish){if(!fishy||fishy.hidden||fishy.departing)continue;const px=fishy.x-f.x1,py=fishy.y-f.y1,t=Math.max(0,Math.min(1,(px*dx+py*dy)/(len*len))),cx=f.x1+dx*t,cy=f.y1+dy*t,d=Math.hypot(fishy.x-cx,fishy.y-cy);if(d<150){const force=(1-d/150)*.035*dt*60;fishy.vx+=dx/len*force+nx*force*.25;fishy.vy+=dy/len*force+ny*force*.25;if(fishy.agent)fishy.agent.state='drift'}}}
  function drawVisitor(c,v,t){const def=visitors.find(x=>x.id===v.id);if(!def)return;c.save();c.translate(v.x,v.y+Math.sin(t*.0015+v.phase)*9);c.shadowBlur=20;c.shadowColor=def.color;c.fillStyle=def.color;c.globalAlpha=.92;c.strokeStyle=def.color;c.lineWidth=1.2;c.globalAlpha=.28;c.beginPath();c.arc(0,0,29+Math.sin(t*.002+v.phase)*4,0,Math.PI*2);c.stroke();c.globalAlpha=.92;
   if(v.id==='moon_jelly'){c.beginPath();c.ellipse(0,0,19,15,0,Math.PI,Math.PI*2);c.lineTo(19,0);c.quadraticCurveTo(12,8,7,0);c.quadraticCurveTo(0,9,-7,0);c.quadraticCurveTo(-13,9,-19,0);c.fill();c.strokeStyle=def.color;c.lineWidth=2;for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(k*6,5);c.quadraticCurveTo(k*8+Math.sin(t*.002+k)*4,22,k*6+Math.sin(t*.001+k)*7,35);c.stroke()}}
@@ -2577,7 +2733,7 @@ document.querySelectorAll('[data-mushaf]').forEach(b=>b.addEventListener('click'
   else if(v.id==='turtle'){c.beginPath();c.ellipse(0,0,17,12,0,0,Math.PI*2);c.fill();for(const [x,y] of [[-17,-10],[17,-10],[-17,10],[17,10]]){c.beginPath();c.ellipse(x,y,7,3,.5,0,Math.PI*2);c.fill()}c.beginPath();c.arc(21,0,5,0,Math.PI*2);c.fill()}
   else{c.beginPath();c.ellipse(0,0,8,16,.15,0,Math.PI*2);c.fill();c.beginPath();c.arc(0,-17,5,0,Math.PI*2);c.fill();c.strokeStyle=def.color;c.lineWidth=3;c.beginPath();c.moveTo(4,4);c.quadraticCurveTo(20,12,9,22);c.stroke()}
   c.restore()}
- function drawFx(t,dt){const c=state.fxctx;if(!c)return;const w=innerWidth,h=innerHeight;c.clearRect(0,0,w,h);
+ function drawFx(t,dt){const c=state.fxctx;if(!c)return;const w=innerWidth,h=innerHeight;c.clearRect(0,0,w,h);if(!activeQuran()){updateWeather(dt);drawWeather(c,t,w,h);}
   if(state.dayCycle&&!activeQuran()){state.phase=(state.phase+dt/360)*1;const night=(Math.cos(state.phase*Math.PI*2)+1)/2;for(const f of fish){if(f)f._fdNight=night>.68}const alpha=.27*night;c.fillStyle='rgba(1,8,30,'+alpha+')';c.fillRect(0,0,w,h);if(night>.72&&!state._nightCounted){state._nightCounted=true;bump('nightVisits')}if(night<.45)state._nightCounted=false}
   updateFood(dt);updateFlow(dt);
   c.save();c.globalCompositeOperation='lighter';for(const p of state.food){c.fillStyle='rgba(255,205,125,.9)';c.shadowBlur=9;c.shadowColor='#ffd18b';c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.fill()}for(const p of state.particles){p.life-=dt;if(p.life<=0)continue;p.x+=p.vx*dt*60;p.y+=p.vy*dt*60;c.globalAlpha=Math.max(0,p.life*1.8);c.fillStyle=p.color;c.beginPath();c.arc(p.x,p.y,2.2,0,Math.PI*2);c.fill()}state.particles=state.particles.filter(p=>p.life>0);
@@ -2587,10 +2743,11 @@ document.querySelectorAll('[data-mushaf]').forEach(b=>b.addEventListener('click'
   for(let i=state.visitors.length-1;i>=0;i--){const v=state.visitors[i];v.x+=v.vx*dt*60;v.y+=v.vy*dt*60;v.phase+=dt;v.life-=dt;drawVisitor(c,v,t);if(v.life<=0||v.x<-100||v.x>w+100)state.visitors.splice(i,1)}
  }
  function loop(t){if(!state.lastFrame)state.lastFrame=t;const dt=Math.min(.05,(t-state.lastFrame)/1000);state.lastFrame=t;try{drawFx(t,dt)}catch(e){console.warn('FishDance FX:',e)}requestAnimationFrame(loop)}
- function environmentalEvent(){if(document.hidden||activeQuran()||!$('fdIntro').hidden)return;const now=Date.now();if(now-state.lastEvent<65000)return;state.lastEvent=now;const r=Math.random();if(r<.42){startCurrent(innerWidth*.15,innerHeight*.4,innerWidth*.85,innerHeight*.58);toast('🌊 تيار محيطي عابر غيّر اتجاه السباحة')}else if(r<.75){for(let i=0;i<28;i++)state.particles.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.4,vy:-.3-Math.random()*.4,life:3+Math.random()*3,color:'#8ef5e8'});toast('✨ ازدهار العوالق المضيئة!')}else{state.flow={x1:innerWidth*.5,y1:innerHeight*.1,x2:innerWidth*.5,y2:innerHeight*.9,life:3.5,max:3.5};toast('🫧 موجة هادئة تمر عبر المحيط')}bump('events')}
+ function environmentalEvent(){if(document.hidden||activeQuran()||!$('fdIntro').hidden)return;const now=Date.now();if(now-state.lastEvent<65000)return;state.lastEvent=now;const r=Math.random();if(r<.42){startCurrent(innerWidth*.15,innerHeight*.4,innerWidth*.85,innerHeight*.58);toast('🌊 تيار محيطي عابر غيّر اتجاه السباحة')}else if(r<.75){for(let i=0;i<28;i++)state.particles.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.4,vy:-.3-Math.random()*.4,life:3+Math.random()*3,color:'#8ef5e8'});toast('✨ ازدهار العوالق المضيئة!')}else{state.flow={x1:innerWidth*.5,y1:innerHeight*.1,x2:innerWidth*.5,y2:innerHeight*.9,life:3.5,max:3.5};toast('🫧 موجة هادئة تمر عبر المحيط')}bump('events');memoryEntry('environment','حدث بيئي في المحيط','تغيرت حركة الماء والعوالق داخل المشهد.',2)}
  function addActionButtons(){
   const target=$('worldTools'),oldButton=$('fdDiscoveryBtn');
-  if(oldButton)oldButton.onclick=renderDiscoveries;
+  if(oldButton)oldButton.onclick=renderAwards;
+  $('fdCollectionBtn')?.addEventListener('click',renderDiscoveries);
   addEcologyCard();
   if(target&&!$('fdV3DiscoverBtn')&&!oldButton){const b=document.createElement('button');b.id='fdV3DiscoverBtn';b.type='button';b.textContent='🐚 موسوعة وإنجازات';b.onclick=renderDiscoveries;target.append(b)}
   const memories=$('oceanMemories');
@@ -2616,13 +2773,15 @@ document.querySelectorAll('[data-mushaf]').forEach(b=>b.addEventListener('click'
   desc.insertAdjacentElement('afterend',card);updateEcology();
  }
  function setupIntro(){const intro=$('fdIntro'),next=$('fdIntroNext'),skip=$('fdIntroSkip'),scene=$('fdIntroScene');if(!intro||intro.dataset.fdV3)return;intro.dataset.fdV3='1';const slides=[
-  {e:'🌊🐠',h:'عالمك البحري يبدأ هنا',t:'محيط حي… تقدر تلمسه وتؤثر في حركته.'},
-  {e:'👆🫧',h:'المس الماء وتفاعل',t:'قرّب الأسماك، انقر مرتين لإلقاء الطعام، واسحب إصبعك لصنع تيار مائي.'},
-  {e:'🔎🏆',h:'اكتشف ما يخفيه المحيط',t:'قابل زوارًا نادرين، اجمع الاكتشافات، وافتح إنجازاتك.'}
+  {e:'🌊🐠',h:'محيطك له ذاكرة',t:'كل سمكة تتعرف عليك تدريجيًا، وعالمك يتغير مع مرور الوقت.'},
+  {e:'👆🫧',h:'المس الماء وتفاعل',t:'قرّب الأسماك، ألقِ الطعام، اصنع تيارًا، واكتشف استجابات مختلفة.'},
+  {e:'🌦️🗝️',h:'الطبيعة تخبئ أسرارًا',t:'طقس متغير، أحداث غير متوقعة، وأسرار تظهر بالتجربة.'},
+  {e:'📖📸',h:'احتفظ بأفضل لحظاتك',t:'سجل حياة المحيط يوثق الأحداث، والكاميرا تحفظ لقطات مميزة.'},
+  {e:'🤝🐠',h:'شارك المحيط مع أصدقائك',t:'أنشئ غرفة، ادعُ صديقًا، وشاركوا الاكتشافات والذكريات.'}
  ];const demoFish=[];['🐟','🐠','🐡'].forEach((emoji,i)=>{const node=document.createElement('span');node.className='fd-intro-fish';node.textContent=emoji;node.style.left=(14+i*31)+'%';node.style.top=(20+(i%2)*48)+'%';scene.append(node);demoFish.push(node)});scene.addEventListener('pointerdown',e=>{const r=scene.getBoundingClientRect(),x=Math.max(8,Math.min(88,(e.clientX-r.left)/r.width*100)),y=Math.max(12,Math.min(78,(e.clientY-r.top)/r.height*100));demoFish.forEach((node,i)=>{node.style.left=Math.max(3,Math.min(91,x+(i-1)*7))+'%';node.style.top=Math.max(8,Math.min(82,y+(i-1)*8))+'%'})});let index=0;const render=()=>{const x=slides[index];$('fdIntroEmoji').textContent=x.e;$('fdIntroTitle').textContent=x.h;$('fdIntroText').textContent=x.t;$('fdIntroDots').innerHTML=slides.map((_,i)=>'<i class="'+(i===index?'on':'')+'"></i>').join('');next.textContent=index===slides.length-1?'ابدأ الاستكشاف':'التالي'};const close=()=>{intro.hidden=true;document.body.classList.remove('fd-intro-open');try{localStorage.setItem(INTRO,'1')}catch(_){}};const show=()=>{index=0;render();intro.hidden=false;document.body.classList.add('fd-intro-open')};next.addEventListener('click',()=>{if(index<slides.length-1){index++;render()}else close()});skip.addEventListener('click',close);scene.addEventListener('click',()=>{if(index===1){$('fdIntroEmoji').textContent='🐠✨';$('fdIntroText').textContent='رأيت الاستجابة؟ داخل المحيط ستؤثر لمستك مباشرة في الأسماك.';scene.animate?.([{transform:'scale(1)'},{transform:'scale(1.025)'},{transform:'scale(1)'}],{duration:450})}});scene.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();scene.click()}});intro.addEventListener('click',e=>{if(e.target===intro)close()});const replay=$('fdReplayIntro');if(replay)replay.addEventListener('click',()=>{const guide=$('howToDialog');if(guide)guide.hidden=true;show()});try{if(localStorage.getItem(INTRO)!=='1')setTimeout(show,650)}catch(_){setTimeout(show,650)}
  }
 
- function install(){ensureStyles();makePanel();fitFx();addActionButtons();setupIntro();checkAchievements();state.stats.sessions=(Number(state.stats.sessions)||0)+1;save();requestAnimationFrame(loop);setInterval(()=>{if(Math.random()<.72)spawnVisitor(false);else environmentalEvent()},55000);setInterval(updateEcology,4500);setInterval(environmentalEvent,115000);window.addEventListener('resize',fitFx);document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('fdV3Panel'))$('fdV3Panel').hidden=true;if($('fdV3FishCard'))$('fdV3FishCard').hidden=true}})}
+ function install(){ensureStyles();makePanel();fitFx();addActionButtons();installNextFeatures();setupIntro();checkAchievements();state.stats.sessions=(Number(state.stats.sessions)||0)+1;save();requestAnimationFrame(loop);setInterval(()=>{if(Math.random()<.72)spawnVisitor(false);else environmentalEvent()},55000);setInterval(updateEcology,4500);setInterval(environmentalEvent,115000);window.addEventListener('resize',fitFx);document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('fdV3Panel'))$('fdV3Panel').hidden=true;if($('fdV3FishCard'))$('fdV3FishCard').hidden=true}})}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
 </script>
