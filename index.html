@@ -1749,7 +1749,8 @@ function curWord(L){const r=qWordIdx();let cur=Math.min(r.w,L.W2.length-1);
  if(!r.exact&&r.f>=0){const Ls=L.W2.map(w=>w.replace(/[^\u0621-\u064A\u0671-\u06D3]/g,'').length+1),T=Ls.reduce((a,b)=>a+b,0);let acc=0;cur=L.W2.length-1;for(let k=0;k<Ls.length;k++){acc+=Ls[k];if(acc/T>r.f){cur=k;break}}}return cur}
 
 // ---- أماكن السرب في السما ----
-function setSky(){A.sc.x=W/2;A.sc.y=-H*.37;A.sc.rx=W*.5;A.sc.ry=H*.19;A.ty=-H*.15}
+function setSky(){A.sc.x=W/2;A.sc.y=-H*.43;A.sc.rx=W*.5;A.sc.ry=H*.15;A.ty=-H*.15}
+function textZone(){const L=A.lay;if(!L)return{top:-H*.3,bot:0};const half=(L.lines.length-1)*L.lh*1.2/2+L.fs*1.2*1.1;return{top:A.ty-half-L.fs*1.8,bot:A.ty+half+L.fs*1.3}}
 function mvSpiral(i,tau){const u=i/((N-1)||1),S=A.sc,br=1+.2*sn(tau*.00046),r0=.4+.6*((u*7.31)%1),ang=u*TAU*2+r0*2.5+tau*.00027*(1.3-r0*.65);
  return[S.x+cs(ang)*S.rx*r0*br,S.y+sn(ang)*S.ry*r0*br+sn(tau*.0009+i)*4]}
 function mvEight(i,tau){const S=A.sc,a=tau*.00032+i/((N-1)||1)*TAU*1.7,d=1+sn(a)*sn(a),rr=1+((i%3)-1)*.07;return[S.x+S.rx*1.08*cs(a)/d*rr,S.y+S.ry*1.25*sn(a)*cs(a)/d*rr]}
@@ -1766,7 +1767,7 @@ function slotPos(i,tau){const m=A.mv,l=tau-m.t0;let p=mv(m.kind,i,tau,l,A.segLen
 function curSeg(tau){return tau<A.pl.Os?'':A.mv.kind}
 function nextMove(tau){A.pmv=A.mv;A.pmvLen=A.segLen;A.mvI=(A.mvI+1)%MV_LIST.length;const k=MV_LIST[A.mvI];A.mv={kind:k,t0:tau};A.segLen=MV_DUR[k];A.wantNext=false}
 // ---- مسار الصعود: تحت الماية ← السطح ← السما ----
-function mkPath(i,b){const P0=[b.x0,b.y0],S=[b.x0+(W/2-b.x0)*.1,0],E=slotPos(i,b.tl+b.dur),pts=[],L=[0];
+function mkPath(i,b){const P0=[b.x0,b.y0],S=[b.x0+(W/2-b.x0)*.1,0],E=slotPos(i,b.tl+b.dur),pts=[],L=[0];E[1]=Math.min(E[1],Math.min(-H*.05,textZone().top));
  const n1=14,n2=26,sw=(6+10*hsh(i))*(i%2?1:-1),C=[S[0]+(E[0]-S[0])*.22,S[1]-Math.max(120,H*.3)];
  for(let k=0;k<=n1;k++){const u=k/n1,e=sm(u);pts.push([lerp(P0[0],S[0],e)+sn(u*PI*2)*sw*(1-u*.4),lerp(P0[1],S[1],u)])}
  for(let k=1;k<=n2;k++){const u=k/n2,a=(1-u)*(1-u),bb=2*(1-u)*u,c=u*u;pts.push([a*S[0]+bb*C[0]+c*E[0],a*S[1]+bb*C[1]+c*E[1]])}
@@ -1828,7 +1829,7 @@ function stepBird(i,b,t,dt,tau){const f=fish[i],pl=A.pl,E=A.E0<1e8,ox=b.x,oy=b.y
  else if(tau<b.tl){const hv=sm(tau/pl.hush),hang=sn(tau*.0011+i*1.7)*1.6*hv;b.x=b.x0+sn(tau*.0007+i)*1.2*hv;b.y=b.y0+hang;b.a=b.a0+angD(b.a0,-PI/2)*lk;b.state=0;b.m=0}
  else if(tau<b.tl+b.dur&&tau<b.td){const u=cl((tau-b.tl)/b.dur),p=pathAt(b,u);b.x=p[0];b.y=p[1];b.state=1;spd=Math.hypot(b.x-ox,b.y-oy)/dt;
   b.a+=angD(b.a,p[2])*Math.min(1,dt*.006);if(!b.cr&&tau>=b.tc){b.cr=1;spawnCross(b.x,i)}}
- else if(tau<b.td){const sg=curSeg(tau),tg=slotPos(i,tau),k=1-Math.exp(-dt/(sg==='guard'?420:260));b.x+=(tg[0]-b.x)*k;b.y=Math.min(-H*.05,b.y+(tg[1]-b.y)*k);b.state=2;
+ else if(tau<b.td){const sg=curSeg(tau),tg=slotPos(i,tau),k=1-Math.exp(-dt/(sg==='guard'?420:260));b.x+=(tg[0]-b.x)*k;const zt=Math.min(-H*.05,textZone().top);b.y=Math.min(zt,b.y+(Math.min(tg[1],zt)-b.y)*k);b.state=2;
   const vx=(b.x-ox)/dt,vy=(b.y-oy)/dt;spd=Math.hypot(vx,vy);b.vx+=(vx-b.vx)*.2;b.vy+=(vy-b.vy)*.2;
   if(sg==='guard'&&spd<.06){hov=true;b.a+=angD(b.a,b.x<A.sc.x?0:PI)*Math.min(1,dt*.004)}
   else if(spd>.02){b.a+=angD(b.a,Math.atan2(b.vy*.62,b.vx))*Math.min(1,dt*.005)}}
@@ -1850,7 +1851,7 @@ function spawnCross(x,i){const t=A.t0+A.tau;A.rings.push({x,t0:t,life:3600,r:18}
  const cr=[];for(let k=0;k<9;k++){const a=-PI*.04+(k/8)*PI*1.08,pts=[[0,0]];let r=0,ang=a;for(let j=0;j<4;j++){r+=14+hsh(i*9+k*3+j)*30;ang+=(hsh(i+k*7+j)-.5)*.5;pts.push([cs(ang)*r,sn(ang)*r*.34-(j?0:0)])}cr.push(pts)}
  const dn=[];for(let k=0;k<6;k++){const a=PI/2+(k/5-.5)*1.5,pts=[[0,0]];let r=0,ang=a;for(let j=0;j<4;j++){r+=10+hsh(i*5+k+j)*22;ang+=(hsh(i*3+k*5+j)-.5)*.7;pts.push([cs(ang)*r,sn(ang)*r])}dn.push(pts)}
  A.cracks.push({x,t0:t,up:cr,dn});if(A.cracks.length>14)A.cracks.shift();
- const n=lowQ?7:14;for(let k=0;k<n&&A.drops.length<260;k++){const a=-PI/2+(hsh(i*13+k)-.5)*2.1,v=.2+hsh(i*7+k*3)*.5;A.drops.push({x:x+(hsh(k+i)-.5)*46,y:-2-hsh(k*5)*6,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:1.3+hsh(i+k*2.2)*2.6,ph:hsh(k*3.3+i)*6,free:0,rel:A.relT+hsh(i*4+k)*3200,tw:hsh(k+9)})}}
+ const n=lowQ?7:14;for(let k=0;k<n&&A.drops.length<260;k++){const a=-PI/2+(hsh(i*13+k)-.5)*2.1,v=.2+hsh(i*7+k*3)*.5;A.drops.push({x:x+(hsh(k+i)-.5)*46,y:-2-hsh(k*5)*6,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:1.3+hsh(i+k*2.2)*2.6,ph:hsh(k*3.3+i)*6,free:0,rel:A.tau+1200+hsh(i*4+k)*1800,tw:hsh(k+9)})}}
 function spawnSplash(x,i){const t=A.t0+A.tau;A.rings.push({x,t0:t,life:2600,r:20},{x,t0:t+160,life:2400,r:12});
  const n=lowQ?6:14;for(let k=0;k<n&&A.drops.length<300;k++){const a=-PI/2+(hsh(i*17+k)-.5)*1.6,v=.25+hsh(i*5+k)*.35;A.drops.push({x:x+(hsh(k)-.5)*20,y:-1,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:1.3+hsh(k+i)*2.4,ph:k,free:1,rel:0,tw:hsh(k)})}}
 function stepDrops(dt,t){const tau=A.tau;for(let k=A.drops.length-1;k>=0;k--){const d=A.drops[k];
@@ -1859,8 +1860,8 @@ function stepDrops(dt,t){const tau=A.tau;for(let k=A.drops.length-1;k>=0;k--){co
  else{const f=Math.exp(-dt*.0046);d.vx*=f;d.vy*=f;d.x+=d.vx*dt;d.y+=d.vy*dt+sn(t*.0013+d.ph)*.012*dt}}}
 let _drop=null;function dropSprite(){if(_drop)return _drop;const c=mkC(48,48),g=c.getContext('2d');let q=g.createRadialGradient(24,24,2,24,24,22);q.addColorStop(0,'rgba(190,230,255,.10)');q.addColorStop(.7,'rgba(200,236,255,.28)');q.addColorStop(.93,'rgba(255,255,255,.85)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.beginPath();g.arc(24,24,22,0,TAU);g.fill();
  q=g.createRadialGradient(16,15,0,16,15,9);q.addColorStop(0,'rgba(255,255,255,.95)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.beginPath();g.arc(16,15,9,0,TAU);g.fill();g.fillStyle='rgba(255,226,170,.5)';g.beginPath();g.ellipse(30,33,7,3,-.6,0,TAU);g.fill();return _drop=c}
-function drawDrops(t){if(!A.drops.length)return;const sp=dropSprite();for(const d of A.drops){const r=d.r*2.2;ctx.drawImage(sp,d.x-r,d.y-r,r*2,r*2);
- if(!d.free&&d.tw>.55){const g=Math.max(0,sn(t*.003+d.ph*4));if(g>.82)star(ctx,d.x-d.r*.35,d.y-d.r*.35,d.r*.9,(g-.82)*5)}}}
+function drawDrops(t){if(!A.drops.length)return;const sp=dropSprite(),Z=textZone();ctx.save();ctx.globalAlpha=.7;for(const d of A.drops){if(d.y>Z.top&&d.y<Z.bot&&A.txK>.3)continue;const r=d.r*2.2;ctx.drawImage(sp,d.x-r,d.y-r,r*2,r*2);
+ if(!d.free&&d.tw>.55){const g=Math.max(0,sn(t*.003+d.ph*4));if(g>.82)star(ctx,d.x-d.r*.35,d.y-d.r*.35,d.r*.9,(g-.82)*5)}};ctx.restore()}
 function drawWaterFx(t,k){const c=ctx;c.save();c.globalCompositeOperation='lighter';
  for(let i=A.rings.length-1;i>=0;i--){const r=A.rings[i],e=(t-r.t0)/r.life;if(e<0)continue;if(e>1){A.rings.splice(i,1);continue}const rx=r.r+e*(r.life*.075),a=(1-e)*(1-e)*.55;c.strokeStyle=`rgba(235,250,255,${a})`;c.lineWidth=1.3*(1-e)+.4;c.beginPath();c.ellipse(r.x,0,rx,rx*.13,0,0,TAU);c.stroke()}
  for(let i=A.cracks.length-1;i>=0;i--){const q=A.cracks[i],e=(t-q.t0)/3400;if(e>1){A.cracks.splice(i,1);continue}const a=Math.min(1,e*8)*(1-e)*(1-e)*.9,gr=Math.min(1,e*2.2);
@@ -1914,8 +1915,8 @@ function drawLanterns(t,fs){if(!A.lan.length)return;const c=ctx,g=glowSprite();c
  for(const l of A.lan){let p;
   if(l.st===0&&t<l.arr){const e=(t-l.t0)/(l.arr-l.t0),w=A.words[l.wi];if(!w)continue;const tx=w.x,ty=w.y-w.fs*.95;star(c,lerp(l.bx,tx,e*e*(3-2*e)),lerp(l.by,ty,e)-sn(e*PI)*36,3+2*e,.9);continue}
   p=lanPos(l,t);if(!p)continue;
-  const fl=.82+.18*sn(t*.007+l.wi*1.9),r=fs*(l.st>=2?.5:.66)*fl,a=l.st===3?cl(1-(t-l.dl)/1400)*.9:.95;
-  c.globalAlpha=a;c.drawImage(g,p[0]-r,p[1]-r,r*2,r*2);c.globalAlpha=a*.9;c.fillStyle='rgba(255,252,238,1)';c.beginPath();c.arc(p[0],p[1],Math.max(1.2,fs*.07),0,TAU);c.fill()}
+  const fl=.82+.18*sn(t*.007+l.wi*1.9),r=fs*(l.st>=2?.4:.34)*fl,a=l.st===3?cl(1-(t-l.dl)/1400)*.9:.95;
+  c.globalAlpha=a;c.drawImage(g,p[0]-r,p[1]-r,r*2,r*2);c.globalAlpha=a*.9;c.fillStyle='rgba(255,252,238,1)';c.beginPath();c.arc(p[0],p[1],Math.max(1,fs*.045),0,TAU);c.fill()}
  c.restore()}
 // مراية البحر: انعكاس السرب واللمبات
 function drawReflect(t,k){if(k<.3)return;const c=ctx,g=glowSprite();c.save();c.globalCompositeOperation='lighter';
