@@ -1607,7 +1607,7 @@ requestAnimationFrame(loop);
 <script id="romance">
 (function(){
 const sin=Math.sin,cos=Math.cos,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,sm=x=>{x=cl(x);return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k,hs=k=>{const x=sin(k*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
-let INT=.35;const tf=()=>Math.max(.6,Math.min(1.7,(bpm||100)/100)),barPh=t=>bpm?(((BRAIN.barBeat||0)+bp)/4)%1:(t*.00035)%1,A_=()=>.75+.5*INT;
+let INT=.35;ROM.I=()=>INT;const tf=()=>Math.max(.6,Math.min(1.7,(bpm||100)/100)),barPh=t=>bpm?(((BRAIN.barBeat||0)+bp)/4)%1:(t*.00035)%1,A_=()=>.75+.5*INT;
 /* ===== حركات جديدة للأوضاع العادية (كلها بتتأثر بطاقة الأغنية INT) ===== */
 const gV=()=>Math.min(W*.44/Math.ceil(N/2),Rr*.22),gA=()=>Math.min(W*.44/Math.ceil(N*.3),Rr*.22);
 const FV=(i,u,t)=>{const s=i%2?1:-1,k=(i+1)>>1,g=gV();return[cx+s*k*g*1.05,cy+Rr*.6-k*g*.95+sin(t*.003-k*.5)*5]};
@@ -1739,8 +1739,8 @@ ctx.globalCompositeOperation='lighter';const nF=lowQ?24:46;for(let q=0;q<nF;q++)
 ctx.restore()};
 const oStep=ROM.step;
 ROM.step=function(t,dt){oStep(t,dt);if(!ROM.act)return;ROM.heart=null;ROM.pulse=((ROM.sb===t||lastBeat===t)?1:(ROM.pulse||0)*Math.pow(.9,dt));
-const bar2=Math.floor((ROM.bar||0)/2),bar4=Math.floor((ROM.bar||0)/4),pool=INT<.5?CAL:ALL;
-for(let i=0;i<N;i++){const f=fish[i];if(!f)continue;const k=i>>1;f.di=i;f.pat=pool[(bar2+k*3+((hs(k)*7)|0))%pool.length];f.sty=INT<.4?[0,4,1][(bar4+k)%3]:(bar4+k)%5}};
+const bar2=Math.floor((ROM.bar||0)/2),bar4=Math.floor((ROM.bar||0)/4),pool=ROM.I()<.5?CAL:ALL;
+for(let i=0;i<N;i++){const f=fish[i];if(!f)continue;const k=i>>1;f.di=i;f.pat=pool[(bar2+k*3+((hs(k)*7)|0))%pool.length];f.sty=ROM.I()<.4?[0,4,1][(bar4+k)%3]:(bar4+k)%5}};
 ROM.target=function(i,t){const k=i>>1,sd=i&1?1:-1,c0=ROM.C[k],f=fish[i];if(!c0||!f)return null;
 if(ROM.ph==='hush'&&ROM.anc&&ROM.anc[i]){const a=ROM.anc[i];return[a[0]+sin(t*.001+i)*2,a[1]]}
 const n=P(),lead=!k,ph=ROM.ph,mp=cl((ROM.T-ROM.aloneD)/ROM.meetD),pw=ph==='alone'?0:ph==='meet'?(lead?mp:cl(mp*1.6-(k/n)*.6)):1,e=sm(pw);
