@@ -83,7 +83,7 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 @media(max-width:520px){.ui{width:calc(100% - 18px);bottom:calc(7px + env(safe-area-inset-bottom,0px));padding:10px;border-radius:19px;max-height:48dvh}.ui h1{font-size:1.45rem}.ui p{font-size:.78rem;margin-bottom:6px}.ui button,.ui label.btn{min-height:40px;padding:8px 11px;font-size:.82rem}.quick-actions{gap:6px;margin:5px 0 7px}.quick-actions button{flex:1 1 calc(50% - 6px);min-width:0}#fishLink{gap:5px!important}#fishLink button{flex:1}#qPanel{max-height:78dvh;overflow:auto;grid-template-columns:1fr 1fr;padding:11px 10px calc(12px + env(safe-area-inset-bottom,0px));gap:7px}#set{width:calc(100% - 24px);top:calc(8px + env(safe-area-inset-top,0px));padding:10px 12px}#set label{font-size:.82rem}#quranMode{min-height:44px}}
 @media(max-height:650px) and (max-width:520px){.ui{max-height:42dvh}.ui #msg{display:none}#qPanel{max-height:72dvh}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
-</style></head>
+#romanceMode{width:100%;min-height:44px;background:rgba(255,120,170,.16);border:1px solid rgba(255,150,190,.6);color:#ffe3ee;font-size:1rem}#romanceMode.active{background:#ff7aa8;color:#2a0615;box-shadow:0 0 18px rgba(255,120,170,.55)}</style></head>
 <body>
 <canvas id="c"></canvas>
 <div id="set" hidden>
@@ -128,6 +128,7 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
       <li><strong>شاهد الأسماك:</strong> حرّك إصبعك على الشاشة لتوجيهها ودفعها.</li>
       <li><strong>الكتابة والرسم:</strong> اكتب اسمًا في خانة الاسم واضغط ✍️، أو اختر وضع الدفع 👆 وتفاعل مع الأسماك.</li>
       <li><strong>الصوت:</strong> على الموبايل الأساسي فقط، اضغط «تفعيل هذا الموبايل» مرة واحدة بدون كلمة مرور، ثم اختر أغنية أو اسمح باستخدام المايك. ويمكن حفظ أغنية في مكتبتك Offline.</li>
+      <li><strong>وضع الرومانسي:</strong> اضغط «وضع الرومانسي» ثم شغّل أغنية هادئة؛ الأسماك ترقص أزواجًا في قصة من اللقاء للذروة للختام.</li>
       <li><strong>وضع القرآن:</strong> اضغط «وضع القرآن الروحاني»، ثم «لوحة القرآن» لاختيار القارئ وتشغيل التلاوة.</li>
       <li><strong>موبايلان معًا:</strong> اضغط «إنشاء غرفة» على الهاتف الأول، ثم اكتب كود الغرفة في الهاتف الثاني واضغط «انضمام».</li>
       <li><strong>الإعدادات:</strong> افتح ⚙️ لتغيير عدد الأسماك وحساسية المايك والبحر والإعدادات المتاحة.</li>
@@ -199,6 +200,7 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
     <button id="fishJoin" type="button">انضمام</button>
     <small id="fishStatus" role="status" aria-live="polite" style="width:100%;font-size:.78rem;opacity:.9">🐠 افتح الموقع على الموبايلين واربطهما بالكود</small>
   </div>
+  <div class="row"><button id="romanceMode" type="button" aria-pressed="false">💞 وضع الرومانسي</button></div>
   <div class="row quran-row">
     <button id="quranMode" type="button" aria-pressed="false">🤍 وضع القرآن الروحاني</button>
     <button id="qOpen" type="button" aria-expanded="false" aria-controls="qPanel">📖 لوحة القرآن</button>
@@ -235,7 +237,7 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H;let bgC;function renderScale(){const q=CFG.q||'auto';return q==='high'?Math.min(devicePixelRatio||1,2):q==='low'?1:Math.min(devicePixelRatio||1,1.5)}function rs(){const d=renderScale();W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);bgC=null}
-const R=Math.random,TAU=Math.PI*2,PI=Math.PI;
+const R=Math.random,TAU=Math.PI*2,PI=Math.PI;var ROM={on:false,act:false,maxSp:2.4,k:.03,d:.9};
 const SP=[['#ff7a2e','#ffd2a8','#ff5a1a',1],['#2f7bff','#9fd0ff','#ffd23a',0],['#ffd93b','#fff4b0','#ffb800',0],['#ff4f9a','#ffc2dc','#c23bff',0],['#26e0c8','#c6fff6','#0aa58f',0]];
 const CFG={n:54,s:1,e:'auto',t:'ocean',v:true,q:'auto',fx:70};try{Object.assign(CFG,JSON.parse(localStorage.getItem('fishCfg')||'{}'))}catch(e){}rs();addEventListener('resize',rs);
 let N=CFG.n;const fish=[];
@@ -262,7 +264,7 @@ let cx,cy,Rr,rot=0,bp=0,spd=1;
 
 // ===== وضع القرآن: الأسماك ترسم هيئة مصلٍّ في القيام والركوع والسجود =====
 let micStream=null,quranAutoOn=false;
-function setQuran(on,auto){quranMode=on;document.body.classList.toggle('quran-transition',on);quranAutoOn=on&&!!auto;const b=document.getElementById('quranMode');b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));document.getElementById('qNote').hidden=!quranAutoOn;}
+function setQuran(on,auto){if(on&&ROM.on&&ROM.set)ROM.set(false,true);quranMode=on;document.body.classList.toggle('quran-transition',on);quranAutoOn=on&&!!auto;const b=document.getElementById('quranMode');b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));document.getElementById('qNote').hidden=!quranAutoOn;}
 let quranMode=false,quranAuto=true,quranVoiceScore=0,quranQuiet=0,quranManualOffUntil=0;
 // حالات التفاعل البصري للتلاوة: نبضة عند بداية كل آية، وهدوء عند الوقف بين المقاطع.
 let qFormationPulse=0,qWaqfHold=false,qWaqfUntil=0,qResolvedReciter='',qReciterStyle=0;
@@ -867,9 +869,9 @@ function classify(dt){if(CFG.e!='auto'){if(emo!==CFG.e){emo=CFG.e}return}const b
 function scene(t){
  if(!bgC){bgC=document.createElement('canvas');bgC.width=cv.width;bgC.height=cv.height;const b=bgC.getContext('2d');b.setTransform(cv.width/W,0,0,cv.width/W,0,0);const g=b.createLinearGradient(0,0,0,H);const T=TH();g.addColorStop(0,T.g[0]);g.addColorStop(.55,T.g[1]);g.addColorStop(1,T.g[2]);b.fillStyle=g;b.fillRect(0,0,W,H);b.fillStyle=T.sand;b.beginPath();b.moveTo(0,H);for(let x=0;x<=W;x+=20)b.lineTo(x,H-28-Math.sin(x*.01)*10);b.lineTo(W,H);b.fill();bgExtra(b)}ctx.drawImage(bgC,-16-tX*14,-16-tY*14,W+32,H+32);
  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(180,240,255,'+TH().ray+')';for(let i=0;i<5;i++){const x=W*(i+.5)/5+Math.sin(t*.0003+i)*60;ctx.beginPath();ctx.moveTo(x-30,0);ctx.lineTo(x+30,0);ctx.lineTo(x+140,H*.8);ctx.lineTo(x-80,H*.8);ctx.fill()}
- if(dance>.2){const E=EMO[emo],hu=E.glow<0?hueG:E.glow,rg=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.min(W,H)*.6);rg.addColorStop(0,`hsla(${hu},90%,60%,${.15*dance+flash*.25})`);rg.addColorStop(1,'hsla(0,0%,0%,0)');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H)}
+ if(dance>.2){const E=EMO[emo],hu=ROM.act?338:E.glow<0?hueG:E.glow,rg=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.min(W,H)*.6);rg.addColorStop(0,`hsla(${hu},90%,60%,${.15*dance+flash*.25})`);rg.addColorStop(1,'hsla(0,0%,0%,0)');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H)}
  // أضواء حفلة ناعمة تتبدل مع الإيقاع ولا تعمل في وضع القرآن.
- if(musicSegment==='party'&&dance>.28){ctx.save();ctx.globalCompositeOperation='screen';const a=.025+dance*.045+musicPulse*.035;for(let k=0;k<4;k++){const x=(k+.5)/4*W+Math.sin(t*.0012+k*2.1)*W*.08;ctx.fillStyle=`hsla(${(hueG+k*82)%360},95%,65%,${a})`;ctx.beginPath();ctx.moveTo(x-12,0);ctx.lineTo(x+12,0);ctx.lineTo(x+W*.16,H*.68);ctx.lineTo(x-W*.16,H*.68);ctx.closePath();ctx.fill()}if(t<musicDropUntil){ctx.strokeStyle=`rgba(255,245,220,${.08+musicPulse*.08})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,Math.min(W,H)*(.12+bp*.5),0,TAU);ctx.stroke()}ctx.restore()}
+ if(musicSegment==='party'&&dance>.28&&!ROM.act){ctx.save();ctx.globalCompositeOperation='screen';const a=.025+dance*.045+musicPulse*.035;for(let k=0;k<4;k++){const x=(k+.5)/4*W+Math.sin(t*.0012+k*2.1)*W*.08;ctx.fillStyle=`hsla(${(hueG+k*82)%360},95%,65%,${a})`;ctx.beginPath();ctx.moveTo(x-12,0);ctx.lineTo(x+12,0);ctx.lineTo(x+W*.16,H*.68);ctx.lineTo(x-W*.16,H*.68);ctx.closePath();ctx.fill()}if(t<musicDropUntil){ctx.strokeStyle=`rgba(255,245,220,${.08+musicPulse*.08})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,Math.min(W,H)*(.12+bp*.5),0,TAU);ctx.stroke()}ctx.restore()}
  ctx.restore();
  ctx.lineCap='round';ctx.lineWidth=7;for(const w of weeds){ctx.strokeStyle=TH().weed[w.c];ctx.beginPath();ctx.moveTo(w.x,H-25);for(let k=1;k<=6;k++)ctx.lineTo(w.x+Math.sin(t*.0015*spd+w.p+k*.6)*k*4*(1+bass*2*dance),H-25-w.h*k/6);ctx.stroke()}
  if((CFG.fx??70)>0){ctx.save();ctx.globalAlpha=(CFG.fx??70)/100*.38;ctx.fillStyle='#b9f3ff';for(const p of marineParticles){p.y-=p.v*(.45+level*1.5);p.x+=Math.sin(t*.00045+p.p)*.16;if(p.y<-4){p.y=H+4;p.x=R()*W}ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill()}ctx.restore()}
@@ -900,8 +902,8 @@ function drawFishFx(f,i,t,dt){const u=i/(N-1||1);if(!quranMode)return;
  if(false&&f.wg>.02){const g=f.wg,rr=26*f.sz*(f.qd||1)*(1.4-g*.4);ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,rr);gr.addColorStop(0,`rgba(255,248,225,${g*.9})`);gr.addColorStop(1,'rgba(255,220,150,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(f.x,f.y,rr,0,TAU);ctx.fill();
   ctx.strokeStyle=`rgba(255,250,235,${g*.8})`;ctx.lineWidth=1.2;const L=rr*1.1;ctx.beginPath();ctx.moveTo(f.x-L,f.y);ctx.lineTo(f.x+L,f.y);ctx.moveTo(f.x,f.y-L);ctx.lineTo(f.x,f.y+L);ctx.stroke();ctx.restore();f.wg-=.022*dt}}
 function qTrail(f){if(!quranMode||lowQ||f.tr.length<6)return;ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';const n=f.tr.length/2;for(let q=1;q<n;q++){const a=q/n;ctx.strokeStyle=`rgba(255,215,140,${a*.42})`;ctx.lineWidth=(1+a*2.6)*f.sz*(f.qd||1);ctx.beginPath();ctx.moveTo(f.tr[q*2-2],f.tr[q*2-1]);ctx.lineTo(f.tr[q*2],f.tr[q*2+1]);ctx.stroke()}ctx.restore()}
-function drawFish0(f,hu){{const T=(qA&&isFinite(f.qdT))?f.qdT:1,Q=isFinite(f.qd)?f.qd:1;f.qd=Q+(T-Q)*.06}const s=f.sz*f.qd*(1+bass*EMO[emo].pl*dance),[body,belly,fin,stripe]=f.s,w=Math.sin(f.ph)*(qA?1.7:1);
- ctx.save();if(false&&quranMode&&qFx.k==='ikhfa'){const e=performance.now()-qFx.t;if(e>=0&&e<900)ctx.globalAlpha*=1-.5*Math.sin(e/900*Math.PI)}ctx.translate(f.x,f.y);ctx.rotate(f.a);if(qA)ctx.rotate(Math.sin(f.ph-.9)*.07);if(Math.cos(f.a)<0)ctx.scale(1,-1);ctx.scale(s,s);
+function drawFish0(f,hu){{const T=(qA&&isFinite(f.qdT))?f.qdT:1,Q=isFinite(f.qd)?f.qd:1;f.qd=Q+(T-Q)*.06}const s=f.sz*f.qd*(f.rz||1)*(1+bass*EMO[emo].pl*dance),[body,belly,fin,stripe]=f.s,w=Math.sin(f.ph)*(qA?1.7:1);
+ ctx.save();if(f.ra<1)ctx.globalAlpha=f.ra;if(false&&quranMode&&qFx.k==='ikhfa'){const e=performance.now()-qFx.t;if(e>=0&&e<900)ctx.globalAlpha*=1-.5*Math.sin(e/900*Math.PI)}ctx.translate(f.x,f.y);ctx.rotate(f.a);if(qA)ctx.rotate(Math.sin(f.ph-.9)*.07);if(Math.cos(f.a)<0)ctx.scale(1,-1);ctx.scale(s,s);
  if(dance>.3&&!lowQ){ctx.fillStyle=`hsla(${hu},100%,60%,${.2*dance+bass*.2})`;ctx.beginPath();ctx.ellipse(0,0,22+bass*10,13+bass*6,0,0,TAU);ctx.fill()}
  ctx.fillStyle=fin;ctx.beginPath();ctx.moveTo(-12,0);ctx.quadraticCurveTo(-20,w*3,-27,-9+w*5);ctx.quadraticCurveTo(-22,w*4,-27,9+w*5);ctx.quadraticCurveTo(-20,w*3,-12,0);ctx.fill();
  ctx.beginPath();ctx.moveTo(-6,-7);ctx.quadraticCurveTo(0,-15,7,-8);ctx.fill();
@@ -1132,7 +1134,7 @@ function tNext(){const t=tQ.shift();if(!t){tBusy=0;return}tBusy=1;$T.textContent
 // --- Drop: تجمع نص ثانية ثم انفجار ---
 let dropT=-1e9,dropFired=1,lvF=0,lvS=0;
 function dropCheck(t){lvF+=(level-lvF)*.25;lvS+=(level-lvS)*.008;
- if(!dropFired&&t-dropT>520){dropFired=1;BRAIN.drop(t);jumpD();burst=3;flash=2;shake=22;for(let k=0;k<5;k++)shock.push({r:Math.min(W,H)*.04*k,a:1,h:(hueG+k*60)%360});try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}}
+ if(!dropFired&&t-dropT>520){dropFired=1;BRAIN.drop(t);jumpD();if(!ROM.act){burst=3;flash=2;shake=22}for(let k=0;k<5;k++)shock.push({r:Math.min(W,H)*.04*k,a:1,h:(hueG+k*60)%360});try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}}
  if(qA||dance<.5||t-dropT<9000)return;if(lvS>.04&&lvF>.28&&lvF>lvS*1.6){dropT=t;dropFired=0}}
 function gather(i,t){const a=i*2.4+t*.004,r=Math.min(W,H)*.05*Math.sqrt((i+1)/N);return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]}
 // --- الإمالة ---
@@ -1154,7 +1156,7 @@ function drawOceanMood(t){if(!ambOn||quranMode)return;ctx.save();ctx.globalCompo
 // --- المقدمة أول مرة ---
 let introOn=false,introEnd=0,introPts=[];
 function introStart(){try{if(localStorage.getItem('fishIntro1'))return;localStorage.setItem('fishIntro1','1')}catch(e){}introOn=true;introEnd=performance.now()+4500;introPts=textPoints('أهلاً');['أهلاً بيك 🐟','☰ بيفتح القائمة: أغاني، قرآن، وربط موبايلين','شغّل أغنية أو المايك 🎤 والسمك يرقص عليها','ميّل الموبايل… والمية هتتحرك معاك'].forEach((x,k)=>setTimeout(()=>toast(x),400+k*3300))}
-function fxTarget(i,t){if(introOn){if(t>introEnd)introOn=false;else{const p=introPts[i]||[0,0],s=Math.min(W,H)*.75;return[cx+p[0]*s,cy+p[1]*s]}}if(t-dropT<520)return gather(i,t);
+function fxTarget(i,t){if(introOn){if(t>introEnd)introOn=false;else{const p=introPts[i]||[0,0],s=Math.min(W,H)*.75;return[cx+p[0]*s,cy+p[1]*s]}}if(t-dropT<520)return gather(i,t);if(ROM.act&&ROM.target&&mv!=='text'&&mv!=='draw'&&mv!=='lead'){const rr=ROM.target(i,t);if(rr&&isFinite(rr[0])&&isFinite(rr[1]))return rr}
  if(an&&dance>.3&&!qA&&mv!=='text'&&mv!=='draw'&&mv!=='lead'){const tw=BRAIN.clock+1000,k=(t-BRAIN.blendT)/BRAIN.blendMs;const cur=target(mv,i,tw);
   if(k<1&&BRAIN.prev&&BRAIN.prev!==mv){const a=target(BRAIN.prev,i,tw),e=k*k*(3-2*k);if(a&&isFinite(a[0])&&isFinite(a[1]))return[a[0]+(cur[0]-a[0])*e,a[1]+(cur[1]-a[1])*e]}return cur}
  return target(mv,i,t)}
@@ -1547,7 +1549,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  const beat=an&&dance>.12&&t-lastBeat>220&&((bass>Math.max(.095,bavg*1.12)&&onR>.035)||(onR>.16&&bass>.07));
  if(beat){const iv=t-lastBeat;if(iv>250&&iv<1500){ints.push(iv);if(ints.length>20)ints.shift();const so=[...ints].sort((a,b)=>a-b);let v=60000/so[so.length>>1];while(v<75)v*=2;while(v>170)v/=2;bpm=Math.round(v)}
   lastBeat=t;beatN++;BRAIN.beat(t);if(!quranMode&&dance>.5&&bass>.4&&BRAIN.lv>=3&&BRAIN.barBeat===0)fishJump(t,1);if(beatN%4===0){for(let z=0;z<Math.min(N,24);z++){const f=fish[(z*7)%N];if(f)f.glow=Math.max(f.glow||0,.35+bass*.35)}}
-  if(emo!='sad'){flash=1;burst=E.pl*2.5;shake=E.shk*dance;if(emo!='calm')shock.push({r:R0*.3,a:1,h:hueG});const c=emo=='hype'?12:emo=='happy'?6:2;for(let k=0;k<c;k++){const q=R()*TAU;sparks.push({x:cx+Math.cos(q)*R0,y:cy+Math.sin(q)*R0,vx:Math.cos(q)*4,vy:Math.sin(q)*4,l:1,h:(hueG+k*30)%360})}}
+  if(emo!='sad'&&!ROM.act){flash=1;burst=E.pl*2.5;shake=E.shk*dance;if(emo!='calm')shock.push({r:R0*.3,a:1,h:hueG});const c=emo=='hype'?12:emo=='happy'?6:2;for(let k=0;k<c;k++){const q=R()*TAU;sparks.push({x:cx+Math.cos(q)*R0,y:cy+Math.sin(q)*R0,vx:Math.cos(q)*4,vy:Math.sin(q)*4,l:1,h:(hueG+k*30)%360})}}
   if(dance>.5&&musicSegment!=='soft'&&beatN%4===0){musicPulse=1;for(let z=0;z<Math.min(N,36);z++){const f=fish[(z*11)%N];if(f){f.glow=Math.max(f.glow||0,.22+bass*.28);f.vy-=Math.min(1.8,bass*1.2)}}}if(dance>.5&&musicSegment==='party'&&BRAIN.barBeat===0&&BRAIN.bar%8===0)jumpD()}
  if(dance>.5)classify(dt);dropCheck(t);tiltStep();ambStep(t);
  if(mv=='text'&&names.length>1){nmT+=dt;if(nmT>220){nmT=0;nameI++;tPts=textPoints(names[nameI%names.length]);mvT=-900}}
@@ -1560,11 +1562,11 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  flash*=.88;burst*=.86;shake*=.85;hueG=(hueG+(.5+level*8*spd)*dt)%360;
  rot+=E.r*TAU*(bpm||100)/60/8*dt/60*(beatN%16<8?1:-1);
  Rr=R0*(1+bass*E.pl*.6+burst*.4);secK+=((dance>.5&&lvS>.02?Math.max(.72,Math.min(1.35,.7+.3*lvF/lvS)):1)-secK)*.03;Rr*=secK;
- ctx.save();ctx.translate((R()-.5)*shake,(R()-.5)*shake);if(quranMode){drawQuranWorld(t);qExtra(t)}else{scene(t);drawOceanMood(t);if(window.drawLivingEcosystem)window.drawLivingEcosystem(t);drawViz();drawDolph(t,dt);drawOcto(t);drawJellies(t);}if(emo=='sad'&&dance>.3)rainFx(t);
+ ROM.step&&ROM.step(t,dt);ctx.save();ctx.translate((R()-.5)*shake,(R()-.5)*shake);if(ROM.act)ROM.cam();if(quranMode){drawQuranWorld(t);qExtra(t)}else{scene(t);drawOceanMood(t);if(window.drawLivingEcosystem)window.drawLivingEcosystem(t);drawViz();drawDolph(t,dt);drawOcto(t);drawJellies(t);if(ROM.act)ROM.back(t,dt);}if(emo=='sad'&&dance>.3)rainFx(t);
  ctx.lineWidth=4;for(let k=shock.length-1;k>=0;k--){const w=shock[k];w.r+=14*dt;w.a-=.025*dt;if(w.a<=0){shock.splice(k,1);continue}ctx.strokeStyle=`hsla(${w.h},100%,70%,${w.a})`;ctx.beginPath();ctx.arc(w.x??cx,w.y??cy,w.r,0,TAU);ctx.stroke()}
- document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':(dance>.5?E.n+'  '+(bpm||'..')+' BPM · '+BRAIN.secAr:'رقصة الأسماك');
+ document.getElementById('title').textContent=quranMode?'🤍 وضع القرآن':ROM.act?ROM.title():(dance>.5?E.n+'  '+(bpm||'..')+' BPM · '+BRAIN.secAr:'رقصة الأسماك');
  toneStep();drawSurface(t);if(!lowQ)drawShadows();
- const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=qA?(qWaqfHold?.5:(quranMode?Math.max(1.8,Math.min(W,H)*.0068):.95)):(sh?10:dance>.5?BRAIN.maxSp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
+ const sh=mode=='lead'||((mv=='text'||mv=='draw')&&dance<.5),mx=qA?(qWaqfHold?.5:(quranMode?Math.max(1.8,Math.min(W,H)*.0068):.95)):(ROM.act?ROM.maxSp:sh?10:dance>.5?BRAIN.maxSp:2.2),kk=E.k*dance,damp=1-E.k*4*dance;
  for(let i=0;i<N;i++){
   const f=fish[i];
   if(f.hidden)continue;
@@ -1578,30 +1580,144 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
    continue;
   }
   if(f.jmp){jumpStep(f,t,dt);drawFish(f,toneH);continue}
-  if(!quranMode&&!adhanOn)updateAutonomousFish(f,i,t,dt);
+  if(!quranMode&&!adhanOn&&!ROM.act)updateAutonomousFish(f,i,t,dt);
   // طبقة موسيقية متماسكة: المدرسة كلها بتتنفس مع الإيقاع (قوية على أول الميزان) بدل ارتعاش عشوائي لكل سمكة.
-  if(musicActive && !quranMode && !adhanOn){
+  if(musicActive && !quranMode && !adhanOn && !ROM.act){
     if(beat){const dx=f.x-cx,dy=f.y-cy,d=Math.hypot(dx,dy)||1,acc=(BRAIN.barBeat===0?1:.32)*Math.min(1.4,bass)*[0,.25,.45,.75,1][BRAIN.lv]*(.8+.4*((i*7)%5)/4);f.vx+=dx/d*acc;f.vy+=dy/d*acc}
     f.glow=Math.max(f.glow||0,Math.min(.3,(BRAIN.eFast||0)*.5));
   }
 
-  if(qA||dance>0||sh||introOn||t-dropT<520){let[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t);if(!isFinite(tx)||!isFinite(ty)){tx=f.x;ty=f.y}if(qA&&quranMode){const g=qSmooth(f,i,tx,ty,t,dt);tx=g[0];ty=g[1]}const k2=qA?(qWaqfHold?.022:.04):(sh||introOn?.03:kk),d2=qA?.92:(sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
+  if(qA||dance>0||sh||introOn||ROM.act||t-dropT<520){let[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t);if(!isFinite(tx)||!isFinite(ty)){tx=f.x;ty=f.y}if(qA&&quranMode){const g=qSmooth(f,i,tx,ty,t,dt);tx=g[0];ty=g[1]}const k2=qA?(qWaqfHold?.022:.04):(ROM.act?ROM.k:sh||introOn?.03:kk),d2=qA?.92:(ROM.act?ROM.d:sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
   if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
   const sp=Math.hypot(f.vx,f.vy);if(sp>mx){f.vx*=mx/sp;f.vy*=mx/sp}
   f.x+=f.vx*dt;f.y+=f.vy*dt;if(!isFinite(f.x)||!isFinite(f.y)){f.x=cx;f.y=cy;f.vx=f.vy=0}
   if(sp>(qA?.08:.15)){let d=Math.atan2(f.vy,f.vx)-f.a;d=Math.atan2(Math.sin(d),Math.cos(d));f.a+=d*(qA?(quranMode?.12:.07):.3)}
   f.tr.push(f.x,f.y);{const TL=quranMode?14:12;while(f.tr.length>TL)f.tr.splice(0,2)}qTrail(f);
-  const hu=(!qA&&dance>.3&&an)?(toneH+f.ox*25)%360:(E.glow<0?(hueG+f.ox*60)%360:E.glow);
-  if(dance>.3&&!lowQ){ctx.strokeStyle=`hsla(${hu},100%,65%,${.3*dance})`;ctx.lineWidth=3*f.sz;ctx.beginPath();ctx.moveTo(f.tr[0],f.tr[1]);for(let q=2;q<f.tr.length;q+=2)ctx.lineTo(f.tr[q],f.tr[q+1]);ctx.stroke()}
+  const hu=ROM.act?ROM.hue(i):(!qA&&dance>.3&&an)?(toneH+f.ox*25)%360:(E.glow<0?(hueG+f.ox*60)%360:E.glow);
+  if(dance>.3&&!lowQ&&!ROM.act){ctx.strokeStyle=`hsla(${hu},100%,65%,${.3*dance})`;ctx.lineWidth=3*f.sz;ctx.beginPath();ctx.moveTo(f.tr[0],f.tr[1]);for(let q=2;q<f.tr.length;q+=2)ctx.lineTo(f.tr[q],f.tr[q+1]);ctx.stroke()}
   f.ph+=(qA?.07+sp*.1:(musicActive&&dance>.3?.09+BRAIN.tempoK*.07+sp*.05:.15+level*2*spd+sp*.06))*dt;drawFish(f,hu);drawFishFx(f,i,t,dt);const gl=Math.max(f.glow||0,tasbeehOn&&i<tasLitN?.8:0);if(gl>.02){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,226,160,${gl*.45})`;ctx.beginPath();ctx.arc(f.x,f.y,18*f.sz,0,TAU);ctx.fill();ctx.restore();f.glow=Math.max(0,(f.glow||0)-.012*dt)}}
- drawSplash(dt);
+ if(ROM.act)ROM.front(t,dt);drawSplash(dt);
  if(quranMode){const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,Math.min(W,H)*.48);glow.addColorStop(0,'rgba(231,207,151,.12)');glow.addColorStop(1,'rgba(231,207,151,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H)}
- if(E.tint&&dance>.3&&!quranMode){ctx.fillStyle=E.tint;ctx.globalAlpha=dance;ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1}
+ if(E.tint&&dance>.3&&!quranMode&&!ROM.act){ctx.fillStyle=E.tint;ctx.globalAlpha=dance;ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1}
  ctx.globalCompositeOperation='lighter';for(let k=sparks.length-1;k>=0;k--){const q=sparks[k];q.l-=.02*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.vy<0||q.h!=210){q.vx*=.95;q.vy*=.95;q.y-=.5*dt}if(q.l<=0||q.y>H){sparks.splice(k,1);continue}ctx.fillStyle=`hsla(${q.h},100%,75%,${Math.min(1,q.l)})`;ctx.beginPath();ctx.arc(q.x,q.y,2.5*Math.min(1,q.l)+1,0,TAU);ctx.fill()}
  if(adhanOn&&!quranMode)drawAyah('اللهُ أكبر ... حيَّ على الصلاة','🕌 أذان '+adhanName);else if(qA&&!quranMode&&nextPr)drawAyah((nextPr.at>Date.now()?'اقترب أذان ':'حان وقت صلاة ')+nextPr.n,PLACE.name);
  ctx.restore();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
+<script id="romance">
+(function(){
+const sin=Math.sin,cos=Math.cos,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,sm=x=>{x=cl(x);return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k,hs=k=>{const x=sin(k*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
+let INT=.35;const tf=()=>Math.max(.6,Math.min(1.7,(bpm||100)/100)),barPh=t=>bpm?(((BRAIN.barBeat||0)+bp)/4)%1:(t*.00035)%1,A_=()=>.75+.5*INT;
+/* ===== حركات جديدة للأوضاع العادية (كلها بتتأثر بطاقة الأغنية INT) ===== */
+const gV=()=>Math.min(W*.44/Math.ceil(N/2),Rr*.22),gA=()=>Math.min(W*.44/Math.ceil(N*.3),Rr*.22);
+const FV=(i,u,t)=>{const s=i%2?1:-1,k=(i+1)>>1,g=gV();return[cx+s*k*g*1.05,cy+Rr*.6-k*g*.95+sin(t*.003-k*.5)*5]};
+const FR=(i,u,t)=>{const a=u*TAU+t*.0004*tf(),r=Rr*(.9+.05*sin(t*.002+i));return[cx+cos(a)*r*1.1,cy+sin(a)*r*.85]};
+const FA=(i,u,t)=>{const ns=Math.floor(N*.4);if(i<ns){const q=i/Math.max(1,ns-1);return[cx+sin(t*.003+q*6)*5,cy+Rr*.95-q*Rr*1.15]}const j=i-ns,s=j%2?1:-1,k=(j>>1)+1,g=gA();return[cx+s*k*g*1.1,cy-Rr*.2+k*g*.95]};
+const FL=(i,u,t)=>{const l=i%3,k=(i/3|0),n=Math.ceil(N/3);return[cx+(k/(n-1||1)-.5)*W*.8,cy+(l-1)*Rr*.5+sin(t*.003+k*.4)*6]};
+const FORM=[FV,FR,FA,FL];
+Object.assign(MV2,{
+waveRelay:(i,u,t)=>{const C=10,c=i%C,r=(i/C|0),rows=Math.ceil(N/C),pos=(r%2?C-1-c:c)/(C-1),ph=(t*.00045*tf()*(.8+.5*INT))%1.6,b=x=>Math.exp(-Math.pow(x*5.5,2)),lift=Math.max(b(pos-(ph-.3)),b(pos-(((ph+.8)%1.6)-.3)))*Rr*(.28+.3*INT);return[cx+(c/(C-1)-.5)*W*.8,cy+(r-(rows-1)/2)*Rr*1.8/rows-lift+sin(t*.002+c)*4]},
+vortexBreath:(i,u,t)=>{const arm=i%2,k=((i>>1)+.5)/Math.ceil(N/2),br=.5+.5*sin(t*.0014*tf()*(1+INT*.4)),r=Rr*(.14+k*(.55+.45*br))*(1+bass*.12),a=arm*PI+k*TAU*1.7*(1+.5*br)+t*.0012*tf()*(1.2+INT)/Math.pow(.25+k,.55);return[cx+cos(a)*r,cy+sin(a)*r*.78]},
+burstRegroup:(i,u,t)=>{const ph=barPh(t),e=ph<.14?1-Math.pow(1-ph/.14,3):ph<.55?1:1-sm((ph-.55)/.4),a=hs(i+3)*TAU,d=Rr*(.2+.95*hs(i+9))*(.8+.4*INT),q=mix(.22+.12*hs(i),1,e);return[cx+cos(a)*d*q*1.15,cy+sin(a)*d*q*.8]},
+formV:FV,formRing:FR,formArrow:FA,
+formShow:(i,u,t)=>{const per=4000/tf(),n=Math.floor(t/per),q=(t%per)/per,a=FORM[n%4](i,u,t),b=FORM[(n+1)%4](i,u,t),e=sm((q-.62)/.38);return[mix(a[0],b[0],e),mix(a[1],b[1],e)]},
+leaderFollow:(i,u,t)=>{const g=i%3,r=(i/3|0),L=q=>{const a=q*.0009*tf()*(1+INT*.5)+g*2.1;return[cx+sin(a*1.1+g)*W*.3+(g-1)*W*.1,cy+sin(a*1.7+g*1.3)*Rr*.62]},tt=t-r*95,p=L(tt),p2=L(tt+40),dx=p2[0]-p[0],dy=p2[1]-p[1],ln=Math.hypot(dx,dy)||1,sd=(r%2?-1:1)*Math.min(r,6)*Rr*.05;return[p[0]-dy/ln*sd,p[1]+dx/ln*sd]},
+freezeBurst:(i,u,t)=>{const len=7000/tf(),cy_=Math.floor(t/len),ph=(t%len)/len,fl=ph<.55?ph:ph<.8?.55:ph-.25,tt=(cy_*.75+fl)*len,a=u*TAU+tt*.0012,r=Rr*(.55+.35*sin(tt*.0009+u*TAU*2)),k=ph>.8?sin(sm((ph-.8)/.2)*PI)*Rr*.55*(.6+.8*INT):0;return[cx+cos(a)*(r+k)*1.1,cy+sin(a)*(r+k)*.8]},
+staggerFig8:(i,u,t)=>{const a=(t-i*85)*.0013*tf();return[cx+sin(a)*Rr*1.2,cy+sin(2*a)*Rr*.55*A_()]},
+staggerOrbit:(i,u,t)=>{const k=((t*.0005*tf()-i*.045)%1+1)%1,e=sm(Math.min(1,k*1.6)),a=i*.31+t*.0011*(1+INT*.4),r=Rr*(.25+.8*e*(.5+.5*sin(t*.0008+i*.2)));return[cx+cos(a)*r,cy+sin(a)*r*.8]},
+staggerSwirl:(i,u,t)=>{const a=(t-i*70)*.0022*tf()+u*TAU;return[cx+cos(a)*Rr*.6*A_(),cy+(u-.5)*Rr*1.7+sin(a)*Rr*.3]}
+});
+const soft=['formRing','staggerFig8','leaderFollow'],groove=['waveRelay','vortexBreath','formV','formShow','staggerOrbit','staggerSwirl','formArrow','leaderFollow'],party=['burstRegroup','freezeBurst','waveRelay','vortexBreath','formArrow'];
+NEWP.soft.push(...soft);NEWP.groove.push(...groove);NEWP.party.push(...party);
+const addE=(k,a)=>{for(const m of a)if(!EMO[k].m.includes(m))EMO[k].m.push(m)};
+addE('sad',soft);addE('calm',soft.concat(['vortexBreath','formShow','staggerOrbit']));addE('happy',groove);addE('hype',party.concat(groove));addE('tarab',['vortexBreath','staggerFig8','formRing','leaderFollow']);
+for(const r of 'waveRelay:3:f:hy;vortexBreath:2:o:chy;burstRegroup:4:b:y;formV:2:g:hc;formRing:1:o:cht;formArrow:3:g:hy;formShow:2:g:ch;leaderFollow:2:f:ch;freezeBurst:3:b:hy;staggerFig8:2:f:ch;staggerOrbit:2:o:cht;staggerSwirl:2:o:chy'.split(';')){const[n,lv,ch,mo]=r.split(':');MOVES130.push({n,lv:+lv,ch,mo})}
+BRAIN.ready=false;
+/* ===== وضع الرومانسي: قصة رقص بأزواج على الأغنية ===== */
+const P=()=>Math.ceil(N/2),HP=new Path2D();for(let k=0;k<=40;k++){const q=UNIT.heart(k/40);k?HP.lineTo(q[0],q[1]):HP.moveTo(q[0],q[1])}HP.closePath();
+const NAMES={alone:'سمكة وحيدة بتدوّر على نصها',meet:'اللقاء',sway:'رقصة هادية',spiral:'دوران الحب',climax:'ذروة الحب',hush:'لحظة صمت',finale:'الختام'};
+Object.assign(ROM,{ph:'alone',phT:0,T:0,lastT:0,dur:0,t0:0,sb:0,lb:-1,bar:0,bph:0,ang:0,hph:0,w:{s:1,m:0,h:0},rise:0,fin:0,dim:0,frz:0,hearts:[],rip:[],heart:null,anc:null,C:[],cd:[],cz:1,cfx:0,cfy:0,aloneD:14,meetD:16,live:false,dropSeen:0});
+let lay={key:'',s:[]};
+function layout(){const key=W+'x'+H+'x'+N;if(lay.key===key)return lay.s;const n=P(),s=[],hole=Math.min(W,H)*.22,cols=Math.max(3,Math.round(Math.sqrt(n*1.6*W/Math.max(H*.7,1)))),rows=Math.ceil(n*1.6/cols)+1;
+for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=Math.min(W*.92,W*(.1+.8*(c+(r%2?.5:0)+.25)/cols)),y=H*(.14+.58*(r+.5)/rows);if(Math.hypot(x-W/2,(y-H*.4)*1.2)>hole)s.push([x,y])}
+s.sort((a,b)=>Math.hypot(a[0]-W/2,a[1]-H*.4)-Math.hypot(b[0]-W/2,b[1]-H*.4));lay={key,s};return s}
+function restart(t){Object.assign(ROM,{ph:'alone',phT:t,t0:t,lastT:0,hearts:[],rip:[],heart:null,anc:null,rise:0,fin:0,dim:0,frz:0,cz:1,cfx:W/2,cfy:H*.42,sb:t,lb:lastBeat,dropSeen:musicDropUntil,cd:[]})}
+function emit(x,y,n){const cap=lowQ?14:Math.round(10+((CFG.fx??70)/100)*32);for(let j=0;j<n&&ROM.hearts.length<cap;j++)ROM.hearts.push({x:x+(R()-.5)*34,y,s:5+R()*7,vx:(R()-.5)*.6,vy:-(.3+R()*.9),l:1,ph:R()*6,h:335+R()*35})}
+function emitPair(k,n){const a=fish[2*k],b=fish[2*k+1];if(a&&b&&!a.hidden&&!b.hidden)emit((a.x+b.x)/2,(a.y+b.y)/2,n)}
+function startHeart(t,dur){ROM.heart={t0:t,dur,x:W/2,y:H*.42,s:Math.min(W,H)*.28}}
+function pairJump(k,t){const a=fish[2*k],b=fish[2*k+1];if(!a||!b||a.hidden||b.hidden||a.jmp||b.jmp||a.y<surfY()+40||b.y<surfY()+40)return;const d=40+R()*W*.1;a.jmp={t0:t,x0:a.x,y0:a.y,dx:-d,dur:1250,up:false};b.jmp={t0:t,x0:b.x,y0:b.y,dx:d,dur:1250,up:false}}
+function go(p,t){ROM.ph=p;ROM.phT=t;if(p==='climax'){startHeart(t,4800);for(let q=0;q<22;q++)emit(W/2,H*.4,1);for(let q=0;q<3;q++)pairJump(1+(R()*Math.max(1,P()-1)|0),t)}if(p==='hush')ROM.anc=fish.map(f=>[f.x,f.y]);if(p==='finale')startHeart(t,6000)}
+ROM.step=function(t,dt){
+INT+=(((an&&dance>.3)?[.3,.1,.45,.8,1][BRAIN.lv]??.3:.35)-INT)*.04;
+if(!quranMode&&!adhanOn&&t<musicDropUntil&&musicDropUntil!==ROM.dropSeen){ROM.dropSeen=musicDropUntil;fishJump(t,2+(INT*3|0))}
+const act=ROM.on&&!qA&&!adhanOn&&!quranMode&&mode!=='lead'&&mv!=='text'&&mv!=='draw'&&!introOn;
+if(!act){if(ROM.act){ROM.act=false;for(const f of fish){f.rz=1;f.ra=1;f.rt=null}}return}
+if(!ROM.act){ROM.act=true;restart(t)}
+const live=!!(an&&dance>.3),hasF=typeof au!=='undefined'&&au&&au.src&&!au.paused&&isFinite(au.duration)&&au.duration>1;ROM.live=live;
+const T=hasF?au.currentTime:(t-ROM.t0)/1000;ROM.dur=hasF?au.duration:0;if(T<ROM.lastT-4)restart(t);ROM.lastT=T;ROM.T=T;
+const aD=ROM.aloneD=live?14:6,mD=ROM.meetD=live?16:9,sec=live?BRAIN.sec:'',inT=(t-ROM.phT)/1e3,ph=ROM.ph;
+if(ph==='alone'&&T>=aD)go('meet',t);
+else if(ph==='meet'&&T>=aD+mD)go('sway',t);
+else if(ph==='sway'&&inT>7&&(inT>22||(live?(sec==='groove'||sec==='build'||sec==='peak'):inT>12)))go('spiral',t);
+else if(ph==='spiral'&&inT>8&&(inT>28||(live?(sec==='peak'||(sec==='build'&&inT>14)):inT>12)))go('climax',t);
+else if(ph==='climax'&&inT>5&&(inT>18||(live?(sec!=='peak'&&sec!=='build'):inT>10)))go('hush',t);
+else if(ph==='hush'&&inT>3.8)go('sway',t);
+if(ph!=='finale'&&T>aD+mD+10&&((ROM.dur&&T>ROM.dur-18)||(!hasF&&!live&&T>100)))go('finale',t);
+else if(ph==='finale'&&!hasF&&!live&&T>118)restart(t);
+const p2=ROM.ph,tw={alone:[1,0,0],meet:[1,0,0],sway:[.7,.3,0],spiral:[0,.4,.6],climax:[0,0,1],hush:[1,0,0],finale:[1,0,0]}[p2],w=ROM.w,k3=.03*dt;
+w.s+=(tw[0]-w.s)*k3;w.m+=(tw[1]-w.m)*k3;w.h+=(tw[2]-w.h)*k3;
+ROM.rise+=((p2==='climax'?1:0)-ROM.rise)*.012*dt;ROM.fin+=((p2==='finale'?1:0)-ROM.fin)*.01*dt;ROM.dim+=((p2==='hush'?.55:p2==='finale'?.3:0)-ROM.dim)*.04*dt;ROM.frz+=((p2==='hush'?1:0)-ROM.frz)*.08*dt;
+const bpmv=bpm||72,barMs=4*60000/bpmv,dtMs=dt*16.7;
+if(live&&bpm){ROM.bph=barPh(t);ROM.bar=BRAIN.bar}else{const e=t-ROM.t0;ROM.bph=(e%barMs)/barMs;ROM.bar=Math.floor(e/barMs)}
+ROM.ang+=dtMs*TAU/(2*barMs);ROM.hph+=dtMs*TAU/(barMs*(1.1-.4*INT));
+let bn=false;if(live&&bpm){if(lastBeat!==ROM.lb){ROM.lb=lastBeat;bn=true}}else if(t-ROM.sb>60000/bpmv){ROM.sb=t;bn=true}
+/* مراكز الأزواج */
+const n=P(),s=layout(),C=ROM.C;C.length=n;
+for(let k=0;k<n;k++){let x,y;if(!k){x=W*.5;y=H*.4}else{const q=s[(k-1)%s.length]||[W/2,H/2],wr=((k-1)/s.length|0)*.5;x=q[0]+wr*30;y=q[1]+wr*20;x=cl(mix(x,W/2+(x-W/2)*1.5,ROM.fin),W*.06,W*.94);y=cl(mix(y,H*.4+(y-H*.4)*1.3,ROM.fin),H*.1,H*.76)}
+const dr=k?Rr*.12:Rr*.05;x+=sin(t*.0004+k*1.7)*dr;y+=cos(t*.00035+k*2.3)*dr*.7;y=mix(y,H*.14+(k%5)*H*.035+(k?0:H*.18),sm(cl(ROM.rise*1.5-(k/n)*.5)));C[k]=[x,y]}
+if(ROM.heart&&t-ROM.heart.t0>ROM.heart.dur+2600)ROM.heart=null;
+/* لمس خفيف + أثر النور + الشفافية */
+const pr=p2==='alone'||p2==='hush';
+for(let i=0;i<N;i++){const f=fish[i];if(!f||f.hidden)continue;const L=i<2?36:(lowQ||N>70?8:18),r=f.rt||(f.rt=[]);r.push(f.x,f.y);while(r.length>L*2)r.splice(0,2);f.ra=(f.ra??1)+(((p2==='finale'&&i>1)?.3:1)-(f.ra??1))*.02*dt;if(!(i&1)&&!pr){const k=i>>1,b=fish[i+1];if(b&&!b.hidden&&!f.jmp&&!b.jmp){const d=Math.hypot(f.x-b.x,f.y-b.y),lim=(k?Math.max(22,Math.min(Rr*.17,60)):Math.max(34,Rr*.3))*1.6;if(d<lim&&t>(ROM.cd[k]||0)){ROM.cd[k]=t+1400+R()*900;const mx=(f.x+b.x)/2,my=(f.y+b.y)/2;ROM.rip.push({x:mx,y:my,r:6,a:.8});for(let q=0;q<(k?3:7);q++)sparks.push({x:mx,y:my,vx:(R()-.5)*3,vy:(R()-.5)*3,l:1,h:330+R()*50});emit(mx,my,k?1:3);f.glow=b.glow=.9}}}}
+if(bn){const qb=ROM.bph<.13;if(p2==='sway'&&qb)emitPair(0,1);else if(p2==='spiral')emitPair(R()*n|0,1);else if(p2==='climax')for(let j=0;j<5;j++)emitPair(R()*n|0,2);else if(p2==='finale'&&qb)emitPair(0,2);if(qb)for(let z=0;z<N;z+=3)if(fish[z])fish[z].glow=Math.max(fish[z].glow||0,.4)}
+/* قلوب + موجات */
+const hr=ROM.hearts,fz=ROM.frz;for(let q=hr.length-1;q>=0;q--){const h=hr[q];h.x+=(h.vx+sin(h.ph+t*.002)*.35)*dt*(1-fz);h.y+=h.vy*dt*(1-fz);h.l-=dt*.0028*(1-fz*.9);if(h.l<=0||h.y<-20)hr.splice(q,1)}
+for(let q=ROM.rip.length-1;q>=0;q--){const r=ROM.rip[q];r.r+=1.3*dt;r.a-=.018*dt;if(r.a<=0)ROM.rip.splice(q,1)}
+/* كاميرا */
+const A=fish[0],B=fish[1];let fx=W/2,fy=H*.42;if(A&&!A.hidden){fx=A.x;fy=A.y;if(B&&!B.hidden&&p2!=='alone'){fx=(A.x+B.x)/2;fy=(A.y+B.y)/2}}
+ROM.cz+=(({alone:1.3,meet:1.32,sway:1.2,spiral:1.12,climax:1,hush:1.25,finale:1.45})[p2]-ROM.cz)*.018*dt;ROM.cfx+=(fx-ROM.cfx)*.05*dt;ROM.cfy+=(fy-ROM.cfy)*.05*dt;
+toneH=335+sin(t*.0004)*25};
+ROM.target=function(i,t){const k=i>>1,side=i&1?1:-1,c=ROM.C[k],f=fish[i];if(!c)return null;
+if(ROM.ph==='hush'&&ROM.anc&&ROM.anc[i]){const a=ROM.anc[i];return[a[0]+sin(t*.001+i)*3,a[1]+cos(t*.0012+i)*3]}
+const hh=ROM.heart;if(hh&&k===0){const e=t-hh.t0;if(e<hh.dur+2600){const p=sm(cl((e-800)/(hh.dur*.7))),q=UNIT.heart(side<0?1-p*.5:p*.5);return[hh.x+q[0]*hh.s,hh.y+q[1]*hh.s]}}
+const lead=!k,n=P(),ph=ROM.ph,mp=cl((ROM.T-ROM.aloneD)/ROM.meetD),pw=ph==='alone'?0:ph==='meet'?(lead?mp:cl(mp*1.6-(k/n)*.6)):1,e=sm(pw),bR=lead?Math.max(34,Rr*.3):Math.max(22,Math.min(Rr*.17,60));
+const ax=lead?(side<0?-mix(W*.2,0,e):mix(W*.62,0,e)):side*mix(Rr*.9+hs(k)*Rr*.6,0,e);
+const Ro=bR*(1+.3*sin(ROM.bph*TAU))*(lead?1:.9+.2*hs(k)),th=ROM.ang+k*1.3,w=ROM.w,ws=(w.s+w.m+w.h)||1;
+const dm=Ro*(.25+.9*(.5+.5*cos(ROM.bph*TAU))),dy=Ro*.7*sin(ROM.bph*TAU*2),pm=(ROM.bar>>1)&1;
+const p3=ROM.hph+k*.8+(side<0?PI:0),Rh=Ro*(1.3+.5*ROM.rise),zz=sin(p3);
+f.rz=1+.16*zz*w.h/ws;
+const ox=(w.s*side*cos(th)*Ro+w.m*side*dm+w.h*cos(p3)*Rh)/ws*e,oy=(w.s*side*sin(th)*Ro*.62+w.m*(pm?side*dy:dy)+w.h*sin(p3)*Rh*.32)/ws*e;
+return[c[0]+ax+ox,c[1]+oy+(1-e)*sin(t*.0007+k*2)*Rr*.1+sin(ROM.bph*TAU)*3]};
+ROM.cam=function(){const z=ROM.cz;if(z<1.003)return;const q=cl((z-1)/.35),x=cl(mix(W/2,ROM.cfx,q),W/(2*z),W-W/(2*z)),y=cl(mix(H/2,ROM.cfy,q),H/(2*z),H-H/(2*z));ctx.translate(W/2,H/2);ctx.scale(z,z);ctx.translate(-x,-y)};
+ROM.back=function(t,dt){ctx.save();ctx.globalCompositeOperation='screen';const g=ctx.createRadialGradient(ROM.cfx,ROM.cfy,0,ROM.cfx,ROM.cfy,Math.max(W,H)*.7);g.addColorStop(0,'rgba(255,120,170,.20)');g.addColorStop(.5,'rgba(255,150,90,.07)');g.addColorStop(1,'rgba(255,100,150,0)');ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);ctx.restore();
+if(ROM.dim>.01){ctx.fillStyle='rgba(30,6,40,'+(.5*ROM.dim)+')';ctx.fillRect(-20,-20,W+40,H+40)}
+ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='round';
+for(let i=0;i<N;i++){const f=fish[i],r=f&&f.rt;if(!f||f.hidden||!r||r.length<6)continue;const hu=i&1?42:338,al=(f.ra??1)*(i<2?1:.8);ctx.beginPath();ctx.moveTo(r[0],r[1]);for(let q=2;q<r.length;q+=2)ctx.lineTo(r[q],r[q+1]);ctx.strokeStyle=`hsla(${hu},100%,68%,${.24*al})`;ctx.lineWidth=(i<2?7:4.5)*f.sz;ctx.stroke();if(i<2||!lowQ){ctx.strokeStyle=`hsla(${hu},100%,82%,${.55*al})`;ctx.lineWidth=(i<2?2.4:1.4)*f.sz;ctx.stroke()}}
+ctx.restore()};
+ROM.front=function(t,dt){ctx.save();ctx.globalCompositeOperation='lighter';
+const hh=ROM.heart;if(hh){const e=t-hh.t0,p=sm(cl((e-800)/(hh.dur*.7))),fa=e<hh.dur?1:Math.max(0,1-(e-hh.dur)/2600);if(p>0&&fa>0){for(let sd=0;sd<2;sd++){ctx.beginPath();for(let q=0;q<=36;q++){const u=sd?q/36*p*.5:1-q/36*p*.5,v=UNIT.heart(u),x=hh.x+v[0]*hh.s,y=hh.y+v[1]*hh.s;q?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.strokeStyle=`hsla(${sd?42:338},100%,72%,${.25*fa})`;ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle=`hsla(${sd?42:338},100%,86%,${.85*fa})`;ctx.lineWidth=2.6;ctx.stroke()}if(p>.98){ctx.save();ctx.translate(hh.x,hh.y);ctx.scale(hh.s,hh.s);ctx.fillStyle=`rgba(255,120,170,${.12*fa})`;ctx.fill(HP);ctx.restore()}}}
+ctx.lineWidth=2;for(const r of ROM.rip){ctx.strokeStyle=`hsla(335,100%,82%,${r.a*.7})`;ctx.beginPath();ctx.ellipse(r.x,r.y,r.r*2.2,r.r*.9,0,0,TAU);ctx.stroke()}
+ctx.restore();ctx.save();
+for(const h of ROM.hearts){const al=Math.min(1,h.l*2.2);ctx.save();ctx.translate(h.x,h.y);ctx.rotate(sin(h.ph+t*.002)*.25);ctx.scale(h.s,h.s);ctx.fillStyle=`hsl(${h.h},100%,75%)`;ctx.globalAlpha=al*.22;ctx.save();ctx.scale(1.7,1.7);ctx.fill(HP);ctx.restore();ctx.globalAlpha=al*.85;ctx.fill(HP);ctx.restore()}
+const vg=ctx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.35,W/2,H*.45,Math.max(W,H)*.8);vg.addColorStop(0,'rgba(40,5,30,0)');vg.addColorStop(1,'rgba(40,5,30,.34)');ctx.fillStyle=vg;ctx.fillRect(-20,-20,W+40,H+40);ctx.restore()};
+ROM.title=()=>'💞 '+NAMES[ROM.ph]+(bpm?'  '+bpm+' BPM':'');
+ROM.hue=i=>i&1?42:338;
+const btn=document.getElementById('romanceMode');
+ROM.set=function(on,silent){if(on&&(quranMode||reciteOn||tasbeehOn)){toast('أوقف وضع القرآن الأول وبعدها شغّل الرومانسي');return}ROM.on=!!on;btn.classList.toggle('active',ROM.on);btn.setAttribute('aria-pressed',String(ROM.on));btn.textContent=ROM.on?'💞 وضع الرومانسي: شغّال':'💞 وضع الرومانسي';if(!silent)msg(ROM.on?'💞 شغّل أغنية رومانسية والسمك هيرقص عليها — ومن غير أغنية هيرقص رقصة هادية لوحده':'رجعت رقصة الأسماك العادية')};
+btn.addEventListener('click',()=>ROM.set(!ROM.on));
+})();
+</script>
+
 <script id="ascension">
 (function(){
 /* ===== مشهد الصعود: سمك ← طيور (ريش يطلع من الحراشف) ===== */
