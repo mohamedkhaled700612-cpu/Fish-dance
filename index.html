@@ -83,7 +83,14 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 @media(max-width:520px){.ui{width:calc(100% - 18px);bottom:calc(7px + env(safe-area-inset-bottom,0px));padding:10px;border-radius:19px;max-height:48dvh}.ui h1{font-size:1.45rem}.ui p{font-size:.78rem;margin-bottom:6px}.ui button,.ui label.btn{min-height:40px;padding:8px 11px;font-size:.82rem}.quick-actions{gap:6px;margin:5px 0 7px}.quick-actions button{flex:1 1 calc(50% - 6px);min-width:0}#fishLink{gap:5px!important}#fishLink button{flex:1}#qPanel{max-height:78dvh;overflow:auto;grid-template-columns:1fr 1fr;padding:11px 10px calc(12px + env(safe-area-inset-bottom,0px));gap:7px}#set{width:calc(100% - 24px);top:calc(8px + env(safe-area-inset-top,0px));padding:10px 12px}#set label{font-size:.82rem}#quranMode{min-height:44px}}
 @media(max-height:650px) and (max-width:520px){.ui{max-height:42dvh}.ui #msg{display:none}#qPanel{max-height:72dvh}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
-#qMagBtn{width:100%;min-height:48px;font-size:1.05rem}#romanceMode{width:100%;min-height:44px;background:rgba(255,120,170,.16);border:1px solid rgba(255,150,190,.6);color:#ffe3ee;font-size:1rem}#romanceMode.active{background:#ff7aa8;color:#2a0615;box-shadow:0 0 18px rgba(255,120,170,.55)}</style></head>
+#fishLink::before,#fishLink::after{display:none}
+.grp{margin:8px 0;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:0 10px;background:rgba(255,255,255,.04);text-align:right}
+.grp>summary{cursor:pointer;list-style:none;font:700 .85rem Cairo,sans-serif;padding:10px 4px;color:#cfeff5;min-height:40px;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box}
+.grp>summary::-webkit-details-marker{display:none}.grp>summary::after{content:'▾';opacity:.7;transition:transform .2s}.grp[open]>summary::after{transform:rotate(180deg)}.grp[open]{padding-bottom:10px}
+.grp #worldTools,.grp #fishLink{margin:6px 0 0}.grp #ambienceBtn{display:block;width:100%;margin:0 0 6px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.modes button{width:100%;min-height:44px;font-size:.88rem;padding:8px 6px}
+#stopListen{display:block;width:100%;margin:0 0 6px}#stopListen[hidden]{display:none}
+.foot{margin-top:6px}.foot .quick-actions{margin:6px 0}#romanceMode{width:100%;min-height:44px;background:rgba(255,120,170,.16);border:1px solid rgba(255,150,190,.6);color:#ffe3ee;font-size:1rem}#romanceMode.active{background:#ff7aa8;color:#2a0615;box-shadow:0 0 18px rgba(255,120,170,.55)}</style></head>
 <body>
 <canvas id="c"></canvas>
 <div id="set" hidden>
@@ -113,6 +120,7 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
     <button id="qResume" class="qTool" type="button" hidden>⏯ استكمال آخر موضع</button>
     <p id="qResumeInfo" aria-live="polite">لا يوجد موضع استماع محفوظ بعد</p>
     <button id="baqarah" type="button" aria-pressed="false">📖 تشغيل التلاوة</button>
+    <button id="qMagBtn" class="qTool" type="button">🔍 تكبير الكلام: عادي</button>
     <button type="button" class="qTool" data-mushaf>📜 اقرأ في المصحف</button>
     <button id="qStatsToggle" class="qTool" type="button" aria-expanded="false">📊 إحصائيات الاستماع</button>
     <div id="qStatsBox" hidden></div>
@@ -183,33 +191,6 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 <div class="ui" id="ui">
   <h1 id="title">رقصة الأسماك</h1>
   <p id="msg">شغّل أغنية والسمك هيرقص على إحساسها. اكتب كلمة، أو ارسم، أو قوده بصباعك</p>
-  <button id="ambienceBtn" type="button" aria-pressed="true">🌊 مؤثرات البحر: مفعّلة</button>
-  <div id="worldTools" aria-label="أدوات العالم البحري">
-    <button id="worldOpen" type="button">🪸 عالمك البحري</button>
-    <button id="photoMode" type="button">📸 Photo Mode</button>
-    <button id="encyclopediaOpen" type="button">🐠 موسوعة الكائنات</button>
-    <button id="ambientMode" type="button">🌙 Ambient Mode</button>
-  </div>
-  <div class="quick-actions" aria-label="مساعدة وتثبيت التطبيق">
-    <button id="howToBtn" type="button">❔ كيفية اللعب</button>
-    <button id="installAppBtn" type="button">📲 تثبيت كتطبيق</button>
-  </div>
-  <div id="fishLink" style="display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0">
-    <input id="fishRoom" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="كود الغرفة" aria-label="كود الغرفة" style="width:105px;min-width:0;padding:9px;border:0;border-radius:18px;text-align:center;font:700 1rem Cairo,sans-serif">
-    <button id="fishCreate" type="button">إنشاء غرفة</button>
-    <button id="fishJoin" type="button">انضمام</button>
-    <small id="fishStatus" role="status" aria-live="polite" style="width:100%;font-size:.78rem;opacity:.9">🐠 افتح الموقع على الموبايلين واربطهما بالكود</small>
-  </div>
-  <div class="row"><button id="qMagBtn" type="button">🔍 تكبير الكلام: عادي</button></div><div id="qLive" aria-live="polite" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"></div>
-  <div class="row"><button id="romanceMode" type="button" aria-pressed="false">💞 وضع الرومانسي</button></div>
-  <div class="row quran-row">
-    <button id="quranMode" type="button" aria-pressed="false">🤍 وضع القرآن الروحاني</button>
-    <button id="qOpen" type="button" aria-expanded="false" aria-controls="qPanel">📖 لوحة القرآن</button>
-    <button id="mushafOpen" type="button" data-mushaf>📜 عرض المصحف</button>
-    <small id="prayerLine" aria-live="polite" style="display:block;width:100%;font-size:.78rem;opacity:.9;margin-top:4px"></small>
-    <button id="stopListen" type="button">⛔ إيقاف الاستماع</button>
-    <small id="qNote" role="status" aria-live="polite" hidden style="display:block;width:100%;font-size:.75rem;opacity:.85;margin-top:4px">رُصد صوت يشبه التلاوة، وهذا تخمين صوتي وليس تأكيدًا أنه قرآن</small>
-  </div>
   <div class="row" id="musicControls">
     <button id="mic">🎤 المايك</button>
     <label class="btn">🎵 اختار أغنية<input id="file" type="file" accept="audio/*"></label>
@@ -221,16 +202,53 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
     <label style="font-size:.72rem;display:flex;align-items:center;gap:4px">🔊 <input id="musicVolume" type="range" min="0" max="1" value="1" step=".01" aria-label="مستوى الصوت"></label>
     <button id="musicStop" type="button" aria-label="إيقاف الأغنية">■</button>
   </div>
+  <div class="modes">
+ <button id="romanceMode" type="button" aria-pressed="false">💞 وضع الرومانسي</button>
+ <button id="quranMode" type="button" aria-pressed="false">🤍 وضع القرآن الروحاني</button>
+ <button id="qOpen" type="button" aria-expanded="false" aria-controls="qPanel">📖 لوحة القرآن</button>
+ <button id="mushafOpen" type="button" data-mushaf>📜 عرض المصحف</button>
+  </div>
+  <button id="stopListen" type="button">⛔ إيقاف الاستماع</button>
+  <small id="prayerLine" aria-live="polite" style="display:block;width:100%;font-size:.78rem;opacity:.9;margin-top:4px"></small>
+  <small id="qNote" role="status" aria-live="polite" hidden style="display:block;width:100%;font-size:.75rem;opacity:.85;margin-top:4px">رُصد صوت يشبه التلاوة، وهذا تخمين صوتي وليس تأكيدًا أنه قرآن</small>
+  <details class="grp" open><summary>✍️ كتابة ورسم</summary>
+  <div class="row" style="margin-top:8px"><input id="txt" placeholder="اسم، أو أسامي بينهم فاصلة" maxlength="80"><button id="wr" aria-label="السمك يكتبها">✍️</button><button id="md">👆 دفع</button><button id="rec" aria-label="سجّل فيديو">⏺</button></div>
+  <p id="col" style="margin:6px 0 0"></p>
+  </details>
+  <details class="grp"><summary>🪸 عالم البحر</summary>
+  <button id="ambienceBtn" type="button" aria-pressed="true">🌊 مؤثرات البحر: مفعّلة</button>
+  <div id="worldTools" aria-label="أدوات العالم البحري">
+    <button id="worldOpen" type="button">🪸 عالمك البحري</button>
+    <button id="photoMode" type="button">📸 Photo Mode</button>
+    <button id="encyclopediaOpen" type="button">🐠 موسوعة الكائنات</button>
+    <button id="ambientMode" type="button">🌙 Ambient Mode</button>
+  </div>
+  </details>
+  <details class="grp"><summary>👥 اللعب الجماعي</summary>
+  <div id="fishLink" style="display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0">
+    <input id="fishRoom" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="كود الغرفة" aria-label="كود الغرفة" style="width:105px;min-width:0;padding:9px;border:0;border-radius:18px;text-align:center;font:700 1rem Cairo,sans-serif">
+    <button id="fishCreate" type="button">إنشاء غرفة</button>
+    <button id="fishJoin" type="button">انضمام</button>
+    <small id="fishStatus" role="status" aria-live="polite" style="width:100%;font-size:.78rem;opacity:.9">🐠 افتح الموقع على الموبايلين واربطهما بالكود</small>
+  </div>
+  </details>
+  <details class="grp"><summary>🎼 مكتبتي Offline</summary>
   <div class="row" id="offlineMusicTools" style="gap:6px;margin-top:5px">
     <button id="saveOfflineSong" type="button" style="font-size:.72rem;padding:6px 10px;background:rgba(90,190,210,.14);color:#eafcff;border:1px solid rgba(160,235,245,.3)">⬇ حفظ آخر أغنية Offline</button>
     <button id="playOfflineSong" type="button" style="font-size:.72rem;padding:6px 10px;background:rgba(90,190,210,.14);color:#eafcff;border:1px solid rgba(160,235,245,.3)">▶ مكتبتي Offline</button>
+  </div>
+  </details>
+  <div class="foot">
+  <div class="quick-actions" aria-label="مساعدة وتثبيت التطبيق">
+    <button id="howToBtn" type="button">❔ كيفية اللعب</button>
+    <button id="installAppBtn" type="button">📲 تثبيت كتطبيق</button>
   </div>
   <div class="row">
     <button id="fs" aria-label="ملء الشاشة">⛶</button>
     <button id="gear" aria-label="الإعدادات">⚙️</button>
   </div>
-  <div class="row" style="margin-top:8px"><input id="txt" placeholder="اسم، أو أسامي بينهم فاصلة" maxlength="80"><button id="wr" aria-label="السمك يكتبها">✍️</button><button id="md">👆 دفع</button><button id="rec" aria-label="سجّل فيديو">⏺</button></div>
-  <p id="col" style="margin:6px 0 0"></p>
+  </div>
+  <div id="qLive" aria-live="polite" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"></div>
 </div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
