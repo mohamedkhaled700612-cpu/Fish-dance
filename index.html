@@ -4,7 +4,7 @@
 <script>window.addEventListener("error",function(e){try{var d=document.getElementById("errBox")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"errBox"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b00020;color:#fff;font:13px monospace;padding:10px;border-radius:8px;direction:ltr;white-space:pre-wrap";d.textContent="خطأ: "+e.message+"\nسطر "+e.lineno+":"+e.colno}catch(_){}});</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#05375a"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://cdn.islamic.network"><link rel="preconnect" href="https://audio.qurancdn.com"><link rel="dns-prefetch" href="https://api.quran.com"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#05375a"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
 <title>رقصة الأسماك</title>
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Amiri+Quran&family=Amiri:wght@400;700&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -658,6 +658,34 @@ async function startRecite(){
  }
 }
 function stopRecite(preserveResume=true){dispatchEvent(new Event('q-off'));if(preserveResume)saveQuranResume(true);qToken++;qBlocked=false;qFullMode=false;qTimings=[];qLastTimed=-1;qWaqfHold=false;qResolvedReciter='';updateSyncInfo('تم إيقاف التلاوة');try{qPlayer.pause();qPlayer.removeAttribute('src');qPlayer.load()}catch(e){}clearTimeout(sleepT);if(reciteOn)fishSend({type:'q-off'});curAyah=null;baqUI(false);}
+
+// ===== تحكّم خارجي في تلاوة السورة كاملة (بيستخدمه عرض المصحف) =====
+(function(){
+ const ts=t=>+(t.start_time??t.startTime??t.timestamp_from??t.timestampFrom??0);
+ const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const live=()=>reciteOn&&qPlayer.src&&qPlayer.src!==SILENT;
+ function toNo(n){if(!qFullMode||!qTimings.length)return;let i=qTimings.findIndex(t=>+(t.ayah??t.aya??t.verse)===n);if(i<0)i=cl(n-1,0,qTimings.length-1);qMemoPass=2;qPlayer.currentTime=ts(qTimings[i])/1000+.02;if(qPlayer.paused)qPlay()}
+ window.qCtl={
+  st(){return{on:!!reciteOn,full:!!qFullMode,playing:!!(live()&&!qPlayer.paused),cur:qPlayer.currentTime||0,dur:isFinite(qPlayer.duration)?qPlayer.duration:0,surah:+qS.value,name:qName||'',reciter:qR.selectedOptions[0]?.text||''}},
+  start(surah,from,name){surah=String(surah);from=+from||0;
+   if(reciteOn&&qFullMode&&String(qS.value)===surah&&live()){if(from>1)toNo(from);else if(qPlayer.paused)qPlay();return}
+   if(![...qS.options].some(o=>o.value===surah))qS.add(new Option(surah+'. '+(name||('سورة '+surah)),surah));
+   qS.value=surah;qPreparedPromise=null;try{updateFavoriteUI()}catch(e){}clearQuranResume();startRecite();
+   if(from>1){let n=0;const iv=setInterval(()=>{n++;if(n>120||!reciteOn){clearInterval(iv);return}
+    if(qFullMode&&qTimings.length&&qPlayer.readyState>=1&&String(qS.value)===surah){clearInterval(iv);setTimeout(()=>toNo(from),250)}},150)}},
+  toggle(){if(!live())return;if(qPlayer.paused)qPlay();else qPlayer.pause()},
+  ayah(d){if(!reciteOn)return;
+   if(qFullMode&&qTimings.length){const ms=qPlayer.currentTime*1000;let i=-1;for(let k=0;k<qTimings.length;k++){if(ts(qTimings[k])<=ms+30)i=k;else break}
+    let j;if(d>0){if(i>=qTimings.length-1)return;j=i+1}else j=(i>=0&&ms-ts(qTimings[i])>2500)?i:Math.max(0,i-1);
+    qMemoPass=2;qPlayer.currentTime=ts(qTimings[j])/1000+.02}
+   else if(!qFullMode&&qAyahs.length){qIdx=cl(qIdx+d,0,qAyahs.length-1);playAyah(qToken)}
+   else if(live())qPlayer.currentTime=cl(qPlayer.currentTime+d*15,0,(isFinite(qPlayer.duration)?qPlayer.duration:1e9)-.5)},
+  by(sec){if(!live())return;qMemoPass=2;qPlayer.currentTime=cl(qPlayer.currentTime+sec,0,(isFinite(qPlayer.duration)?qPlayer.duration:1e9)-.5)},
+  seek(f){const d=qPlayer.duration;if(!live()||!isFinite(d)||!d)return;qMemoPass=2;qPlayer.currentTime=cl(f,0,1)*d},
+  stop(){if(reciteOn)stopRecite(true)}
+ };
+})();
+
 function fadeOut(el,cb){if(!el||el.paused){cb&&cb();return}let v=el.volume;const iv=setInterval(()=>{v-=.08;if(v<=0){clearInterval(iv);el.pause();el.volume=1;cb&&cb()}else{try{el.volume=v}catch(e){}}},120);}
 function stopBaq(){if(reciteOn)stopRecite()}
 function reciteEnd(m){stopRecite();if(!tasbeehOn&&!remoteQuran)setQuran(false);msg(m);nextMove()}
@@ -2474,6 +2502,18 @@ body:has(#mushaf.on) #adhanStop{z-index:100001!important;bottom:calc(66px + env(
 #mSheet .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#mSheet button{flex:1;min-height:40px;border-radius:12px;border:1px solid rgba(216,194,138,.55);background:rgba(216,194,138,.12);color:#f5e8c4;font:600 .82rem Cairo,sans-serif}
 #mSheet .t{font-family:"Amiri Quran",Amiri,serif;font-size:1.1rem;line-height:2;text-align:center}#mSheet .ref{font-size:.75rem;color:#ffe2a0;text-align:center}
 #mTaf{margin-top:8px;font-size:.88rem;line-height:1.9;color:#d6ecff}
+/* مشغّل السورة كاملة */
+#mPlayer{position:absolute;inset-inline:10px;max-width:520px;margin:auto;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:6;padding:6px 10px;border-radius:16px;border:1px solid rgba(216,194,138,.55);background:rgba(3,20,42,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f5e8c4;font-family:Cairo,sans-serif;direction:ltr;opacity:0;pointer-events:none;transition:opacity .8s}
+#mushaf.ready #mPlayer{opacity:1;pointer-events:auto}
+#mPlayer .pIdle{display:flex;width:100%;min-height:40px;align-items:center;justify-content:center;gap:8px;border:0;background:none;color:#f5e8c4;font:700 .85rem Cairo,sans-serif;direction:rtl;cursor:pointer}
+#mPlayer .pAct{display:none}#mPlayer.act .pAct{display:block}#mPlayer.act .pIdle{display:none}
+#mPlayer .pT{display:flex;justify-content:space-between;align-items:center;font-size:.74rem;color:#ffe2a0;gap:8px}#pName{direction:rtl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pTime{font-variant-numeric:tabular-nums;white-space:nowrap}
+#pSeek{width:100%;margin:2px 0 4px;accent-color:#e8c77e;height:22px}
+#mPlayer .pB{display:flex;gap:6px;justify-content:center}
+#mPlayer .pB button{flex:1;max-width:64px;min-height:40px;border-radius:12px;border:1px solid rgba(216,194,138,.55);background:rgba(216,194,138,.12);color:#f5e8c4;font:700 .8rem Cairo,sans-serif;padding:0 4px}
+#mPlayer .pB button.main{flex:1.4;max-width:84px;background:rgba(216,194,138,.34);color:#fff4d6;font-size:1.05rem}
+#mPlayer .pB button:active{transform:scale(.94)}
+#mSheet{bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}#mushaf.pl #mSheet{bottom:calc(158px + env(safe-area-inset-bottom,0px))!important}
 /* وضع الليل */
 #mushaf.night .mPage,#mushaf.night .mFace{color:#e9dfc6;background:radial-gradient(120% 60% at 30% 0%,rgba(60,120,170,.18),transparent 60%),linear-gradient(180deg,#05263b,#031827 50%,#010b14)}
 #mushaf.night .mPage::before,#mushaf.night .mFace::before{opacity:.35}
@@ -2488,6 +2528,7 @@ body:has(#mushaf.on) #adhanStop{z-index:100001!important;bottom:calc(66px + env(
  <canvas id="mFx"></canvas>
  <div id="mSheet" hidden></div>
  <div id="mSkip">المس الشاشة للتخطي</div>
+ <div id="mPlayer" dir="ltr" role="group" aria-label="تشغيل السورة كاملة"><button id="pStart" class="pIdle" type="button"><span>▶</span><span id="pIdleTxt">تشغيل السورة كاملة</span></button><div class="pAct"><div class="pT"><span id="pName"></span><span id="pTime">0:00 / 0:00</span></div><input id="pSeek" type="range" min="0" max="1000" value="0" aria-label="موضع التلاوة"><div class="pB"><button id="pPrev" type="button" aria-label="الآية السابقة">⏮</button><button id="pBack" type="button" aria-label="رجوع عشر ثواني">↺10</button><button id="pPlay" class="main" type="button" aria-label="تشغيل أو إيقاف مؤقت">▶</button><button id="pFwd" type="button" aria-label="تقديم عشر ثواني">10↻</button><button id="pNext" type="button" aria-label="الآية التالية">⏭</button><button id="pStop" type="button" aria-label="إيقاف التلاوة">⏹</button></div></div></div>
  <div id="mTools" class="mBar"><button id="mMark" type="button" aria-pressed="false">🔖 علامة</button><select id="mMarks" aria-label="العلامات المحفوظة"><option value="">📑 العلامات</option></select><button id="mSync" type="button" aria-pressed="true">🎧 مع القارئ</button><button id="mZoom" type="button" aria-pressed="false" aria-label="تكبير">🔍</button><button id="mNight" type="button" aria-pressed="false">🌙</button></div>
 </div>
 <script>
@@ -2606,7 +2647,7 @@ function html(n,d){let b='';for(const a of d){const x=split(a);
  const f=d[0];return `${marks.has(n)?'<i class="mRib"></i>':''}<div class="mIn"><div class="mHead"><span>${f.sn}</span><span>الجزء ${ar(f.j)}</span></div><div class="mText">${b}</div><div class="mFoot"><span>${ar(n)}</span></div></div>`}
 function fit(el){const x=el.querySelector('.mText');if(!x)return;let fs=el.clientWidth*.062;x.style.fontSize=fs+'px';while(x.scrollHeight>x.clientHeight+1&&fs>9){fs-=.5;x.style.fontSize=fs+'px'}x.dataset.base=fs;x.style.fontSize=fs*(typeof Z==='number'?Z:1)+'px'}
 function show(el,n,d){el.innerHTML=html(n,d);fit(el);if(el===cur){curData=d;hl();cur.classList.remove('saj');sajGlow=d.some(a=>a.sj);if(sajGlow){void cur.offsetWidth;cur.classList.add('saj')}}}
-function hl(){cur.querySelectorAll('.mOn').forEach(e=>e.classList.remove('mOn'));if(lastQ&&sync){const e=cur.querySelector(`[data-k="${lastQ.s}:${lastQ.a}"]`);if(e){e.classList.add('mOn');if(Z>1.02)try{e.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}}}
+function hl(){try{refreshP()}catch(e){}cur.querySelectorAll('.mOn').forEach(e=>e.classList.remove('mOn'));if(lastQ&&sync){const e=cur.querySelector(`[data-k="${lastQ.s}:${lastQ.a}"]`);if(e){e.classList.add('mOn');if(Z>1.02)try{e.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}}}
 function ui(){applyZ();$('mMark').setAttribute('aria-pressed',marks.has(page));$('mMark').textContent=marks.has(page)?'🔖 محفوظة':'🔖 علامة';$('mSync').setAttribute('aria-pressed',sync);$('mNight').setAttribute('aria-pressed',night);M.classList.toggle('night',night);
  ribs();$('mMarks').innerHTML='<option value="">📑 العلامات ('+ar(marks.size)+')</option>'+[...marks].sort((a,b)=>a-b).map(p=>`<option value="${p}">صفحة ${ar(p)}</option>`).join('')}
 async function load(n){try{return await getPage(n)}catch(e){cur.innerHTML='<div class="mIn"><div class="mText" style="display:grid;place-items:center;text-align:center">تعذّر تحميل الصفحة — تأكد من الإنترنت 🌊<br>(الصفحات اللي فتحتها قبل كده بتشتغل بدون نت)</div></div>';return null}}
@@ -2622,19 +2663,58 @@ async function go(n,dir){if(busy||n<1||n>604||n===page&&cur.querySelector('.mTex
   emit(r.right-r.width*Math.cos(th),r.top+10,r.bottom-10,RM?0:4);requestAnimationFrame(tick)};requestAnimationFrame(tick);
  await an.finished;if(dir<0)show(cur,n,d);leaf.remove();cur.classList.remove('land');void cur.offsetWidth;cur.classList.add('land');
  page=n;LS('mushafLast',n);$('mGo').value=n;ui();busy=false;getPage(n+1).catch(()=>{});getPage(n-1).catch(()=>{})}
+// ---------- مشغّل السورة كاملة ----------
+const PL=$('mPlayer'),pSeek=$('pSeek'),Q=window.qCtl;let pDrag=false,pickedS=0;
+const fmtT=x=>{x=Math.max(0,x|0);return (x/60|0)+':'+String(x%60).padStart(2,'0')};
+const sName=n=>String(n||'').replace(/^سُورَةُ\s*/,'').replace(/^سورة\s*/,'');
+function pageSurah(){const c={};curData.forEach(x=>c[x.s]=(c[x.s]||0)+1);const ks=Object.keys(c).map(Number);if(!ks.length)return 0;
+ if(selA&&!sheet.hidden&&c[selA.s])return selA.s;if(pickedS&&c[pickedS])return pickedS;return ks.sort((a,b)=>c[b]-c[a]||a-b)[0]}
+function refreshP(){const st=Q.st();M.classList.toggle('pl',st.on);PL.classList.toggle('act',st.on);
+ if(st.on){const a=curData.find(x=>x.s===st.surah);$('pName').textContent='🎧 '+sName(a?a.sn:st.name)+(st.reciter?' — '+st.reciter.replace(/^\d+\.\s*/,''):'');
+  $('pPlay').textContent=st.playing?'⏸':'▶';if(!pDrag){$('pTime').textContent=fmtT(st.cur)+' / '+fmtT(st.dur);pSeek.value=st.dur?Math.round(st.cur/st.dur*1000):0}
+  pSeek.disabled=!st.full||!st.dur}
+ else{const s=pageSurah(),a=curData.find(x=>x.s===s);$('pIdleTxt').textContent=a?'تشغيل سورة '+sName(a.sn)+' كاملة':'تشغيل السورة كاملة'}}
+function startSurah(s,from,name){if(!s)return;try{ayAudio&&ayAudio.pause()}catch(e){}if(!sync){sync=true;LS('mushafSync','1');ui()}Q.start(s,from,name);setTimeout(refreshP,120)}
+$('pStart').onclick=()=>{const s=pageSurah(),a=curData.find(x=>x.s===s);startSurah(s,0,a&&sName(a.sn))};
+$('pPlay').onclick=()=>{Q.toggle();setTimeout(refreshP,60)};
+$('pPrev').onclick=()=>Q.ayah(-1);$('pNext').onclick=()=>Q.ayah(1);
+$('pBack').onclick=()=>Q.by(-10);$('pFwd').onclick=()=>Q.by(10);
+$('pStop').onclick=()=>{Q.stop();setTimeout(refreshP,120)};
+pSeek.addEventListener('input',()=>{pDrag=true;const d=Q.st().dur;$('pTime').textContent=fmtT(pSeek.value/1000*d)+' / '+fmtT(d)});
+pSeek.addEventListener('change',()=>{Q.seek(pSeek.value/1000);pDrag=false;setTimeout(refreshP,80)});
+pSeek.addEventListener('pointerup',()=>{setTimeout(()=>{pDrag=false},120)});
+['timeupdate','play','pause','playing','loadedmetadata','durationchange','emptied','ended'].forEach(ev=>window.qPlayerRef.addEventListener(ev,()=>{if(M.classList.contains('on'))refreshP()}));
 // ---------- مزامنة مع التلاوة ----------
 addEventListener('q-ayah',e=>{lastQ=e.detail;if(!M.classList.contains('on')||!sync)return;const p=lastQ.p;if(p&&p!==page&&!busy)go(p,p>page?1:-1);else hl()});
-addEventListener('q-off',()=>{lastQ=null;hl()});
+addEventListener('q-off',()=>{lastQ=null;hl();setTimeout(()=>{try{refreshP()}catch(e){}},120)});
 addEventListener('adhan-on',()=>{try{ayAudio&&ayAudio.pause()}catch(e){}});
 // ---------- قائمة الآية: استماع / تفسير / مشاركة ----------
 let ayAudio=null;
-function openSheet(k){const a=curData.find(x=>`${x.s}:${x.n}`===k);if(!a)return;selA=a;cur.querySelectorAll('.mSel').forEach(e=>e.classList.remove('mSel'));cur.querySelector(`[data-k="${k}"]`)?.classList.add('mSel');
- sheet.innerHTML=`<div class="ref">${a.sn} — الآية ${ar(a.n)}</div><div class="t">${split(a).t} ﴿${ar(a.n)}﴾</div><div class="r"><button data-x="play">🔊 استمع</button><button data-x="taf">📘 التفسير الميسر</button><button data-x="share">📤 صورة</button><button data-x="x">✕</button></div><div id="mTaf"></div>`;sheet.hidden=false}
+function openSheet(k){const a=curData.find(x=>`${x.s}:${x.n}`===k);if(!a)return;selA=a;preAy(a);preAy(ayNext(a));cur.querySelectorAll('.mSel').forEach(e=>e.classList.remove('mSel'));cur.querySelector(`[data-k="${k}"]`)?.classList.add('mSel');
+ sheet.innerHTML=`<div class="ref">${a.sn} — الآية ${ar(a.n)}</div><div class="t">${split(a).t} ﴿${ar(a.n)}﴾</div><div class="r"><button data-x="play">🔊 استمع</button><button data-x="surah">🎧 السورة من هنا</button><button data-x="taf">📘 التفسير الميسر</button><button data-x="share">📤 صورة</button><button data-x="x">✕</button></div><div id="mTaf"></div>`;sheet.hidden=false}
 function closeSheet(){sheet.hidden=true;cur.querySelectorAll('.mSel').forEach(e=>e.classList.remove('mSel'))}
-async function playAy(a){const qp=window.qPlayerRef,wasOn=qp&&!qp.paused;if(wasOn)qp.pause();if(ayAudio)ayAudio.pause();
- const rv=($('qReciter')?.value||'');const ed=/^ar\./.test(rv)?rv:'ar.alafasy',rates=['128','64','192'];
- const tryR=i=>{if(i>=rates.length){$('mTaf').textContent='تعذّر تشغيل الصوت — تأكد من الإنترنت';if(wasOn)qp.play().catch(()=>{});return}
-  ayAudio=new Audio(`https://cdn.islamic.network/quran/audio/${rates[i]}/${ed}/${a.g}.mp3`);ayAudio.onerror=()=>tryR(i+1);ayAudio.onended=()=>{if(wasOn)qp.play().catch(()=>{})};ayAudio.play().catch(()=>{})};tryR(0)}
+// استماع سريع: الصوت بيتحمّل مسبقًا من لحظة فتح قائمة الآية (واللي بعدها كمان) علشان يشتغل فورًا من غير تقطيع
+const AY_R=['64','128','192'],ayPre=new Map();let ayResume=false;
+const ayEd=()=>{const rv=($('qReciter')?.value||'');return /^ar\./.test(rv)?rv:'ar.alafasy'};
+const ayUrl=(a,i)=>`https://cdn.islamic.network/quran/audio/${AY_R[i]}/${ayEd()}/${a.g}.mp3`;
+const ayNext=a=>curData[curData.indexOf(a)+1];
+function ayFail(e){const t=$('mTaf');if(t)t.textContent='تعذّر تشغيل الصوت — تأكد من الإنترنت';e._want=false;const qp=window.qPlayerRef;if(ayResume){ayResume=false;qp&&qp.play().catch(()=>{})}}
+function preAy(a){if(!a)return null;const k=ayEd()+':'+a.g;let e=ayPre.get(k);if(e)return e;
+ e=new Audio();e.preload='auto';e._i=0;e.src=ayUrl(a,0);
+ e.addEventListener('error',()=>{if(e._i>=AY_R.length-1){e._dead=true;if(e._want)ayFail(e);return}e._i++;e.src=ayUrl(a,e._i);e.load();if(e._want)e.play().catch(()=>{})});
+ ayPre.set(k,e);
+ if(ayPre.size>8){const o=ayPre.keys().next().value,ob=ayPre.get(o);if(ob!==ayAudio){ob.removeAttribute('src');ob.load();ayPre.delete(o)}}
+ return e}
+function playAy(a){const qp=window.qPlayerRef;
+ if(qp&&!qp.paused&&qp.src){ayResume=true;qp.pause()}
+ if(ayAudio){ayAudio._want=false;try{ayAudio.pause()}catch(x){}}
+ const e=preAy(a);if(e._dead){e._dead=false;e._i=0;e.src=ayUrl(a,0);e.load()}
+ e._want=true;ayAudio=e;try{e.currentTime=0}catch(x){}
+ const t=$('mTaf'),LD='⏳ جاري التحميل…';
+ e.onended=()=>{e._want=false;if(ayResume){ayResume=false;qp&&qp.play().catch(()=>{})}};
+ e.onplaying=()=>{if(t&&t.textContent===LD)t.textContent='';preAy(ayNext(a))};
+ setTimeout(()=>{if(e._want&&e.paused&&t&&!t.textContent)t.textContent=LD},250);
+ const pr=e.play();if(pr&&pr.catch)pr.catch(err=>{if(err&&err.name==='NotAllowedError'&&t)t.textContent='اضغط استمع مرة تانية'})}
 async function tafsir(a){const el=$('mTaf');el.textContent='⏳ جاري تحميل التفسير الميسر...';const k='mushafT'+a.g;let t=LS(k);
  if(!t)try{const j=await fetch(`https://api.alquran.cloud/v1/ayah/${a.s}:${a.n}/ar.muyassar`).then(r=>r.json());t=j.code===200?j.data.text:'';if(t)LS(k,t)}catch(e){}
  el.textContent=t?'📘 التفسير الميسر: '+t:'تعذّر تحميل التفسير — تأكد من الإنترنت'}
@@ -2648,7 +2728,7 @@ async function shareImg(a){const c=document.createElement('canvas');c.width=1080
  g.shadowBlur=0;g.fillStyle='#ffe2a0';g.font='600 38px Cairo, sans-serif';g.fillText(`${a.sn} — الآية ${ar(a.n)}`,540,1235);
  const blob=await new Promise(r=>c.toBlob(r,'image/png')),file=new File([blob],`ayah-${a.s}-${a.n}.png`,{type:'image/png'});
  if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=file.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}}
-sheet.addEventListener('click',e=>{const x=e.target.dataset?.x;if(!x||!selA)return;if(x==='x')closeSheet();if(x==='play')playAy(selA);if(x==='taf')tafsir(selA);if(x==='share')shareImg(selA)});
+sheet.addEventListener('click',e=>{const x=e.target.dataset?.x;if(!x||!selA)return;if(x==='x')closeSheet();if(x==='play')playAy(selA);if(x==='surah'){startSurah(selA.s,selA.n,sName(selA.sn));closeSheet()}if(x==='taf')tafsir(selA);if(x==='share')shareImg(selA)});
 // ---------- فتح وغلق ----------
 function open(){clearTimeout(cT);closing=false;
  try{if(window.DeviceOrientationEvent?.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
@@ -2670,7 +2750,7 @@ addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&M.classList.conta
 $('mClose').onclick=close;addEventListener('resize',()=>{if(M.classList.contains('on')){size();fit(cur)}});
 addEventListener('keydown',e=>{if(!M.classList.contains('on')||e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')go(page+1,1);if(e.key==='ArrowRight')go(page-1,-1);if(e.key==='Escape')sheet.hidden?close():closeSheet()});
 $('mGo').onchange=e=>{const n=Math.max(1,Math.min(604,+e.target.value|0));go(n,n>=page?1:-1)};
-$('mSurah').onchange=e=>{const s=+e.target.value;if(!s)return;fetch(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani?offset=0&limit=1`).then(r=>r.json()).then(j=>{const n=j.data.ayahs[0].page;go(n,n>=page?1:-1)}).catch(()=>{})};
+$('mSurah').onchange=e=>{const s=+e.target.value;if(!s)return;pickedS=s;fetch(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani?offset=0&limit=1`).then(r=>r.json()).then(j=>{const n=j.data.ayahs[0].page;go(n,n>=page?1:-1)}).catch(()=>{})};
 $('mMark').onclick=()=>{marks.has(page)?marks.delete(page):marks.add(page);LS('mushafMarks',JSON.stringify([...marks]));if(curData.length)show(cur,page,curData);ui()};
 $('mMarks').onchange=e=>{const n=+e.target.value;if(n)go(n,n>=page?1:-1)};
 $('mSync').onclick=()=>{sync=!sync;LS('mushafSync',sync?'1':'0');ui();hl();if(sync&&lastQ?.p&&lastQ.p!==page)go(lastQ.p,lastQ.p>page?1:-1)};
