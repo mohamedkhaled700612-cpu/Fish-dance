@@ -103,6 +103,12 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
   <label>العرض الصوتي <input type="checkbox" id="sV"></label>
   <label>تشغيل وضع القرآن تلقائيًا <input type="checkbox" id="qAuto" checked></label>
   <label>تنبيه مواقيت الصلاة <input type="checkbox" id="sP" checked></label>
+  <div id="prLocationBox" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;padding:10px;border:1px solid rgba(216,194,138,.35);border-radius:14px;background:rgba(216,194,138,.07)">
+    <strong style="grid-column:1/-1;font-size:.9rem">📍 مكان مواقيت الصلاة</strong>
+    <label style="font-size:.78rem">المحافظة<select id="prGovernorate" style="display:block;width:100%;min-height:42px;margin-top:4px;border-radius:10px;padding:5px"></select></label>
+    <label style="font-size:.78rem">المدينة / المركز<select id="prCity" style="display:block;width:100%;min-height:42px;margin-top:4px;border-radius:10px;padding:5px"></select></label>
+    <small id="prSource" style="grid-column:1/-1;opacity:.8;font-size:.72rem">طريقة الحساب المصرية — الفجر 19.5° والعشاء 17.5°</small>
+  </div>
   <label>تشغيل الأذان تلقائيًا (يوقف الأغنية/التلاوة ويكمّلها بعده) <input type="checkbox" id="sAdhan" checked></label>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="adhanTest" style="flex:1;min-height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:inherit;font:600 .85rem Cairo,sans-serif">🔊 جرّب الأذان</button><button type="button" id="adhanPick" style="flex:1;min-height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:inherit;font:600 .85rem Cairo,sans-serif">🎙️ صوت أذان من الموبايل</button><input type="file" id="adhanFile" accept="audio/*" hidden></div>
 </div>
@@ -719,26 +725,122 @@ function drawTasbeeh(){const rc=Math.min(33,N);
 cv.addEventListener('pointerdown',e=>{
  if(tasbeehOn){if(tasN<99){tasN++;try{navigator.vibrate&&navigator.vibrate(tasN%33===0?70:12)}catch(x){}}return}
  if(quranMode){let b=null,bd=90;for(const f of fish){const d=Math.hypot(f.x-e.clientX,f.y-e.clientY);if(d<bd){bd=d;b=f}}if(b){b.glow=1;shock.push({x:b.x,y:b.y,r:6,a:.5,h:45})}}});
-// ===== مواقيت الصلاة (الهيئة المصرية: فجر 19.5° وعشاء 17.5°، عصر شافعي) =====
-const PLACE={lat:30.5586,lng:31.0100,name:'شبين الكوم'},PR_N=['الفجر','الظهر','العصر','المغرب','العشاء'];
+// ===== مواقيت الصلاة: محافظات مصر + حساب الهيئة المصرية + ذاكرة محلية =====
+const PR_GOVERNORATES=[["القاهرة",[["القاهرة",30.0444,31.2357],["حلوان",29.8492,31.3342]]],["الجيزة",[["الجيزة",30.0131,31.2089],["6 أكتوبر",29.9285,30.9188],["الشيخ زايد",30.0444,30.9914]]],["الإسكندرية",[["الإسكندرية",31.2001,29.9187],["برج العرب",30.9167,29.5667]]],["الدقهلية",[["المنصورة",31.0409,31.3785],["ميت غمر",30.7142,31.2593],["دكرنس",31.0881,31.5948]]],["البحر الأحمر",[["الغردقة",27.2579,33.8116],["سفاجا",26.7491,33.9389],["مرسى علم",25.0676,34.878]]],["البحيرة",[["دمنهور",31.0341,30.4682],["كفر الدوار",31.1338,30.1297],["رشيد",31.4044,30.4164]]],["الفيوم",[["الفيوم",29.3084,30.8428],["إطسا",29.2375,30.7897]]],["الغربية",[["طنطا",30.7865,31.0004],["المحلة الكبرى",30.9706,31.1669],["زفتى",30.7142,31.2443]]],["الإسماعيلية",[["الإسماعيلية",30.5965,32.2715],["فايد",30.3267,32.3044]]],["المنوفية",[["شبين الكوم",30.5586,31.01],["منوف",30.4659,30.931],["أشمون",30.296,30.976],["السادات",30.3667,30.5167],["قويسنا",30.5647,31.1578]]],["المنيا",[["المنيا",28.1099,30.7503],["ملوي",27.7314,30.8417],["سمالوط",28.3121,30.7101]]],["القليوبية",[["بنها",30.4667,31.1833],["شبرا الخيمة",30.1254,31.25],["قليوب",30.1792,31.2051]]],["الوادي الجديد",[["الخارجة",25.451,30.5464],["الداخلة",25.5,29.0],["الفرافرة",27.0567,27.969]]],["السويس",[["السويس",29.9668,32.5498],["العين السخنة",29.6,32.3167]]],["أسوان",[["أسوان",24.0889,32.8998],["إدفو",24.978,32.874],["كوم أمبو",24.4767,32.9463]]],["أسيوط",[["أسيوط",27.1809,31.1837],["ديروط",27.556,30.8076],["منفلوط",27.3104,30.97]]],["بني سويف",[["بني سويف",29.0661,31.0994],["الفشن",28.8243,30.8997]]],["بورسعيد",[["بورسعيد",31.2653,32.3019]]],["دمياط",[["دمياط",31.4175,31.8144],["رأس البر",31.5167,31.8167],["فارسكور",31.3298,31.7151]]],["جنوب سيناء",[["الطور",28.2417,33.6222],["شرم الشيخ",27.9158,34.3299],["دهب",28.5091,34.5136]]],["كفر الشيخ",[["كفر الشيخ",31.1107,30.9388],["دسوق",31.1326,30.6478],["بلطيم",31.553,31.09]]],["مطروح",[["مرسى مطروح",31.3543,27.2373],["العلمين",30.8301,28.955],["الضبعة",31.0384,28.437]]],["الأقصر",[["الأقصر",25.6872,32.6396],["إسنا",25.2934,32.554],["أرمنت",25.619,32.52]]],["قنا",[["قنا",26.1551,32.716],["نجع حمادي",26.0495,32.2414],["قوص",25.9157,32.763]]],["شمال سيناء",[["العريش",31.131,33.7984],["بئر العبد",31.0167,32.0833],["رفح",31.2833,34.2333]]],["الشرقية",[["الزقازيق",30.5877,31.502],["العاشر من رمضان",30.2964,31.746],["بلبيس",30.4204,31.5622]]],["سوهاج",[["سوهاج",26.5591,31.6957],["جرجا",26.3398,31.8916],["أخميم",26.5622,31.745]]]];
+const PR_N=['الفجر','الظهر','العصر','المغرب','العشاء'];
+const prGov=document.getElementById('prGovernorate'),prCity=document.getElementById('prCity'),prSource=document.getElementById('prSource');
+let PLACE={lat:30.5586,lng:31.0100,name:'شبين الكوم',gov:'المنوفية',city:'شبين الكوم',key:'المنوفية|شبين الكوم'};
 let prOn=true;try{prOn=localStorage.getItem('fishPr')!=='0'}catch(e){}
-let nextPr=null,prAlerted=0;const sP=document.getElementById('sP');sP.checked=prOn;
+let nextPr=null,prAlerted=0,prTimesToday=[],prLoadedKey='',prFetchBusy=false,prSourceMode='حساب احتياطي';
+const sP=document.getElementById('sP');sP.checked=prOn;
+function prSavePlace(){try{localStorage.setItem('fishPrayerPlace',PLACE.key)}catch(e){}}
+function prPopulateCities(){
+ const g=PR_GOVERNORATES.find(x=>x[0]===prGov.value)||PR_GOVERNORATES[0];
+ prCity.innerHTML='';
+ g[1].forEach(c=>{const o=document.createElement('option');o.value=c[0];o.textContent=c[0];prCity.appendChild(o)});
+}
+function prSetPlace(gov,city){
+ const g=PR_GOVERNORATES.find(x=>x[0]===gov)||PR_GOVERNORATES.find(x=>x[0]==='المنوفية');
+ const c=g[1].find(x=>x[0]===city)||g[1][0];
+ PLACE={lat:c[1],lng:c[2],name:c[0],gov:g[0],city:c[0],key:g[0]+'|'+c[0]};
+ prGov.value=g[0];prPopulateCities();prCity.value=c[0];prSavePlace();
+ prLoadedKey='';prTimesToday=[];prAlerted=0;updPrayer();loadPrayerTimes();
+}
+PR_GOVERNORATES.forEach(g=>{const o=document.createElement('option');o.value=g[0];o.textContent=g[0];prGov.appendChild(o)});
+let prInitial={gov:'المنوفية',city:'شبين الكوم'};
+try{const saved=localStorage.getItem('fishPrayerPlace');if(saved){const a=saved.split('|');prInitial={gov:a[0],city:a.slice(1).join('|')}}}catch(e){}
+prSetPlace(prInitial.gov,prInitial.city);
+prGov.addEventListener('change',()=>{prPopulateCities();prSetPlace(prGov.value,prCity.value)});
+prCity.addEventListener('change',()=>prSetPlace(prGov.value,prCity.value));
 sP.onchange=e=>{prOn=e.target.checked;try{localStorage.setItem('fishPr',prOn?'1':'0')}catch(x){}updPrayer()};
-function prTimes(day){const r=Math.PI/180,base=Date.UTC(day.getFullYear(),day.getMonth(),day.getDate()),d=(base-Date.UTC(2000,0,1,12))/864e5,
- g=(357.529+.98560028*d)*r,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=(23.439-3.6e-7*d)*r,
- RA=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/r/15,D=Math.asin(Math.sin(e)*Math.sin(L)),eq=(((q/15-RA)%24)+36)%24-12,
- noon=12-PLACE.lng/15-eq,la=PLACE.lat*r,HA=alt=>Math.acos((Math.sin(alt*r)-Math.sin(la)*Math.sin(D))/(Math.cos(la)*Math.cos(D)))/r/15,
- asr=Math.atan(1/(1+Math.tan(Math.abs(la-D))))/r;
- return[noon-HA(-19.5),noon+2/60,noon+HA(asr),noon+HA(-.833)+2/60,noon+HA(-17.5)].map(h=>new Date(base+h*36e5))}
-function updPrayer(){const el=document.getElementById('prayerLine');if(!prOn){nextPr=null;el.textContent='';return}
- const now=Date.now();let ts=prTimes(new Date()),k=ts.findIndex(x=>x-now>-12e4);nextPr=k<0?{n:PR_N[0],at:prTimes(new Date(now+864e5))[0]}:{n:PR_N[k],at:ts[k]};
- const m=Math.round((nextPr.at-now)/6e4),tm=nextPr.at.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
- el.textContent=m<=0?`🕌 حان الآن وقت صلاة ${nextPr.n}`:`🕌 ${nextPr.n} ${tm} — بعد ${m>=60?Math.floor(m/60)+' س '+(m%60)+' د':m+' دقيقة'} (${PLACE.name})`;
- if(m<=5&&m>-2&&prAlerted!==+nextPr.at){prAlerted=+nextPr.at;msg(`🕌 اقترب أذان ${nextPr.n} — هنوقف الصوت وقت الأذان ونكمّله بعده`);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}}}
+function prCairoParts(date=new Date()){
+ const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+ const v={};p.forEach(x=>{if(x.type!=='literal')v[x.type]=+x.value});return v;
+}
+function prToday(){const p=prCairoParts();return new Date(Date.UTC(p.year,p.month-1,p.day))}
+function prDateKey(d){return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
+function prCairoOffset(day){
+ const instant=Date.UTC(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate(),12);
+ const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(instant));
+ const v={};p.forEach(x=>{if(x.type!=='literal')v[x.type]=+x.value});
+ return (Date.UTC(v.year,v.month-1,v.day,v.hour,v.minute,v.second)-instant)/3600000;
+}
+function prLocalDateTime(day,hhmm){
+ const m=String(hhmm||'').match(/(\d{1,2}):(\d{2})/);if(!m)return null;
+ const t=Date.UTC(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate(),+m[1],+m[2])-prCairoOffset(day)*3600000;
+ const d=new Date(t);return Number.isNaN(+d)?null:d;
+}
+// حساب فلكي احتياطي يعمل دون إنترنت، مع مراعاة التوقيت المحلي والتوقيت الصيفي.
+function prAstronomicalTimes(day){
+ const rad=Math.PI/180,base=Date.UTC(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate());
+ const jd=(base-Date.UTC(2000,0,1,12))/86400000;
+ const g=(357.529+.98560028*jd)*rad,q=280.459+.98564736*jd;
+ const L=(q+1.915*Math.sin(g)+.020*Math.sin(2*g))*rad;
+ const ob=(23.439-.00000036*jd)*rad;
+ const ra=Math.atan2(Math.cos(ob)*Math.sin(L),Math.cos(L))/rad/15;
+ const dec=Math.asin(Math.sin(ob)*Math.sin(L));
+ const eq=(((q/15-ra)%24)+36)%24-12;
+ const tzHours=prCairoOffset(day);
+ const noon=12+(tzHours-PLACE.lng/15)-eq,lat=PLACE.lat*rad;
+ const ha=alt=>{
+  const v=(Math.sin(alt*rad)-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec));
+  return Math.acos(Math.max(-1,Math.min(1,v)))/rad/15;
+ };
+ const asrAlt=Math.atan(1/(1+Math.tan(Math.abs(lat-dec))))/rad;
+ const hours=[noon-ha(-19.5),noon,noon+ha(asrAlt),noon+ha(-.833),noon+ha(-17.5)];
+ return hours.map(h=>new Date(base+(h-tzHours)*3600000));
+}
+function prApiDate(day){return String(day.getUTCDate()).padStart(2,'0')+'-'+String(day.getUTCMonth()+1).padStart(2,'0')+'-'+day.getUTCFullYear()}
+function prCacheKey(day,place=PLACE){return 'fishPrayerTimes:v2:'+place.key+':'+prDateKey(day)}
+function prReadCache(day,place=PLACE){
+ try{const v=JSON.parse(localStorage.getItem(prCacheKey(day,place))||'null');if(v&&Array.isArray(v.times)&&v.times.length===5)return v.times.map(t=>prLocalDateTime(day,t)).filter(Boolean)}catch(e){}
+ return null;
+}
+function prWriteCache(day,times,place=PLACE){
+ try{localStorage.setItem(prCacheKey(day,place),JSON.stringify({times:times.map(t=>t.toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})),saved:Date.now(),method:5}))}catch(e){}
+}
+function prUseTimes(times,source){
+ if(!times||times.length!==5)return;
+ prTimesToday=times;prSourceMode=source;prSource.textContent='✓ '+source+' — '+PLACE.gov+' / '+PLACE.city;
+ updPrayer();
+}
+async function loadPrayerTimes(){
+ const day=prToday(),place={...PLACE},key=place.key+'|'+prDateKey(day);
+ const cached=prReadCache(day,place);
+ if(cached){prUseTimes(cached,'مواقيت محفوظة — طريقة الحساب المصرية');}
+ else {prUseTimes(prAstronomicalTimes(day),'حساب محلي احتياطي — دون إنترنت');}
+ if(prFetchBusy||prLoadedKey===key)return;
+ prFetchBusy=true;prLoadedKey=key;
+ const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),6500);
+ try{
+  const url='https://api.aladhan.com/v1/timings/'+prApiDate(day)+'?latitude='+encodeURIComponent(place.lat)+'&longitude='+encodeURIComponent(place.lng)+'&method=5&school=0';
+  const res=await fetch(url,{signal:ctl.signal,cache:'no-store'});
+  if(!res.ok)throw new Error('Prayer API '+res.status);
+  const json=await res.json(),t=json&&json.data&&json.data.timings;
+  if(!t||!t.Fajr||!t.Dhuhr||!t.Asr||!t.Maghrib||!t.Isha)throw new Error('Invalid prayer data');
+  const times=[t.Fajr,t.Dhuhr,t.Asr,t.Maghrib,t.Isha].map(x=>prLocalDateTime(day,x));
+  if(times.some(x=>!x))throw new Error('Invalid prayer time');
+  prWriteCache(day,times,place);if(PLACE.key===place.key)prUseTimes(times,'طريقة الحساب المصرية عبر API');
+ }catch(e){
+  if(!cached)prSource.textContent='⚠ تعذّر الاتصال؛ نستخدم الحساب المحلي الاحتياطي';
+ }finally{clearTimeout(timeout);prFetchBusy=false;if(PLACE.key!==place.key)setTimeout(loadPrayerTimes,0)}
+}
+function updPrayer(){
+ const el=document.getElementById('prayerLine');
+ if(!prOn){nextPr=null;el.textContent='';return}
+ const now=Date.now(),day=prToday();
+ if(!prTimesToday.length)prTimesToday=prAstronomicalTimes(day);
+ let k=prTimesToday.findIndex(x=>x-now>-90000);
+ if(k<0){nextPr={n:PR_N[0],at:prAstronomicalTimes(new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate()+1)))[0]};}
+ else nextPr={n:PR_N[k],at:prTimesToday[k]};
+ const m=Math.round((nextPr.at-now)/60000),tm=nextPr.at.toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'});
+ el.textContent=m<=0?`🕌 حان الآن وقت صلاة ${nextPr.n}`:`🕌 ${nextPr.n} ${tm} — بعد ${m>=60?Math.floor(m/60)+' س '+(m%60)+' د':m+' دقيقة'} (${PLACE.city})`;
+ if(m<=5&&m>-2&&prAlerted!==+nextPr.at){prAlerted=+nextPr.at;msg(`🕌 اقترب أذان ${nextPr.n} — هنوقف الصوت وقت الأذان ونكمّله بعده`);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}}
+}
 let prPaused=0;
-function prayerNear(){if(!nextPr)return false;const m=(nextPr.at-Date.now())/6e4;return m<=5&&m>-2}
-// (اتشال التهدئة قبل الأذان بـ5 دقايق: دلوقتي الصوت بيقف وقت الأذان نفسه ويكمّل بعده)
-updPrayer();setInterval(updPrayer,20000);
+function prayerNear(){if(!nextPr)return false;const m=(nextPr.at-Date.now())/60000;return m<=5&&m>-2}
+updPrayer();setInterval(()=>{updPrayer();if(prDateKey(prToday())!==prLoadedKey.split('|').pop())loadPrayerTimes()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadPrayerTimes()});
 let au,fac,fileAn=null;const pb=document.getElementById('play');
 function ensure(){if(!(window.AudioContext||window.webkitAudioContext))throw new Error('المتصفح لا يدعم تحليل الصوت؛ جرّب Chrome أو Safari محدثًا');if(!au){au=new Audio();au.loop=true;au.playsInline=true;['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>au.addEventListener(ev,syncMusicPlayer));au.addEventListener('play',()=>{stopAdhanPrep();if(adhanOn){adhanResume=null;endAdhan()}});fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
 document.querySelector('label.btn').addEventListener('pointerdown',ensure);
