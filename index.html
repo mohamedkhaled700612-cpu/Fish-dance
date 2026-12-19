@@ -105,21 +105,44 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 #firstVisitIntro button{width:100%;min-height:48px;border:0;border-radius:15px;background:#d8c28a;color:#182016;font:800 1rem Cairo,sans-serif}
 @media(max-height:600px){#firstVisitIntro .introCard{padding:16px}#firstVisitIntro .introRows{gap:6px;margin:8px 0 12px}#firstVisitIntro .introRow{padding:7px 9px}}
 </style>
+<style id="introPolish">
+#firstVisitIntro .introRow strong{color:#f4dfaa;font-weight:700}
+#firstVisitIntro .introRow span:last-child{line-height:1.65}
+#firstVisitIntro .introCard{padding:18px 16px}
+#firstVisitIntro .introMark{font-size:2rem;margin-bottom:2px}
+#firstVisitIntro h2{font-size:1.35rem;margin-bottom:4px}
+#firstVisitIntro .introLead{margin-bottom:8px;line-height:1.7;font-size:.93rem}
+#firstVisitIntro .introRows{gap:7px;margin:8px 0 12px}
+#firstVisitIntro .introRow{padding:8px 11px;font-size:.86rem}
+#firstVisitIntro .introNote{font-size:.74rem;line-height:1.65;margin-bottom:12px}
+#firstVisitIntro button.introLink{margin-top:8px;min-height:40px;background:transparent;color:#d8c28a;border:1px solid rgba(216,194,138,.4);font:700 .88rem Cairo,sans-serif}
+</style>
+<style id="mushafLiteCss">
+#mushaf.lite .mPage::before,#mushaf.lite .mFace::before{display:none!important;animation:none!important}
+#mushaf.lite #mBook{perspective:none;filter:none!important;transition-duration:.25s}
+#mushaf.lite #mBook::before{box-shadow:0 6px 16px rgba(0,0,0,.4)}
+#mushaf.lite .mShine{display:none}
+#mushaf.lite .mText{text-shadow:none}
+#mushaf.lite .mPage,#mushaf.lite .mFace{background:linear-gradient(180deg,#0b7fa3,#065578 45%,#03304e)}
+#mushaf.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#mushaf.lite #mLite{background:rgba(216,194,138,.28)}
+</style>
 </head>
 <body>
 <div id="firstVisitIntro" hidden role="dialog" aria-modal="true" aria-labelledby="firstVisitTitle">
   <section class="introCard">
-    <div class="introMark">🐠 🌊</div>
-    <h2 id="firstVisitTitle">أهلًا بك في رقصة الأسماك</h2>
-    <p class="introLead">مساحة تفاعلية تجمع الموسيقى وعالم الأسماك والقرآن الكريم ومواقيت الصلاة في مكان واحد.</p>
+    <div class="introMark">🐠</div>
+    <h2 id="firstVisitTitle">رقصة الأسماك</h2>
+    <p class="introLead">تجربة بحرية تفاعلية تجمع الموسيقى والقرآن الكريم ومواقيت الصلاة في مكان واحد.</p>
     <div class="introRows">
-      <div class="introRow"><span class="introIcon">🎵</span><span><strong>عالم الموسيقى:</strong> شغّل الموسيقى وشاهد الأسماك تتفاعل مع الإيقاع والطاقة.</span></div>
-      <div class="introRow"><span class="introIcon">📖</span><span><strong>وضع القرآن:</strong> افتح لوحة القرآن لاختيار السورة والقارئ، مع حفظ موضع التلاوة لاستئنافها لاحقًا.</span></div>
-      <div class="introRow"><span class="introIcon">🕌</span><span><strong>مواقيت الصلاة:</strong> من الإعدادات اختر المحافظة والمدينة، أو استخدم موقعك الحالي داخل مصر للحصول على مواقيت أقرب لمكانك.</span></div>
-      <div class="introRow"><span class="introIcon">⚙️</span><span><strong>التخصيص:</strong> من الإعدادات غيّر شكل البحر وعدد الأسماك وجودة الرسوم والصوت.</span></div>
+      <div class="introRow"><span class="introIcon">🎵</span><span><strong>الموسيقى</strong><br>شغّل أغنية أو استخدم المايك، وتتحرك الأسماك مع إيقاعها وإحساسها.</span></div>
+      <div class="introRow"><span class="introIcon">📖</span><span><strong>القرآن الكريم</strong><br>استمع بصوت قرّاء مختارين مع تتبّع الآيات، ويُحفظ موضعك لتكمل منه لاحقًا.</span></div>
+      <div class="introRow"><span class="introIcon">🕌</span><span><strong>مواقيت الصلاة والأذان</strong><br>اختر مدينتك من الإعدادات، أو اسمح بتحديد موقعك داخل مصر لمواقيت أدق.</span></div>
+      <div class="introRow"><span class="introIcon">⚙️</span><span><strong>التخصيص</strong><br>تحكّم في شكل البحر وعدد الأسماك وجودة الرسوم والصوت.</span></div>
     </div>
-    <p class="introNote">تنبيه الأذان يعمل أثناء بقاء الموقع مفتوحًا والشاشة نشطة فقط، ولا يعمل بعد قفل الهاتف. بعض الخدمات الصوتية والاتصال بالغرف تحتاج إلى الإنترنت.</p>
-    <button type="button" id="firstVisitStart">ابدأ الاستكشاف</button>
+    <p class="introNote">يحتاج التطبيق إلى اتصال بالإنترنت لتحميل التلاوات والمواقيت، ويعمل تنبيه الأذان أثناء فتح التطبيق وبقاء الشاشة نشطة. لا يُطلب إذن الموقع أو المايك إلا عند استخدامك للميزة المرتبطة بهما.</p>
+    <button type="button" id="firstVisitStart">ابدأ</button>
+    <button type="button" id="introCredits" class="introLink">المصادر والخصوصية</button>
   </section>
 </div>
 
@@ -260,6 +283,7 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
     <button id="photoMode" type="button">📸 Photo Mode</button>
     <button id="encyclopediaOpen" type="button">🐠 موسوعة الكائنات</button>
     <button id="ambientMode" type="button">🌙 Ambient Mode</button>
+    <button id="creditsOpen" type="button">ℹ️ المصادر والشكر</button>
   </div>
   </details>
   <details class="grp"><summary>👥 اللعب الجماعي</summary>
@@ -721,7 +745,7 @@ function stopRecite(preserveResume=true){dispatchEvent(new Event('q-off'));if(pr
    else if(live())qPlayer.currentTime=cl(qPlayer.currentTime+d*15,0,(isFinite(qPlayer.duration)?qPlayer.duration:1e9)-.5)},
   by(sec){if(!live())return;qMemoPass=2;qPlayer.currentTime=cl(qPlayer.currentTime+sec,0,(isFinite(qPlayer.duration)?qPlayer.duration:1e9)-.5)},
   seek(f){const d=qPlayer.duration;if(!live()||!isFinite(d)||!d)return;qMemoPass=2;qPlayer.currentTime=cl(f,0,1)*d},
-  stop(){if(reciteOn)stopRecite(true)}
+  stop(){if(reciteOn)reciteEnd('تم إيقاف التلاوة — عادت رقصة الأسماك')}
  };
 })();
 // ===== منع التعليق: لو الصوت وقف في التحميل، يعيد الاتصال من نفس المكان بدون ما المستخدم يعمل حاجة =====
@@ -1759,6 +1783,7 @@ BRAIN.update=(t,dtMs)=>{if(!BRAIN.ready)BRAIN.init();const e=Math.max(0,Math.min
  BRAIN.maxSp+=([0,3.2,4.6,6.2,7.4][lv]-BRAIN.maxSp)*.03;
  // مفيش ضربات واضحة (صوت هادي)؟ نغيّر بالوقت بس وببطء
  if(!bpm||t-lastBeat>3000){if(t-BRAIN.lastChangeT>(lv===1?18000:11000))BRAIN.change(t,false)}};
+function schedLoop(){const m=document.getElementById('mushaf');if(window.__mushafLite&&m&&m.classList.contains('on'))setTimeout(()=>requestAnimationFrame(loop),70);else requestAnimationFrame(loop)}
 function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
  const beat=an&&dance>.12&&t-lastBeat>220&&((bass>Math.max(.095,bavg*1.12)&&onR>.035)||(onR>.16&&bass>.07));
@@ -1816,8 +1841,8 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;low
  if(E.tint&&dance>.3&&!quranMode&&!ROM.act){ctx.fillStyle=E.tint;ctx.globalAlpha=dance;ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1}
  ctx.globalCompositeOperation='lighter';for(let k=sparks.length-1;k>=0;k--){const q=sparks[k];q.l-=.02*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.vy<0||q.h!=210){q.vx*=.95;q.vy*=.95;q.y-=.5*dt}if(q.l<=0||q.y>H){sparks.splice(k,1);continue}ctx.fillStyle=`hsla(${q.h},100%,75%,${Math.min(1,q.l)})`;ctx.beginPath();ctx.arc(q.x,q.y,2.5*Math.min(1,q.l)+1,0,TAU);ctx.fill()}
  if(adhanOn&&!quranMode)drawAyah('اللهُ أكبر ... حيَّ على الصلاة','🕌 أذان '+adhanName);else if(qA&&!quranMode&&nextPr)drawAyah((nextPr.at>Date.now()?'اقترب أذان ':'حان وقت صلاة ')+nextPr.n,PLACE.name);
- ctx.restore();requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+ ctx.restore();schedLoop()}
+schedLoop();
 </script>
 <script id="romance">
 (function(){
@@ -2469,6 +2494,7 @@ function update(t){const dt=Math.min(50,t-(A.last||t))||16;A.last=t;A.lost+=dt*(
  if(!quranMode||!A.on){endSeq();return}
  const tau=A.tau=t-A.t0;
  if(live){A.lastLive=t;if(A.E0>1e8&&curAyah.ref!==A.refKey)newAyah(t,tau,curAyah.ref);if(A.E0<1e8)A.next=true}
+ else if(!reciteOn){endSeq();A.cool=t+400;return}
  else if(A.E0>1e8&&t-A.lastLive>2800)beginEnd(tau);
  updateCam(t,tau);A.alphaO+=(A.alphaTarget-A.alphaO)*Math.min(1,dt*.0034);A.fw+=(A.fwTarget-A.fw)*Math.min(1,dt*.0032);
  if(A.E0>1e8&&tau>A.pl.Os){const l=tau-A.mv.t0;if(l>=A.segLen||(A.wantNext&&l>3500))nextMove(tau)}
@@ -2510,6 +2536,8 @@ window.drawSplash=function(dt){_dsp(dt);if(A.mode==='off'||!quranMode)return;con
 ;(function(){try{const q=document.getElementById('qMemo');if(!q||document.getElementById('qAsc'))return;const b=document.createElement('button');b.id='qAsc';b.type='button';b.className='qTool';
  const r=()=>{b.textContent='🕊️ مشهد الصعود: '+(A.on?'مفعّل':'متوقف')};r();b.onclick=()=>{A.on=!A.on;try{localStorage.setItem(ASC_KEY,A.on?'1':'0')}catch(e){}if(!A.on&&A.mode!=='off')endSeq();r()};q.parentNode.insertBefore(b,q.nextSibling)}catch(e){}})();
 window.__ASC=A;
+/* عند إغلاق وضع القرآن بأي طريقة: امسح مشهد الصعود فورًا ليرجع البحر العادي بدون سمكة/طائر هابط */
+if(typeof window.setQuran==='function'){const _sq=window.setQuran;window.setQuran=function(on){if(!on&&A.mode!=='off'){endSeq();A.cool=performance.now()+400}return _sq.apply(this,arguments)}}
 
 })();
 </script>
@@ -2698,7 +2726,7 @@ body:has(#mushaf.on) #adhanStop{z-index:100001!important;bottom:calc(66px + env(
  <div id="mSheet" hidden></div>
  <div id="mSkip">المس الشاشة للتخطي</div>
  <div id="mPlayer" dir="ltr" role="group" aria-label="تشغيل السورة كاملة"><div class="pIdle"><button id="pStart" type="button"><span>▶</span><span id="pIdleTxt">تشغيل السورة كاملة</span></button><span id="pSlotI"><select id="pRec" aria-label="القارئ"></select></span></div><div class="pAct"><div class="pT"><span id="pName"></span><span id="pSlotA"></span><span id="pTime">0:00 / 0:00</span></div><input id="pSeek" type="range" min="0" max="1000" value="0" aria-label="موضع التلاوة"><div class="pB"><button id="pPrev" type="button" aria-label="الآية السابقة">⏮</button><button id="pBack" type="button" aria-label="رجوع عشر ثواني">↺10</button><button id="pPlay" class="main" type="button" aria-label="تشغيل أو إيقاف مؤقت">▶</button><button id="pFwd" type="button" aria-label="تقديم عشر ثواني">10↻</button><button id="pNext" type="button" aria-label="الآية التالية">⏭</button><button id="pStop" type="button" aria-label="إيقاف التلاوة">⏹</button></div></div></div>
- <div id="mTools" class="mBar"><button id="mMark" type="button" aria-pressed="false">🔖 علامة</button><select id="mMarks" aria-label="العلامات المحفوظة"><option value="">📑 العلامات</option></select><button id="mSync" type="button" aria-pressed="true">🎧 مع القارئ</button><button id="mZoom" type="button" aria-pressed="false" aria-label="تكبير">🔍</button><button id="mNight" type="button" aria-pressed="false">🌙</button></div>
+ <div id="mTools" class="mBar"><button id="mMark" type="button" aria-pressed="false">🔖 علامة</button><select id="mMarks" aria-label="العلامات المحفوظة"><option value="">📑 العلامات</option></select><button id="mSync" type="button" aria-pressed="true">🎧 مع القارئ</button><button id="mZoom" type="button" aria-pressed="false" aria-label="تكبير">🔍</button><button id="mNight" type="button" aria-pressed="false">🌙</button><button id="mLite" type="button" aria-pressed="false" aria-label="وضع خفيف للهواتف الضعيفة" title="وضع خفيف">⚡</button></div>
 </div>
 <script>
 (()=>{
@@ -2708,6 +2736,11 @@ const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]),LS=(k,v)=>{try
 const strip=t=>t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/ٱ/g,'ا');
 let W,H,dpr,t0,raf,closing=false,cT,page=+LS('mushafLast')||1,busy=false,stars=[],parts=[],neb,curData=[],lastQ=null,selA=null;
 let marks=new Set(JSON.parse(LS('mushafMarks')||'[]')),sync=LS('mushafSync')!=='0',night=LS('mushafNight')==='1';
+// وضع خفيف: تقليب سريع بدون ثلاثي الأبعاد، رسم أقل — تلقائي للهواتف الضعيفة وقابل للتحكم يدويًا
+const weakDev=!!((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
+let liteUser=LS('mushafLite'),LITE=liteUser==='1'||(liteUser===null&&weakDev),slowF=0,lastDraw=0;
+const pre=n=>{if(n>=1&&n<=604)getPage(n).catch(()=>{})};
+function setLite(v,auto){LITE=!!v;window.__mushafLite=LITE;M.classList.toggle('lite',LITE);const b=$('mLite');if(b)b.setAttribute('aria-pressed',String(LITE));if(!auto){liteUser=LITE?'1':'0';LS('mushafLite',liteUser)}else{try{msg('⚡ تم تفعيل الوضع الخفيف لتقليب أسرع')}catch(e){}}if(M.classList.contains('on'))size()}
 // ---------- محرك رحلة الفضاء ----------
 let mode='idle',fishV=[],drops=[],clouds=[],orbs=[],form=[],formOn=false,tiltX=0,tiltY=0,tx=0,ty=0,sajGlow=false,theme,lastT=0,splashed=false,whoosh=false,ac=null;
 const T={UW:1600,BR:2200,SKY:3700,WARP:4900,END:6100};
@@ -2716,7 +2749,7 @@ function pickTheme(){const h=new Date().getHours();
  if(h>=7&&h<17)return{name:'day',neb:['#3b6fff','#6a4fe0','#1aa6c9','#9b5bd6'],moon:false};
  if(h>=17&&h<19)return{name:'maghrib',neb:['#ff7a3d','#c2457a','#6a2fa0','#2b3f9e'],moon:false};
  return{name:'night',neb:['#1c2f7a','#2b1a5e','#0f4c78','#3a2a7a'],moon:true}}
-function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;for(const c of[sky,fx]){c.width=W*dpr;c.height=H*dpr;c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
+function size(){dpr=LITE?1:Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;for(const c of[sky,fx]){c.width=W*dpr;c.height=H*dpr;c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
  theme=pickTheme();neb=document.createElement('canvas');neb.width=W*1.2;neb.height=H*1.2;const g=neb.getContext('2d');
  theme.neb.forEach((c,i)=>{const x=[.3,.75,.6,.2][i]*W*1.2,y=[.3,.65,.2,.8][i]*H*1.2,r=g.createRadialGradient(x,y,0,x,y,Math.max(W,H)*.6);r.addColorStop(0,c+'aa');r.addColorStop(1,c+'00');g.fillStyle=r;g.fillRect(0,0,W*1.2,H*1.2)})}
 function initStars(){stars=Array.from({length:520},()=>({x:(Math.random()-.5)*2,y:(Math.random()-.5)*2,z:Math.random(),tw:Math.random()*6,h:Math.random()<.2?40:210}));
@@ -2763,7 +2796,9 @@ function startForm(){const r=book.getBoundingClientRect(),pts=[],n=150;for(let i
 function drawForm(k){const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;sc.fillStyle='#fff4cf';sc.shadowColor='#ffd27a';sc.shadowBlur=8;sc.globalAlpha=k>.85?(1-k)/.15:1;
  for(const p of form){sc.beginPath();sc.arc(p.sx+(p.x-p.sx)*e,p.sy+(p.y-p.sy)*e,1.6,0,7);sc.fill()}sc.shadowBlur=0;sc.globalAlpha=1}
 // ---------- الإطار الواحد ----------
-function frame(now){const dt=Math.min(50,now-(lastT||now));lastT=now;tx+=(tiltX-tx)*.06;ty+=(tiltY-ty)*.06;M.style.setProperty('--gx',tx.toFixed(3));M.style.setProperty('--gy',ty.toFixed(3));
+function frame(now){if(LITE&&mode==='idle'&&now-lastDraw<45){raf=requestAnimationFrame(frame);return}
+ const _d=now-lastDraw;lastDraw=now;if(!LITE&&mode==='idle'&&liteUser===null){if(_d>28&&_d<250)slowF++;else if(slowF>0)slowF-=.5;if(slowF>45)setLite(true,true)}
+ const dt=Math.min(50,now-(lastT||now));lastT=now;tx+=(tiltX-tx)*.06;ty+=(tiltY-ty)*.06;M.style.setProperty('--gx',tx.toFixed(3));M.style.setProperty('--gy',ty.toFixed(3));
  const t=RM?(mode==='in'?T.END+1:99999):now-t0,cx=W/2,cy=H/2;
  if(mode==='in'||mode==='idle'){
   if(t<T.UW){const k=t/T.UW;waterBg(k);if(k>.55)surface(-H*.25+(k-.55)/.45*H*.3,true);
@@ -2814,7 +2849,11 @@ function html(n,d){let b='';for(const a of d){const x=split(a);
   if(a.n===1){b+=`<span class="mSur">${a.sn}</span>`;if(x.b)b+=`<span class="mBas">${x.b}</span>`}
   b+=`<span class="mA" data-k="${a.s}:${a.n}">${x.t} ${a.sj?'<span class="mSaj">۩</span>':''}<span class="mNum">﴿${ar(a.n)}﴾</span></span> `}
  const f=d[0];return `${marks.has(n)?'<i class="mRib"></i>':''}<div class="mIn"><div class="mHead"><span>${f.sn}</span><span>الجزء ${ar(f.j)}</span></div><div class="mText">${b}</div><div class="mFoot"><span>${ar(n)}</span></div></div>`}
-function fit(el){const x=el.querySelector('.mText');if(!x)return;let fs=el.clientWidth*.062;x.style.fontSize=fs+'px';while(x.scrollHeight>x.clientHeight+1&&fs>9){fs-=.5;x.style.fontSize=fs+'px'}x.dataset.base=fs;x.style.fontSize=fs*(typeof Z==='number'?Z:1)+'px'}
+const fitC=new Map();
+function fit(el){const x=el.querySelector('.mText');if(!x)return;const w=el.clientWidth,h=x.clientHeight,as=x.querySelectorAll('.mA'),key=(as[0]?as[0].dataset.k:'')+'-'+(as.length?as[as.length-1].dataset.k:'')+'|'+w+'|'+h;
+ let fs=fitC.get(key);
+ if(fs===undefined){let hi=w*.062,lo=9;x.style.fontSize=hi+'px';if(x.scrollHeight<=x.clientHeight+1)fs=hi;else{fs=lo;for(let i=0;i<7;i++){const mid=(lo+hi)/2;x.style.fontSize=mid+'px';if(x.scrollHeight>x.clientHeight+1)hi=mid;else{fs=mid;lo=mid}}}if(w>0&&h>0)fitC.set(key,fs)}
+ x.dataset.base=fs;x.style.fontSize=fs*(typeof Z==='number'?Z:1)+'px'}
 function show(el,n,d){el.innerHTML=html(n,d);fit(el);if(el===cur){curData=d;hl();cur.classList.remove('saj');sajGlow=d.some(a=>a.sj);if(sajGlow){void cur.offsetWidth;cur.classList.add('saj')}}}
 function hl(){try{refreshP();warmSurah()}catch(e){}cur.querySelectorAll('.mOn').forEach(e=>e.classList.remove('mOn'));if(lastQ&&sync){const e=cur.querySelector(`[data-k="${lastQ.s}:${lastQ.a}"]`);if(e){e.classList.add('mOn');if(Z>1.02)try{e.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}}}
 function ui(){applyZ();$('mMark').setAttribute('aria-pressed',marks.has(page));$('mMark').textContent=marks.has(page)?'🔖 محفوظة':'🔖 علامة';$('mSync').setAttribute('aria-pressed',sync);$('mNight').setAttribute('aria-pressed',night);M.classList.toggle('night',night);
@@ -2822,6 +2861,7 @@ function ui(){applyZ();$('mMark').setAttribute('aria-pressed',marks.has(page));$
 async function load(n){try{return await getPage(n)}catch(e){cur.innerHTML='<div class="mIn"><div class="mText" style="display:grid;place-items:center;text-align:center">تعذّر تحميل الصفحة — تأكد من الإنترنت 🌊<br>(الصفحات اللي فتحتها قبل كده بتشتغل بدون نت)</div></div>';return null}}
 async function go(n,dir){if(busy||n<1||n>604||n===page&&cur.querySelector('.mText'))return;busy=true;sheet.hidden=true;const d=await load(n);if(!d){busy=false;return}
  if(coverClosed){show(cur,n,d);page=n;LS('mushafLast',n);$('mGo').value=n;ui();busy=false;return}
+ if(LITE){show(cur,n,d);try{cur.animate([{opacity:.2,transform:`translateX(${dir>0?-28:28}px)`},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'})}catch(e){}page=n;LS('mushafLast',n);$('mGo').value=n;ui();busy=false;pre(n+1);pre(n-1);pre(n+(dir>0?2:-2));return}
  const leaf=document.createElement('div');leaf.className='mLeaf';leaf.innerHTML='<div class="mFace front"></div><div class="mFace back"></div><div class="mShine"></div>';
  const front=leaf.firstChild;
  if(dir>0){front.innerHTML=cur.innerHTML;book.appendChild(leaf);show(cur,n,d)}else{book.appendChild(leaf);show(front,n,d)}
@@ -2968,6 +3008,7 @@ book.addEventListener('pointerup',endPtr);book.addEventListener('pointercancel',
 $('mRibs').addEventListener('click',async e=>{const b=e.target.closest('.rb');if(!b)return;e.stopPropagation();const n=+b.dataset.p;if(coverClosed){await go(n,1);openCover()}else go(n,n>=page?1:-1)});
 
 document.querySelectorAll('[data-mushaf]').forEach(b=>b.addEventListener('click',open));
+$('mLite').onclick=()=>setLite(!LITE);M.classList.toggle('lite',LITE);window.__mushafLite=LITE;$('mLite').setAttribute('aria-pressed',String(LITE));
 })();
 </script>
 
@@ -3023,5 +3064,65 @@ document.querySelectorAll('[data-mushaf]').forEach(b=>b.addEventListener('click'
 <script id="firstVisitIntroLogic">
 (()=>{const modal=document.getElementById('firstVisitIntro'),start=document.getElementById('firstVisitStart');if(!modal||!start)return;let seen=false;try{seen=localStorage.getItem('fishDanceIntroSeenV1')==='1'}catch(e){}if(seen)return;modal.hidden=false;document.body.style.overflow='hidden';start.addEventListener('click',()=>{try{localStorage.setItem('fishDanceIntroSeenV1','1')}catch(e){}modal.hidden=true;document.body.style.overflow='';},{once:true});})();
 </script>
+
+<style>
+#creditsPanel{position:fixed;inset:0;z-index:10030;display:grid;place-items:center;padding:16px;background:rgba(0,12,24,.82);backdrop-filter:blur(9px)}
+#creditsPanel[hidden]{display:none}
+#creditsPanel .cr-card{width:min(560px,100%);max-height:88vh;overflow:auto;background:#0b2240;color:#eaf4ff;border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:20px 18px;font:400 .95rem/1.8 Cairo,sans-serif;direction:rtl;text-align:right;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#creditsPanel h2{margin:0 0 6px;font:700 1.25rem Cairo,sans-serif;color:#f3d98b}
+#creditsPanel h3{margin:14px 0 2px;font:700 1rem Cairo,sans-serif;color:#9fd8ff}
+#creditsPanel p,#creditsPanel li{margin:0;color:#d7e6f5}
+#creditsPanel ul{margin:0;padding:0 18px 0 0}
+#creditsPanel a{color:#f3d98b}
+#creditsPanel .cr-note{margin-top:14px;font-size:.85rem;color:#a9c0d8}
+#creditsClose{display:block;width:100%;margin-top:16px;padding:12px;border:0;border-radius:14px;background:#e3c98a;color:#06132b;font:700 1rem Cairo,sans-serif;cursor:pointer}
+</style>
+<div id="creditsPanel" hidden role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
+ <div class="cr-card">
+  <h2 id="creditsTitle">ℹ️ المصادر والشكر</h2>
+  <p>هذا التطبيق مجاني، ويعرض محتوى من مصادر خارجية. جزاهم الله خيرًا.</p>
+
+  <h3>نص القرآن والتفسير</h3>
+  <ul>
+   <li>Quran Foundation — <a href="https://quran.com" target="_blank" rel="noopener">Quran.com</a></li>
+   <li>Al Quran Cloud — Islamic Network — <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a> (والتفسير الميسر)</li>
+  </ul>
+
+  <h3>التلاوات</h3>
+  <ul>
+   <li>تسجيلات القرّاء عبر Quran Foundation وAl Quran Cloud وMP3Quran.net — <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a></li>
+   <li>حقوق كل تلاوة محفوظة للقارئ وأصحاب الحقوق، واسم القارئ يظهر عند اختياره.</li>
+  </ul>
+
+  <h3>الأذان ومواقيت الصلاة</h3>
+  <ul>
+   <li>مواقيت الصلاة: واجهة Mihrab للمواقيت (مصر)، مع حساب تقريبي احتياطي على جهازك دون إنترنت.</li>
+   <li>تسجيلات الأذان من مصادر عامة، وحقوقها لأصحابها.</li>
+  </ul>
+
+  <h3>مكتبات وخطوط</h3>
+  <ul>
+   <li>PeerJS (اللعب الجماعي) · qrcode-generator (رمز QR) · خطوط Google Fonts (Cairo وAmiri وLalezar)</li>
+  </ul>
+
+  <h3>الخصوصية</h3>
+  <ul>
+   <li>الموقع: يُستخدم فقط لحساب مواقيت الصلاة، وتُرسل إحداثياته لخدمة المواقيت عند الحاجة.</li>
+   <li>المايك: يُستخدم لالتقاط الأغنية وتحريك الأسماك، ولا يُرفع صوتك لأي خادم من التطبيق.</li>
+   <li>الإعدادات وتقدّمك تُحفظ على جهازك فقط.</li>
+  </ul>
+
+  <p class="cr-note">لا يُعدَّل نص القرآن الكريم في التطبيق، ويُعرض كما وصل من مصدره. نسخ الأذان والتلاوات أو إعادة توزيعها خارج التطبيق يخضع لشروط أصحابها.</p>
+  <button id="creditsClose" type="button">إغلاق</button>
+ </div>
+</div>
+<script>
+(function(){var p=document.getElementById('creditsPanel'),o=document.getElementById('creditsOpen'),c=document.getElementById('creditsClose');if(!p||!o||!c)return;
+o.addEventListener('click',function(){p.hidden=false});
+c.addEventListener('click',function(){p.hidden=true});
+p.addEventListener('click',function(e){if(e.target===p)p.hidden=true});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!p.hidden)p.hidden=true});})();
+</script>
+<script>(function(){var l=document.getElementById('introCredits'),c=document.getElementById('creditsOpen');if(l&&c)l.addEventListener('click',function(){c.click()})})();</script>
 </body>
 </html>
