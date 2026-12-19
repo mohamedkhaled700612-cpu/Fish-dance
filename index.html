@@ -127,6 +127,10 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 #mushaf.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #mushaf.lite #mLite{background:rgba(216,194,138,.28)}
 </style>
+<link rel="preconnect" href="https://mp3quran.net" crossorigin>
+<link rel="dns-prefetch" href="https://server10.mp3quran.net">
+<link rel="dns-prefetch" href="https://server13.mp3quran.net">
+<link rel="dns-prefetch" href="https://api.quran.com">
 </head>
 <body>
 <div id="firstVisitIntro" hidden role="dialog" aria-modal="true" aria-labelledby="firstVisitTitle">
@@ -643,19 +647,36 @@ async function audioSrc(url){try{const r=await(await caches.open('quran-audio'))
 function qPlay(){qPlayer.play().then(()=>{if(qBlocked){qBlocked=false;baqUI(true)}}).catch(err=>{if(!reciteOn)return;qBlocked=true;baqBtn.textContent='▶ اضغط لتكملة التلاوة';msg(err&&err.name==='NotAllowedError'?'🔇 المتصفح منع الصوت — اضغط زرار التلاوة في لوحة القرآن':'⚠️ الصوت ما اشتغلش — اتأكد من النت ومن صوت الموبايل');panel(true)})}
 function warm(url){caches.open('quran-audio').then(c=>c.match(url).then(r=>r||fetch(url).then(x=>x.ok&&c.put(url,x)))).catch(()=>{})}
 function reciterKey(){return ({'ar.alafasy':'alafasy','ar.minshawi':'minshawi','ar.abdulbasitmurattal':'abdulbasit','ar.husary':'husary','islam_sobhi':'islam_sobhi','yasser_dosari':'yasser_dosari','mj_abdulbasit':'mj_abdulbasit','mj_minshawi':'mj_minshawi','mj_husary':'mj_husary'})[qR.value]||'alafasy'}
+// ===== مصادر السورة كاملة =====
+// المجوّد: نبحث في كتالوج mp3quran بنوع المصحف (مجوّد) لا بالاسم الإنجليزي فقط، لأن اسم الحصري عندهم Hussary والمصحف اسمه Mojawwad.
+const MQ_TERMS={alafasy:['mishary','alafasy','afasy','مشاري','العفاسي'],minshawi:['minshawi','minshawy','menshawi','menshawy','منشاوي','المنشاوي'],abdulbasit:['abdul basit','abdulbasit','abdul baset','basit','عبد الباسط','عبدالباسط'],husary:['husary','hosary','hussary','hussari','حصري','الحصري'],mj_abdulbasit:['abdul basit','abdulbasit','abdul baset','basit','عبد الباسط','عبدالباسط'],mj_minshawi:['minshawi','minshawy','menshawi','menshawy','منشاوي','المنشاوي'],mj_husary:['husary','hosary','hussary','hussari','حصري','الحصري'],islam_sobhi:['islam sobhi','islam subhi','اسلام صبحي','إسلام صبحي'],yasser_dosari:['yasser al-dosari','yasser dosari','yasir al-dosari','yasir dosari','ياسر الدوسري']};
+const MJ_FALLBACK={mj_minshawi:'https://server10.mp3quran.net/minsh/Almusshaf-Al-Mojawwad/',mj_husary:'https://server13.mp3quran.net/husr/Almusshaf-Al-Mojawwad/',mj_abdulbasit:'https://server7.mp3quran.net/basit/Almusshaf-Al-Mojawwad/'};
+const mqIsMuj=m=>+m.moshaf_type===222||/moj|muj|مجو/i.test((m.name||'')+' '+(m.server||''));
+const mqIsLearn=m=>+m.moshaf_type===213||/mo-?lim|معلم/i.test((m.name||'')+' '+(m.server||''));
+const mqHas=(m,surah)=>{const l=String(m.surah_list||'');return l?l.split(',').map(x=>x.trim()).includes(String(surah)):+m.surah_total>=+surah};
+async function mqLoad(lang){const k='_mq_'+lang;if(window[k])return window[k];const c=new AbortController(),tm=setTimeout(()=>c.abort(),9000);
+ try{const r=await fetch('https://mp3quran.net/api/v3/reciters?language='+lang,{signal:c.signal});if(!r.ok)throw Error('reciters');const j=await r.json();const L=j.reciters||[];if(!L.length)throw Error('empty');return window[k]=L}finally{clearTimeout(tm)}}
+async function mqPick(key,surah){const mj=/^mj_/.test(key),terms=MQ_TERMS[key]||[];
+ for(const lang of ['eng','ar']){let cat;try{cat=await mqLoad(lang)}catch(e){continue}
+  for(const rec of cat){const nm=String(rec.name||'').toLowerCase();if(!terms.some(t=>nm.includes(t)))continue;
+   const ms=(rec.moshaf||[]).filter(x=>x.server&&x.id&&mqHas(x,surah));
+   const m=mj?ms.find(mqIsMuj):(ms.find(x=>!mqIsMuj(x)&&!mqIsLearn(x))||ms.find(x=>!mqIsLearn(x)));
+   if(m)return{rec,m}}}
+ return null}
+function mqBuild(key,surah,server,id,reciter){const mj=/^mj_/.test(key),url=String(server).replace(/\/?$/,'/')+String(surah).padStart(3,'0')+'.mp3';
+ const timingsPromise=id?fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${surah}&read=${id}`).then(async tr=>{if(!tr.ok)return[];const tj=await tr.json();return Array.isArray(tj)?tj:(tj.ayat_timing||tj.data||tj.timings||[])}).catch(()=>[]):Promise.resolve([]);
+ return{url,timingsPromise,reciter:reciter+(mj&&!/مجو|mujawwad|mojawwad/i.test(reciter)?' — مجوّد':''),moshafId:id||'mjfb'}}
 async function fullSurahSource(surah){
- {const qd=await qdcSource(surah);if(qd)return qd}
- const mk='fishQM:'+qR.value+':'+surah;let mc=null;try{mc=JSON.parse(localStorage.getItem(mk)||'null')}catch(e){}
- if(mc&&mc.url){const timingsPromise=fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${surah}&read=${mc.moshafId}`).then(async tr=>{if(!tr.ok)return[];const tj=await tr.json();return Array.isArray(tj)?tj:(tj.ayat_timing||tj.data||tj.timings||[])}).catch(()=>[]);return{url:mc.url,timingsPromise,reciter:mc.reciter,moshafId:mc.moshafId}}
- if(!qReciterCatalog){const r=await fetch('https://mp3quran.net/api/v3/reciters?language=eng');if(!r.ok)throw Error('reciters');const j=await r.json();qReciterCatalog=j.reciters||[];}
- const key=reciterKey(),terms={alafasy:['mishary','alafasy'],minshawi:['minshawi'],abdulbasit:['abdul basit','abdulbasit','basit'],husary:['husary','hosary'],mj_abdulbasit:['abdul basit','abdulbasit','basit'],mj_minshawi:['minshawi','minshawy'],mj_husary:['husary','hosary'],islam_sobhi:['islam sobhi','islam subhi','اسلام صبحي','إسلام صبحي'],yasser_dosari:['yasser al-dosari','yasser dosari','yasir al-dosari','yasir dosari','ياسر الدوسري']}[key];
- let chosen=null,moshaf=null;
- for(const rec of qReciterCatalog){const nm=String(rec.name||'').toLowerCase();if(!terms.some(t=>nm.includes(t)))continue;const m=(rec.moshaf||[]).find(x=>+x.surah_total>=+surah&&x.server&&x.id&&(!/^mj_/.test(key)||/mujawwad|مجود/i.test(x.name||'')));if(m){chosen=rec;moshaf=m;break}}
- if(!moshaf)throw Error('reciter unavailable');
- const url=moshaf.server+String(surah).padStart(3,'0')+'.mp3';
- const timingsPromise=fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${surah}&read=${moshaf.id}`).then(async tr=>{if(!tr.ok)return[];const tj=await tr.json();return Array.isArray(tj)?tj:(tj.ayat_timing||tj.data||tj.timings||[])}).catch(()=>[]);
- try{localStorage.setItem(mk,JSON.stringify({url,reciter:chosen.name,moshafId:moshaf.id}))}catch(e){}
- return {url,timingsPromise,reciter:chosen.name,moshafId:moshaf.id};
+ const key=reciterKey(),mjSelf=/^mj_(minshawi|husary)$/.test(key);
+ // كاش سريع لكل قارئ: بعد أول مرة مفيش انتظار لكتالوج كامل
+ const ck='fishQS3:'+key;let c=null;try{c=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}
+ if(c&&c.server&&(!c.list||c.list.split(',').map(x=>x.trim()).includes(String(surah))))return mqBuild(key,surah,c.server,c.id,c.reciter);
+ if(!mjSelf){const qd=await qdcSource(surah);if(qd)return qd}
+ let pick=null;try{pick=await mqPick(key,surah)}catch(e){}
+ if(pick){try{localStorage.setItem(ck,JSON.stringify({server:pick.m.server,id:pick.m.id,reciter:pick.rec.name,list:pick.m.surah_list||''}))}catch(e){}return mqBuild(key,surah,pick.m.server,pick.m.id,pick.rec.name)}
+ if(mjSelf){const qd=await qdcSource(surah);if(qd)return qd}
+ if(MJ_FALLBACK[key])return mqBuild(key,surah,MJ_FALLBACK[key],null,(qR.selectedOptions[0]?.text||'').replace(/\s*\(.*\)/,''));
+ throw Error('reciter unavailable');
 }
 function updateReciterInfo(name){const label=name||qR.selectedOptions[0]?.text||'القارئ المختار';const el=document.getElementById('qReciterInfo');if(el)el.textContent='🎙 القارئ: '+label+' — نمط حركة مميز';}
 function updateSyncInfo(text){const el=document.getElementById('qSyncInfo');if(el)el.textContent='📖 مزامنة الآيات: '+text;}
@@ -716,7 +737,7 @@ async function startRecite(){
   full.timingsPromise.then(t=>{if(tok!==qToken||!qFullMode)return;qTimings=Array.isArray(t)?t.slice().sort((a,b)=>(+(a.start_time??a.startTime??a.timestamp_from??a.timestampFrom??0))-(+(b.start_time??b.startTime??b.timestamp_from??b.timestampFrom??0))):[];if(qTimings.length){updateSyncInfo('جاهزة — عرض الآية حسب التوقيت المتاح');updateTimedAyah()}else updateSyncInfo('التوقيت غير متاح لهذا التسجيل؛ لن نخمن الآيات')});
  }catch(e){if(tok!==qToken)return;qFullMode=false;qTimings=[];qAyahs=[];qIdx=0;
   // رجوع آمن للنظام السابق إذا تعذر مصدر السورة أو توقيتاتها
-  try{if(['islam_sobhi','yasser_dosari'].includes(qR.value)||/^mj_/.test(qR.value))throw Error('custom reciter fallback disabled');const r=await fetch(`https://api.alquran.cloud/v1/surah/${qS.value}/${qR.value}`);const j=await r.json();if(tok!==qToken)return;if(j.code!==200)throw Error('fallback');qAyahs=j.data.ayahs;qName=j.data.name;qIdx=0;msg('📖 تشغيل احتياطي — '+qName);playAyah(tok)}catch(x){if(tok===qToken)reciteEnd('تعذر تحميل التلاوة — تأكد من الإنترنت');}
+  try{if(['islam_sobhi','yasser_dosari'].includes(qR.value)||/^mj_/.test(qR.value))throw Error('custom reciter fallback disabled');const r=await fetch(`https://api.alquran.cloud/v1/surah/${qS.value}/${qR.value}`);const j=await r.json();if(tok!==qToken)return;if(j.code!==200)throw Error('fallback');qAyahs=j.data.ayahs;qName=j.data.name;qIdx=0;msg('📖 تشغيل احتياطي — '+qName);playAyah(tok)}catch(x){if(tok===qToken)reciteEnd(/^mj_/.test(qR.value)?'تعذر تحميل التلاوة المجوّدة — تأكد من الإنترنت وجرّب مرة تانية':'تعذر تحميل التلاوة — تأكد من الإنترنت');}
  }
 }
 function stopRecite(preserveResume=true){dispatchEvent(new Event('q-off'));if(preserveResume)saveQuranResume(true);qToken++;qBlocked=false;qFullMode=false;qTimings=[];qLastTimed=-1;qWaqfHold=false;qResolvedReciter='';updateSyncInfo('تم إيقاف التلاوة');try{qPlayer.pause();qPlayer.removeAttribute('src');qPlayer.load()}catch(e){}clearTimeout(sleepT);if(reciteOn)fishSend({type:'q-off'});curAyah=null;baqUI(false);}
