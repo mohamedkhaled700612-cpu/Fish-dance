@@ -1,14 +1,17 @@
-/* Fish Dance offline shell: local app + previously fetched Quran text.
+/* Fish Dance offline shell: app files, Quran text, fonts and libraries are cached.
    Streaming audio and realtime room servers still require a connection. */
-const CACHE='fish-dance-v73';
+const CACHE='fish-dance-v75';
 const QURAN_CACHE='fish-dance-quran-text-v2';
+const LIB_CACHE='fish-dance-libs-v1';
+const KEEP=[CACHE,QURAN_CACHE,LIB_CACHE];
 const APP_FILES=['./','./index.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
+const LIB_HOSTS=['fonts.googleapis.com','fonts.gstatic.com','cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(APP_FILES)).catch(()=>{}));
   self.skipWaiting();
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('fish-dance-')&&key!==CACHE&&key!==QURAN_CACHE).map(key=>caches.delete(key)))));
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('fish-dance-')&&!KEEP.includes(key)).map(key=>caches.delete(key)))));
   self.clients.claim();
 });
 self.addEventListener('fetch',event=>{
@@ -17,16 +20,22 @@ self.addEventListener('fetch',event=>{
   const url=new URL(request.url);
   // Never cache streaming audio or range requests: partial MP3 responses are not resumable cache entries.
   if(request.headers.has('range')||/\.mp3($|\?)/i.test(url.href))return;
-  const isQuranText=url.hostname==='api.alquran.cloud'&&url.pathname.includes('/surah/');
+  const p=url.pathname;
+  const isQuranText=url.hostname==='api.alquran.cloud'&&(p.includes('/surah/')||p==='/v1/surah'||p.includes('/page/')||p.includes('/ayah/'));
+  const isLib=LIB_HOSTS.includes(url.hostname);
   const isApp=url.origin===self.location.origin;
-  if(!isQuranText&&!isApp)return;
+  if(!isQuranText&&!isApp&&!isLib)return;
   event.respondWith((async()=>{
-    const cache=await caches.open(isQuranText?QURAN_CACHE:CACHE);
+    const cache=await caches.open(isLib?LIB_CACHE:isQuranText?QURAN_CACHE:CACHE);
     const cached=await cache.match(request);
-    if(cached&&(!isApp||request.mode!=='navigate'))return cached;
+    // Fonts/libraries: cache first, refresh quietly in the background. Quran text: cache first.
+    if(cached&&(!isApp||request.mode!=='navigate')){
+      if(isLib)fetch(request).then(r=>{if(r&&(r.ok||r.type==='opaque'))cache.put(request,r.clone())}).catch(()=>{});
+      return cached;
+    }
     try{
       const response=await fetch(request);
-      if(response&&response.ok&&response.type!=='opaque')cache.put(request,response.clone()).catch(()=>{});
+      if(response&&(response.ok&&response.type!=='opaque'||(isLib&&response.type==='opaque')))cache.put(request,response.clone()).catch(()=>{});
       return response;
     }catch(error){
       if(cached)return cached;
