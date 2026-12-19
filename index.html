@@ -131,6 +131,33 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 <link rel="dns-prefetch" href="https://server10.mp3quran.net">
 <link rel="dns-prefetch" href="https://server13.mp3quran.net">
 <link rel="dns-prefetch" href="https://api.quran.com">
+<style id="mushafPlayerCss">
+/* مشغّل السورة: أيقونة صغيرة على الجنب، ويكبر بكل التحكم عند التشغيل */
+#mPlayer:not(.act),#mPlayer.act.pMin{inset-inline:auto;left:10px;right:auto;margin:0;width:auto;max-width:none;padding:4px;border-radius:999px;bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+#mPlayer:not(.act) .pIdle{min-height:46px;gap:0}
+#mPlayer:not(.act){border-radius:22px}
+#mPlayer:not(.act) #pStart{flex:none;width:auto;max-width:190px;min-height:46px;padding:0 12px 0 10px;gap:8px;font-size:1.05rem;white-space:normal;text-align:right;line-height:1.3}
+#mPlayer:not(.act) #pIdleTxt{display:block;font-size:.78rem;overflow:visible;white-space:normal}
+#mPlayer:not(.act) #pSlotI{display:none}
+#mPlayer:not(.act) #pStart::after{content:"🎧";font-size:1.05rem}
+#mPlayer.act:not(.pMin){animation:pPop .22s ease-out}
+@keyframes pPop{from{transform:translateY(12px) scale(.9);opacity:.3}to{transform:none;opacity:1}}
+#pMin{min-width:34px;min-height:28px;border-radius:10px;border:1px solid rgba(216,194,138,.5);background:rgba(216,194,138,.12);color:#f5e8c4;font:700 .95rem Cairo,sans-serif;padding:0 8px;cursor:pointer}
+#mPlayer.act.pMin .pAct{display:flex;align-items:center;gap:6px}
+#mPlayer.act.pMin .pT{order:2;gap:6px}
+#mPlayer.act.pMin .pB{order:1}
+#mPlayer.act.pMin #pName,#mPlayer.act.pMin #pSlotA,#mPlayer.act.pMin #pSeek,#mPlayer.act.pMin .pB button:not(.main){display:none}
+#mPlayer.act.pMin .pB button.main{min-width:46px;min-height:42px;border-radius:999px}
+#mPlayer.act.pMin #pMin{font-size:0}
+#mPlayer.act.pMin #pMin::after{content:"⤢";font-size:1rem}
+#mushaf.lite #mPlayer{backdrop-filter:none;-webkit-backdrop-filter:none;animation:none!important}
+/* تظليل الكلمة اللي بتتقري */
+.mW{border-radius:6px;transition:background .12s,color .12s}
+.mW.on{background:rgba(255,214,120,.42);color:#fff;box-shadow:0 0 0 .1em rgba(255,214,120,.42)}
+.mA.mOn.mWd{background:rgba(255,205,110,.08);text-shadow:none}
+#mushaf.lite .mW{transition:none}
+#mushaf.lite .mW.on{box-shadow:none}
+</style>
 </head>
 <body>
 <div id="firstVisitIntro" hidden role="dialog" aria-modal="true" aria-labelledby="firstVisitTitle">
@@ -2746,7 +2773,7 @@ body:has(#mushaf.on) #adhanStop{z-index:100001!important;bottom:calc(66px + env(
  <canvas id="mFx"></canvas>
  <div id="mSheet" hidden></div>
  <div id="mSkip">المس الشاشة للتخطي</div>
- <div id="mPlayer" dir="ltr" role="group" aria-label="تشغيل السورة كاملة"><div class="pIdle"><button id="pStart" type="button"><span>▶</span><span id="pIdleTxt">تشغيل السورة كاملة</span></button><span id="pSlotI"><select id="pRec" aria-label="القارئ"></select></span></div><div class="pAct"><div class="pT"><span id="pName"></span><span id="pSlotA"></span><span id="pTime">0:00 / 0:00</span></div><input id="pSeek" type="range" min="0" max="1000" value="0" aria-label="موضع التلاوة"><div class="pB"><button id="pPrev" type="button" aria-label="الآية السابقة">⏮</button><button id="pBack" type="button" aria-label="رجوع عشر ثواني">↺10</button><button id="pPlay" class="main" type="button" aria-label="تشغيل أو إيقاف مؤقت">▶</button><button id="pFwd" type="button" aria-label="تقديم عشر ثواني">10↻</button><button id="pNext" type="button" aria-label="الآية التالية">⏭</button><button id="pStop" type="button" aria-label="إيقاف التلاوة">⏹</button></div></div></div>
+ <div id="mPlayer" dir="ltr" role="group" aria-label="تشغيل السورة كاملة"><div class="pIdle"><button id="pStart" type="button"><span>▶</span><span id="pIdleTxt">انقر لاستماع السورة كاملة</span></button><span id="pSlotI"><select id="pRec" aria-label="القارئ"></select></span></div><div class="pAct"><div class="pT"><span id="pName"></span><span id="pSlotA"></span><span id="pTime">0:00 / 0:00</span><button id="pMin" type="button" aria-label="تصغير المشغّل" title="تصغير / تكبير">⌄</button></div><input id="pSeek" type="range" min="0" max="1000" value="0" aria-label="موضع التلاوة"><div class="pB"><button id="pPrev" type="button" aria-label="الآية السابقة">⏮</button><button id="pBack" type="button" aria-label="رجوع عشر ثواني">↺10</button><button id="pPlay" class="main" type="button" aria-label="تشغيل أو إيقاف مؤقت">▶</button><button id="pFwd" type="button" aria-label="تقديم عشر ثواني">10↻</button><button id="pNext" type="button" aria-label="الآية التالية">⏭</button><button id="pStop" type="button" aria-label="إيقاف التلاوة">⏹</button></div></div></div>
  <div id="mTools" class="mBar"><button id="mMark" type="button" aria-pressed="false">🔖 علامة</button><select id="mMarks" aria-label="العلامات المحفوظة"><option value="">📑 العلامات</option></select><button id="mSync" type="button" aria-pressed="true">🎧 مع القارئ</button><button id="mZoom" type="button" aria-pressed="false" aria-label="تكبير">🔍</button><button id="mNight" type="button" aria-pressed="false">🌙</button><button id="mLite" type="button" aria-pressed="false" aria-label="وضع خفيف للهواتف الضعيفة" title="وضع خفيف">⚡</button></div>
 </div>
 <script>
@@ -2899,11 +2926,32 @@ const fmtT=x=>{x=Math.max(0,x|0);return (x/60|0)+':'+String(x%60).padStart(2,'0'
 const sName=n=>String(n||'').replace(/^سُورَةُ\s*/,'').replace(/^سورة\s*/,'');
 function pageSurah(){const c={};curData.forEach(x=>c[x.s]=(c[x.s]||0)+1);const ks=Object.keys(c).map(Number);if(!ks.length)return 0;
  if(selA&&!sheet.hidden&&c[selA.s])return selA.s;if(pickedS&&c[pickedS])return pickedS;return ks.sort((a,b)=>c[b]-c[a]||a-b)[0]}
-function refreshP(){const st=Q.st();M.classList.toggle('pl',st.on);PL.classList.toggle('act',st.on);const slot=$(st.on?'pSlotA':'pSlotI');if(pRec.parentNode!==slot)slot.appendChild(pRec);if(pRec.value!==qRs.value)pRec.value=qRs.value;
+function refreshP(){const st=Q.st();M.classList.toggle('pl',st.on);PL.classList.toggle('act',st.on);if(!st.on)PL.classList.remove('pMin');const slot=$(st.on?'pSlotA':'pSlotI');if(pRec.parentNode!==slot)slot.appendChild(pRec);if(pRec.value!==qRs.value)pRec.value=qRs.value;
  if(st.on){const a=curData.find(x=>x.s===st.surah);$('pName').textContent='🎧 '+sName(a?a.sn:st.name);
   $('pPlay').textContent=st.playing?'⏸':'▶';if(!pDrag){$('pTime').textContent=fmtT(st.cur)+' / '+fmtT(st.dur);pSeek.value=st.dur?Math.round(st.cur/st.dur*1000):0}
   pSeek.disabled=!st.full||!st.dur}
- else{const s=pageSurah(),a=curData.find(x=>x.s===s);$('pIdleTxt').textContent=a?'تشغيل سورة '+sName(a.sn)+' كاملة':'تشغيل السورة كاملة'}}
+ else{const s=pageSurah(),a=curData.find(x=>x.s===s);$('pIdleTxt').textContent='انقر لاستماع السورة كاملة';$('pStart').setAttribute('aria-label',a?'انقر لاستماع سورة '+sName(a.sn)+' كاملة':'انقر لاستماع السورة كاملة')}}
+// ---------- تظليل الكلمة اللي بتتقري ----------
+const AR_RE=/[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC]/;
+function wordsOf(t){const W2=[];for(const w of t.split(/\s+/).filter(Boolean)){if(AR_RE.test(w)||!W2.length)W2.push(w);else W2[W2.length-1]+=' '+w}return W2}
+function wrapAyah(el,a){if(el._W)return;const W2=wordsOf(split(a).t);el.innerHTML=W2.map(w=>`<span class="mW">${w}</span>`).join(' ')+' '+(a.sj?'<span class="mSaj">۩</span>':'')+`<span class="mNum">﴿${ar(a.n)}﴾</span>`;el._W=W2;el._S=[...el.querySelectorAll('.mW')]}
+let wEl=null,wI=-1;
+function clearW(){if(wEl){if(wEl._S&&wEl._S[wI])wEl._S[wI].classList.remove('on');wEl.classList.remove('mWd')}wEl=null;wI=-1}
+function wordTick(){if(!M.classList.contains('on'))return;let st;try{st=Q.st()}catch(e){return}
+ if(!st.on||!sync||!lastQ){if(wEl)clearW();return}
+ const key=lastQ.s+':'+lastQ.a;let el=(wEl&&wEl.isConnected&&wEl.dataset.k===key)?wEl:cur.querySelector(`[data-k="${key}"]`);
+ if(!el){if(wEl)clearW();return}
+ if(el!==wEl){clearW();const a=curData.find(x=>`${x.s}:${x.n}`===key);if(!a)return;wrapAyah(el,a);wEl=el;wI=-1;el.classList.add('mWd')}
+ let r;try{r=qWordIdx()}catch(e){return}const W2=el._W;let idx=-1;
+ if(r.exact)idx=Math.min(r.w,W2.length-1);
+ else if(r.f>=0){const L=W2.map(w=>w.replace(/[^\u0621-\u064A\u0671-\u06D3]/g,'').length+1),T=L.reduce((x,y)=>x+y,0);let acc=0;idx=W2.length-1;for(let k=0;k<L.length;k++){acc+=L[k];if(acc/T>r.f){idx=k;break}}}
+ if(idx===wI)return;
+ if(wI>=0&&el._S[wI])el._S[wI].classList.remove('on');
+ const sp=idx>=0?el._S[idx]:null;if(sp){sp.classList.add('on');if(Z>1.02){try{const q=sp.getBoundingClientRect(),b=cur.getBoundingClientRect();if(q.top<b.top+60||q.bottom>b.bottom-60)sp.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}}
+ wI=idx}
+setInterval(wordTick,90);
+$('pMin').onclick=e=>{e.stopPropagation();PL.classList.toggle('pMin')};
+PL.addEventListener('click',e=>{if(PL.classList.contains('pMin')&&!e.target.closest('#pPlay,#pMin'))PL.classList.remove('pMin')});
 let warmT=0;function warmSurah(){clearTimeout(warmT);warmT=setTimeout(()=>{if(!M.classList.contains('on')||Q.st().on)return;const s=pageSurah(),qs=$('qSurah');if(!s||+qs.value===s)return;if(![...qs.options].some(o=>+o.value===s))qs.add(new Option(s+'. سورة '+s,s));qs.value=String(s);qs.dispatchEvent(new Event('change'))},1200)}
 function startSurah(s,from,name){if(!s)return;try{ayAudio&&ayAudio.pause()}catch(e){}if(!sync){sync=true;LS('mushafSync','1');ui()}Q.start(s,from,name);setTimeout(refreshP,120)}
 $('pStart').onclick=()=>{const s=pageSurah(),a=curData.find(x=>x.s===s);startSurah(s,0,a&&sName(a.sn))};
