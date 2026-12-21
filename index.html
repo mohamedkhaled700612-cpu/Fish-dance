@@ -740,6 +740,7 @@ setInterval(()=>{const c=qSaveCtx;if(!c||c.done||c.busy||!reciteOn||!qFullMode||
 addEventListener('online',()=>{qSaveFail=0;if(qNetLost&&reciteOn&&qFullMode&&qSaveCtx){qNetLost=false;const at=qErrAt;audioSrc(qSaveCtx.url).then(src=>{if(!reciteOn)return;qPlayer.src=src;qPlayer.load();qPlayer.addEventListener('loadedmetadata',()=>{try{qPlayer.currentTime=at}catch(e){}qPlay()},{once:true})}).catch(()=>{})}});
 async function packSurahText(surah){try{const P=window.fishPack&&await window.fishPack.load();if(!P)return null;const ay=[];for(let p=1;p<=604;p++)for(const a of (P.pages[p]||[]))if(a.s===+surah)ay.push({number:a.g,text:a.t,numberInSurah:a.n,juz:a.j,page:p,sajda:a.sj});
  if(!ay.length)return null;const sr=(P.surahs||[]).find(x=>x.number===+surah);return{code:200,data:{number:+surah,name:sr?sr.name:'',ayahs:ay}}}catch(e){return null}}
+const QED={'ar.alafasy':'ar.alafasy','ar.minshawi':'ar.minshawi','ar.abdulbasitmurattal':'ar.abdulbasitmurattal','ar.husary':'ar.husary','mj_minshawi':'ar.minshawimujawwad','mj_husary':'ar.husarymujawwad','mj_abdulbasit':'ar.abdulsamad'};
 function reciterKey(){return ({'ar.alafasy':'alafasy','ar.minshawi':'minshawi','ar.abdulbasitmurattal':'abdulbasit','ar.husary':'husary','islam_sobhi':'islam_sobhi','yasser_dosari':'yasser_dosari','mj_abdulbasit':'mj_abdulbasit','mj_minshawi':'mj_minshawi','mj_husary':'mj_husary'})[qR.value]||'alafasy'}
 // ===== مصادر السورة كاملة =====
 // المجوّد: نبحث في كتالوج mp3quran بنوع المصحف (مجوّد) لا بالاسم الإنجليزي فقط، لأن اسم الحصري عندهم Hussary والمصحف اسمه Mojawwad.
@@ -760,9 +761,9 @@ async function mqPick(key,surah){const mj=/^mj_/.test(key),terms=MQ_TERMS[key]||
 function mqBuild(key,surah,server,id,reciter){const mj=/^mj_/.test(key),url=String(server).replace(/\/?$/,'/')+String(surah).padStart(3,'0')+'.mp3';
  const timingsPromise=id?fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${surah}&read=${id}`).then(async tr=>{if(!tr.ok)return[];const tj=await tr.json();return Array.isArray(tj)?tj:(tj.ayat_timing||tj.data||tj.timings||[])}).catch(()=>[]):Promise.resolve([]);
  return{url,timingsPromise,reciter:reciter+(mj&&!/مجو|mujawwad|mojawwad/i.test(reciter)?' — مجوّد':''),moshafId:id||'mjfb'}}
-function probeAudio(url,ms){return new Promise(res=>{let done=false;const a=new Audio(),t=setTimeout(()=>fin(false),ms||5000);function fin(v){if(done)return;done=true;clearTimeout(t);a.onloadedmetadata=a.onerror=null;try{a.removeAttribute('src');a.load()}catch(e){}res(v)}a.preload='metadata';a.onloadedmetadata=()=>fin(true);a.onerror=()=>fin(false);try{a.src=url}catch(e){fin(false)}})}
+function probeAudio(url,ms){return new Promise(res=>{let done=false;const a=new Audio(),t=setTimeout(()=>fin(false),ms||5000);function fin(v){if(done)return;done=true;clearTimeout(t);a.onloadedmetadata=a.onerror=null;try{a.removeAttribute('src');a.load()}catch(e){}res(v)}a.preload='metadata';a.onloadedmetadata=()=>fin(true);a.oncanplay=()=>fin(true);a.onprogress=()=>{try{if(a.buffered.length&&a.buffered.end(0)>0)fin(true)}catch(e){}};a.onerror=()=>fin(false);try{a.src=url}catch(e){fin(false)}})}
 // أول مصدر شغّال يكسب؛ ولو في مصدر بتوقيتات الآيات بنستناه لحظة صغيرة قبل ما نكتفي بالمصدر السريع
-function raceBest(cands,grace){return new Promise((res,rej)=>{let first=null,done=0,fin=false,timer=null;const out=v=>{if(fin)return;fin=true;clearTimeout(timer);res(v)};
+function raceBest(cands,grace){return new Promise((res,rej)=>{let first=null,done=0,fin=false,timer=null;const dl=setTimeout(()=>{if(fin)return;if(first)out(first);else{fin=true;rej(Error('reciter unavailable'))}},5500);const out=v=>{if(fin)return;fin=true;clearTimeout(timer);clearTimeout(dl);res(v)};
  cands.forEach(p=>p.then(r=>{if(fin||!r)return;if(r.timed)return out(r);if(!first){first=r;timer=setTimeout(()=>out(first),grace||1500)}}).catch(()=>{}).finally(()=>{if(++done===cands.length&&!fin){if(first)out(first);else{fin=true;rej(Error('reciter unavailable'))}}}))})}
 const DIRECT_BASE={alafasy:['https://server8.mp3quran.net/afs/','https://download.quranicaudio.com/quran/mishaari_raashid_al_3afaasee/'],minshawi:['https://server10.mp3quran.net/minsh/','https://download.quranicaudio.com/quran/muhammad_siddeeq_al-minshaawee/'],husary:['https://server13.mp3quran.net/husr/','https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/'],abdulbasit:['https://server7.mp3quran.net/basit/']};
 async function mqSource(key,surah){const ck='fishQS3:'+key;let c=null;try{c=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}
@@ -834,6 +835,7 @@ async function startRecite(){
  if(au&&!au.paused){fadeOut(au);pb.textContent='▶ شغّل'}
  stopTasbeeh();const tok=++qToken;qUnlock.play().then(()=>{qUnlock.pause();qUnlock.currentTime=0}).catch(()=>{});
  baqUI(true);setQuran(true,false);emo='calm';mvT=0;curAyah=null;qLastTimed=-1;qFullMode=false;qTimings=[];qWaqfHold=false;qReciterStyle=['islam_sobhi','yasser_dosari'].includes(qR.value)?1:0;updateReciterInfo();updateSyncInfo('جاري تحميل توقيتات الآيات');armSleep(qAutoAdv);qAutoAdv=false;msg('⏳ ثواني والتلاوة تبدأ...');
+ let fbP=null;try{const ed=QED[qR.value];if(ed)fbP=fetch(`https://api.alquran.cloud/v1/surah/${qS.value}/${ed}`).then(r=>r.json()).catch(()=>null)}catch(e){}
  try{
   const prepared=await (qPreparedPromise||queueSurahPreload());const {textP,full}=prepared;if(tok!==qToken)return;
   qAyahs=[];qName=(qS.selectedOptions[0]?.text||'').replace(/^\d+\.\s*/,'');qIdx=0;qFullMode=true;
@@ -848,7 +850,7 @@ async function startRecite(){
   full.timingsPromise.then(t=>{if(tok!==qToken||!qFullMode)return;qTimings=Array.isArray(t)?t.slice().sort((a,b)=>(+(a.start_time??a.startTime??a.timestamp_from??a.timestampFrom??0))-(+(b.start_time??b.startTime??b.timestamp_from??b.timestampFrom??0))):[];if(qTimings.length){updateSyncInfo('جاهزة — عرض الآية حسب التوقيت المتاح');updateTimedAyah()}else updateSyncInfo('التوقيت غير متاح لهذا التسجيل؛ لن نخمن الآيات')});
  }catch(e){if(tok!==qToken)return;qFullMode=false;qTimings=[];qAyahs=[];qIdx=0;
   // رجوع آمن للنظام السابق إذا تعذر مصدر السورة أو توقيتاتها
-  try{if(['islam_sobhi','yasser_dosari'].includes(qR.value)||/^mj_/.test(qR.value))throw Error('custom reciter fallback disabled');const r=await fetch(`https://api.alquran.cloud/v1/surah/${qS.value}/${qR.value}`);const j=await r.json();if(tok!==qToken)return;if(j.code!==200)throw Error('fallback');qAyahs=j.data.ayahs;qName=j.data.name;qIdx=0;msg('📖 تشغيل احتياطي — '+qName);playAyah(tok)}catch(x){if(tok===qToken)reciteEnd(navigator.onLine===false?'📴 السورة دي مش محفوظة للاستماع بدون نت — شغّلها مرة وانت أونلاين وهتتحفظ تلقائيًا':/^mj_/.test(qR.value)?'تعذر تحميل التلاوة المجوّدة — تأكد من الإنترنت وجرّب مرة تانية':'تعذر تحميل التلاوة — تأكد من الإنترنت');}
+  try{if(!fbP)throw Error('no fallback');const j=await fbP;if(!j)throw Error('fallback');if(tok!==qToken)return;if(j.code!==200||!j.data||!j.data.ayahs||!j.data.ayahs.length||!j.data.ayahs[0].audio)throw Error('fallback');qAyahs=j.data.ayahs;qName=j.data.name;qIdx=0;msg('📖 تشغيل احتياطي — '+qName);playAyah(tok)}catch(x){if(tok===qToken)reciteEnd(navigator.onLine===false?'📴 السورة دي مش محفوظة للاستماع بدون نت — شغّلها مرة وانت أونلاين وهتتحفظ تلقائيًا':/^mj_/.test(qR.value)?'تعذر تحميل التلاوة المجوّدة — تأكد من الإنترنت وجرّب مرة تانية':'تعذر تحميل التلاوة — تأكد من الإنترنت');}
  }
 }
 function stopRecite(preserveResume=true){dispatchEvent(new Event('q-off'));if(preserveResume)saveQuranResume(true);qToken++;qBlocked=false;qFullMode=false;qTimings=[];qLastTimed=-1;qWaqfHold=false;qResolvedReciter='';updateSyncInfo('تم إيقاف التلاوة');try{qPlayer.pause();qPlayer.removeAttribute('src');qPlayer.load()}catch(e){}clearTimeout(sleepT);if(reciteOn)fishSend({type:'q-off'});curAyah=null;baqUI(false);}
@@ -1049,7 +1051,7 @@ function ensure(){if(!(window.AudioContext||window.webkitAudioContext))throw new
 document.querySelector('label.btn').addEventListener('pointerdown',ensure);
 async function go(){if(adhanOn){adhanResume=null;endAdhan()}if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
 document.getElementById('file').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;musicSegment='soft';musicSegmentSince=performance.now();ensure();au.src=URL.createObjectURL(f);musicPlayer.hidden=false;msg('🎵 '+f.name);syncMusicPlayer();go();gotSong()};
-pb.onclick=()=>{if(au.paused)go();else{au.pause();pb.textContent='▶ شغّل'}};
+pb.onclick=()=>{if(!au||!au.src)return;if(au.paused)go();else{au.pause();pb.textContent='▶ شغّل'}};
 // ===== الأذان: يوقف الأغنية أو التلاوة وقت الأذان، يشغّل الأذان، وبعده يكمّل من نفس المكان =====
 const ADHAN_SRC={n:['https://cdn.jsdelivr.net/gh/AalianKhan/adhans@master/adhan.mp3','https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan.mp3','https://www.islamcan.com/audio/adhan/azan1.mp3'],
  f:['https://cdn.jsdelivr.net/gh/AalianKhan/adhans@master/adhan_fajr.mp3','https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan_fajr.mp3']};
@@ -1915,7 +1917,7 @@ BRAIN.update=(t,dtMs)=>{if(!BRAIN.ready)BRAIN.init();const e=Math.max(0,Math.min
  BRAIN.maxSp+=([0,3.2,4.6,6.2,7.4][lv]-BRAIN.maxSp)*.03;
  // مفيش ضربات واضحة (صوت هادي)؟ نغيّر بالوقت بس وببطء
  if(!bpm||t-lastBeat>3000){if(t-BRAIN.lastChangeT>(lv===1?18000:11000))BRAIN.change(t,false)}};
-function schedLoop(){const m=document.getElementById('mushaf');if(m&&m.classList.contains('on'))setTimeout(()=>requestAnimationFrame(loop),300);else requestAnimationFrame(loop)}
+function schedLoop(){const m=document.getElementById('mushaf');if(m&&m.classList.contains('on'))setTimeout(()=>requestAnimationFrame(loop),1000);else requestAnimationFrame(loop)}
 function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
  const beat=an&&dance>.12&&t-lastBeat>220&&((bass>Math.max(.095,bavg*1.12)&&onR>.035)||(onR>.16&&bass>.07));
@@ -2914,7 +2916,7 @@ function starfield(speed,warp,now,alpha){const cx=W/2,cy=H/2,dim=(night?.45:1)*a
   const f=Math.max(W,H)*.5,b=1-s.z,ox=tx*40*b,oy=ty*40*b,x=cx+s.x/s.z*f+ox,y=cy+s.y/s.z*f+oy,px=cx+s.x/pz*f+ox,py=cy+s.y/pz*f+oy;
   sc.strokeStyle=`hsla(${s.h},90%,${75+b*25}%,${Math.min(1,b*1.5)*(warp?alpha:dim*(.55+.45*Math.sin(now/500+s.tw)))})`;sc.lineWidth=b*2.2+.3;sc.beginPath();sc.moveTo(px,py);sc.lineTo(x+(warp?0:.6),y);sc.stroke()}}
 let moonC=null;function moonImg(r){if(moonC&&moonC.r===r)return moonC.c;const c=document.createElement('canvas');c.width=c.height=r*4;const g=c.getContext('2d');g.fillStyle='#fff6d8';g.beginPath();g.arc(r*2,r*2,r,0,7);g.fill();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(r*2.45,r*1.8,r*.9,0,7);g.fill();moonC={r,c};return c}
-function calmSky(now,a){sc.fillStyle='#01010a';sc.fillRect(0,0,W,H);sc.globalAlpha=a*(night?.35:1);sc.drawImage(neb,-W*.1+tx*-25+Math.sin(now/9000)*15,-H*.1+ty*-25,W*1.2,H*1.2);sc.globalAlpha=1;
+function calmSky(now,a){if(!neb||!neb.width)return;sc.fillStyle='#01010a';sc.fillRect(0,0,W,H);sc.globalAlpha=a*(night?.35:1);sc.drawImage(neb,-W*.1+tx*-25+Math.sin(now/9000)*15,-H*.1+ty*-25,W*1.2,H*1.2);sc.globalAlpha=1;
  if(theme.moon){const mx=W*.2+tx*-12,my=H*.13+ty*-12,r=Math.min(W,H)*.045;sc.globalAlpha=a;sc.shadowColor='#fff6d8';sc.shadowBlur=30;sc.drawImage(moonImg(r),mx-r*2,my-r*2);sc.shadowBlur=0;sc.globalAlpha=1}
  if(sajGlow&&M.classList.contains('ready')){const r=book.getBoundingClientRect(),p=.5+.5*Math.sin(now/700),g=sc.createRadialGradient(r.left+r.width/2,r.top+r.height/2,0,r.left+r.width/2,r.top+r.height/2,r.height*.9);
   g.addColorStop(0,`rgba(255,200,90,${.25+p*.2})`);g.addColorStop(1,'rgba(255,200,90,0)');sc.fillStyle=g;sc.fillRect(0,0,W,H)}}
@@ -2928,7 +2930,7 @@ function startForm(){const r=book.getBoundingClientRect(),pts=[],n=150;for(let i
 function drawForm(k){const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;sc.fillStyle='#fff4cf';sc.shadowColor='#ffd27a';sc.shadowBlur=8;sc.globalAlpha=k>.85?(1-k)/.15:1;
  for(const p of form){sc.beginPath();sc.arc(p.sx+(p.x-p.sx)*e,p.sy+(p.y-p.sy)*e,1.6,0,7);sc.fill()}sc.shadowBlur=0;sc.globalAlpha=1}
 // ---------- الإطار الواحد ----------
-function frame(now){if(LITE&&mode==='idle'&&now-lastDraw<140){raf=requestAnimationFrame(frame);return}
+const frameBody=function(now){if(LITE&&mode==='idle'&&now-lastDraw<250){raf=requestAnimationFrame(frame);return}
  const _d=now-lastDraw;lastDraw=now;if(!LITE&&mode==='idle'&&liteUser===null){if(_d>28&&_d<250)slowF++;else if(slowF>0)slowF-=.5;if(slowF>45)setLite(true,true)}
  const dt=Math.min(50,now-(lastT||now));lastT=now;tx+=(tiltX-tx)*.06;ty+=(tiltY-ty)*.06;M.style.setProperty('--gx',tx.toFixed(3));M.style.setProperty('--gy',ty.toFixed(3));
  const t=RM?(mode==='in'?T.END+1:99999):now-t0,cx=W/2,cy=H/2;
@@ -2962,7 +2964,8 @@ function frame(now){if(LITE&&mode==='idle'&&now-lastDraw<140){raf=requestAnimati
   else{const k=Math.min(1,(t-3000)/900);waterBg(.6);for(const f of fishV){f.a+=f.sp*dt;const rr=f.r*(.3+k*1.2),x=cx+Math.cos(f.a)*rr*W*.45,y=cy+Math.sin(f.a)*rr*H*.25;drawFish(x,y,f.a+Math.PI/2,8+f.r*8,f.hue,1)}
    M.style.opacity=String(1-k);if(k>=1){endOut();return}}
  }
- drawParts();raf=requestAnimationFrame(frame)}
+ drawParts();raf=requestAnimationFrame(frame)};
+function frame(now){const b4=raf;try{frameBody(now)}catch(e){try{console.warn('mushaf frame',e)}catch(x){}if(raf===b4&&M.classList.contains('on'))raf=requestAnimationFrame(frame)}}
 function endOut(){mode='idle';M.classList.remove('on','ready');M.style.opacity='';cancelAnimationFrame(raf)}
 function emit(x,y0,y1,n){for(let i=0;i<n;i++){const gold=Math.random()<.65;parts.push({x,y:y0+Math.random()*(y1-y0),vx:(Math.random()-.5)*2.4,vy:gold?(Math.random()-.5)*1.6:-1-Math.random()*1.8,l:1,gold,r:gold?1+Math.random()*2.2:2+Math.random()*4})}}
 function drawParts(){fc.clearRect(0,0,W,H);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=p.gold?.015:-.01;p.l-=.016;fc.globalAlpha=Math.max(0,p.l);
@@ -3002,20 +3005,25 @@ function html(n,d){let b='';for(const a of d){const x=split(a);
  const f=d[0];return `${marks.has(n)?'<i class="mRib"></i>':''}<div class="mIn"><div class="mHead"><span>${f.sn}</span><span>الجزء ${ar(f.j)}</span></div><div class="mText">${b}</div><div class="mFoot"><span>${ar(n)}</span></div></div>`}
 const fitC=new Map();
 function fit(el){const x=el.querySelector('.mText');if(!x)return;const w=el.clientWidth,h=x.clientHeight,as=x.querySelectorAll('.mA'),key=(as[0]?as[0].dataset.k:'')+'-'+(as.length?as[as.length-1].dataset.k:'')+'|'+w+'|'+h;
- let fs=fitC.get(key);
- if(fs===undefined){let hi=w*.062,lo=9;x.style.fontSize=hi+'px';if(x.scrollHeight<=x.clientHeight+1)fs=hi;else{fs=lo;for(let i=0;i<7;i++){const mid=(lo+hi)/2;x.style.fontSize=mid+'px';if(x.scrollHeight>x.clientHeight+1)hi=mid;else{fs=mid;lo=mid}}}if(w>0&&h>0)fitC.set(key,fs)}
- x.dataset.base=fs;x.style.fontSize=fs*(typeof Z==='number'?Z:1)+'px'}
-function show(el,n,d){el.innerHTML=html(n,d);fit(el);if(el===cur){curData=d;hl();cur.classList.remove('saj');sajGlow=d.some(a=>a.sj);if(sajGlow){void cur.offsetWidth;cur.classList.add('saj')}}}
+ const okC=!document.fonts||document.fonts.status==='loaded';let fs=okC?fitC.get(key):undefined;
+ if(fs===undefined){let hi=w*.062,lo=9;x.style.fontSize=hi+'px';if(x.scrollHeight<=x.clientHeight+1)fs=hi;else{fs=lo;for(let i=0;i<7;i++){const mid=(lo+hi)/2;x.style.fontSize=mid+'px';if(x.scrollHeight>x.clientHeight+1)hi=mid;else{fs=mid;lo=mid}}}if(okC&&w>0&&h>0)fitC.set(key,fs)}
+ x.style.fontSize=fs+'px';x.style.lineHeight=x.scrollHeight>x.clientHeight+1&&fs<=9.5?'1.7':'';
+ x.dataset.base=fs;x.style.fontSize=fs*(typeof Z==='number'?Z:1)+'px';if(!(typeof Z==='number'&&Z>1.02))x.scrollTop=0}
+function show(el,n,d){el.innerHTML=html(n,d);fit(el);{const xt=el.querySelector('.mText');if(xt)xt.scrollTop=0}if(el===cur){curData=d;hl();cur.classList.remove('saj');sajGlow=d.some(a=>a.sj);if(sajGlow){void cur.offsetWidth;cur.classList.add('saj')}}}
 function hl(){try{refreshP();warmSurah()}catch(e){}cur.querySelectorAll('.mOn').forEach(e=>e.classList.remove('mOn'));if(lastQ&&sync){const e=cur.querySelector(`[data-k="${lastQ.s}:${lastQ.a}"]`);if(e){e.classList.add('mOn');if(Z>1.02)try{e.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}}}
 function ui(){try{refreshP()}catch(e){}applyZ();$('mMark').setAttribute('aria-pressed',marks.has(page));$('mMark').textContent=marks.has(page)?'🔖 محفوظة':'🔖 علامة';$('mSync').setAttribute('aria-pressed',sync);$('mNight').setAttribute('aria-pressed',night);M.classList.toggle('night',night);
  ribs();$('mMarks').innerHTML='<option value="">📑 العلامات ('+ar(marks.size)+')</option>'+[...marks].sort((a,b)=>a-b).map(p=>`<option value="${p}">صفحة ${ar(p)}</option>`).join('')}
 function note(t){let e=document.getElementById('mNote');if(!e){e=document.createElement('div');e.id='mNote';M.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>e.classList.remove('on'),3400)}
 async function load(n){const slow=setTimeout(()=>note('⏳ جاري تحميل الصفحة…'),1200);try{return await getPage(n)}catch(e){if(cur.querySelector('.mText')){note(navigator.onLine===false?'📴 الصفحة دي مش محمّلة لسه — حمّل المصحف (⬇️) وانت أونلاين مرة واحدة':'⚠️ تعذّر تحميل الصفحة — جرّب تاني');return null}cur.innerHTML='<div class="mIn"><div class="mText" style="display:grid;place-items:center;text-align:center">تعذّر تحميل الصفحة — تأكد من الإنترنت 🌊<br>(اضغط ⬇️ تحت وحمّل المصحف كاملًا مرة واحدة، وبعدها يشتغل بدون نت)</div></div>';return null}finally{clearTimeout(slow)}}
+function unshift(){try{M.scrollTop=0;M.scrollLeft=0;document.documentElement.scrollTop=0;document.body.scrollTop=0;const x=cur.querySelector('.mText');if(x&&!(Z>1.02))x.scrollTop=0}catch(e){}}
+['mGo','mSurah'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('blur',()=>setTimeout(unshift,50));el.addEventListener('change',()=>setTimeout(unshift,50))}});
+let uvT=0;try{visualViewport.addEventListener('resize',()=>{clearTimeout(uvT);uvT=setTimeout(unshift,150)})}catch(e){}
+addEventListener('scroll',unshift,{passive:true});
 let goTok=0,loadingPage=false;
 async function go(n,dir){if(!(n>=1&&n<=604))return;if(busy&&!loadingPage)return;if(n===page&&cur.querySelector('.mText')&&!loadingPage)return;
  const my=++goTok;busy=true;loadingPage=true;sheet.hidden=true;let d=null;try{d=await load(n)}catch(e){}
  loadingPage=false;if(my!==goTok)return;if(!d){busy=false;return}
- try{await go2(n,dir,d)}catch(e){}finally{busy=false}}
+ try{await go2(n,dir,d)}catch(e){}finally{busy=false;unshift()}}
 async function go2(n,dir,d){
  if(coverClosed){show(cur,n,d);page=n;LS('mushafLast',n);$('mGo').value=n;ui();busy=false;return}
  if(LITE){show(cur,n,d);try{cur.animate([{opacity:.2,transform:`translateX(${dir>0?-28:28}px)`},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'})}catch(e){}page=n;LS('mushafLast',n);$('mGo').value=n;ui();busy=false;pre(n+1);pre(n-1);pre(n+(dir>0?2:-2));return}
@@ -3027,7 +3035,7 @@ async function go2(n,dir,d){
  leaf.lastChild.animate([{opacity:0,backgroundPosition:'120% 0'},{opacity:1},{opacity:0,backgroundPosition:'-40% 0'}],{duration:dur,fill:'forwards'});
  const tick=()=>{if(an.playState!=='running')return;const p=an.currentTime/dur,th=(k[0]+(k[1]-k[0])*p)*Math.PI/180,r=book.getBoundingClientRect();
   emit(r.right-r.width*Math.cos(th),r.top+10,r.bottom-10,RM?0:4);requestAnimationFrame(tick)};requestAnimationFrame(tick);
- await an.finished;if(dir<0)show(cur,n,d);leaf.remove();cur.classList.remove('land');void cur.offsetWidth;cur.classList.add('land');
+ try{await an.finished}catch(e){}if(dir<0)show(cur,n,d);leaf.remove();cur.classList.remove('land');void cur.offsetWidth;cur.classList.add('land');
  page=n;LS('mushafLast',n);$('mGo').value=n;ui();busy=false;getPage(n+1).catch(()=>{});getPage(n-1).catch(()=>{})}
 // ---------- مشغّل السورة كاملة ----------
 const PL=$('mPlayer'),pSeek=$('pSeek'),Q=window.qCtl;let pDrag=false,pickedS=0;
@@ -3061,6 +3069,9 @@ function wordTick(){if(!M.classList.contains('on'))return;let st;try{st=Q.st()}c
  if(wI>=0&&el._S[wI])el._S[wI].classList.remove('on');
  const sp=idx>=0?el._S[idx]:null;if(sp){sp.classList.add('on');if(Z>1.02){try{const q=sp.getBoundingClientRect(),b=cur.getBoundingClientRect();if(q.top<b.top+60||q.bottom>b.bottom-60)sp.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}}
  wI=idx}
+// إعادة ضبط حجم الخط لما خط المصحف يخلّص تحميل أو لما مقاس الشاشة يتغيّر (مهم جدًا بدون نت)
+try{document.fonts.addEventListener('loadingdone',()=>{fitC.clear();if(M.classList.contains('on'))fit(cur)})}catch(e){}
+let rzT=0;const rz=()=>{clearTimeout(rzT);rzT=setTimeout(()=>{fitC.clear();if(M.classList.contains('on'))fit(cur)},220)};addEventListener('resize',rz);try{visualViewport.addEventListener('resize',rz)}catch(e){}
 setInterval(wordTick,90);
 $('pMin').onclick=e=>{e.stopPropagation();PL.classList.toggle('pMin')};
 PL.addEventListener('click',e=>{if(PL.classList.contains('pMin')&&!e.target.closest('#pPlay,#pMin'))PL.classList.remove('pMin')});
@@ -3165,7 +3176,7 @@ function cvLoop(now){if(!coverClosed||!M.classList.contains('on')){cvRaf=0;retur
  cvFishA=cvFishA.filter(b=>{if(!b.b)return true;b.y-=.003;cvX.beginPath();cvX.arc(b.x*w,b.y*h,b.r,0,7);cvX.stroke();return b.y>-.05});cvRaf=requestAnimationFrame(cvLoop)}
 function flipCover(k0,k1,dur){return new Promise(res=>{const an=cover.animate([{transform:`rotateY(${k0}deg)`},{transform:`translateZ(70px) rotateY(${(k0+k1)/2}deg)`},{transform:`rotateY(${k1}deg)`}],{duration:RM?200:dur,easing:'cubic-bezier(.4,.05,.2,1)',fill:'forwards'});
  const tick=()=>{if(an.playState!=='running')return;const p=an.currentTime/dur,th=(k0+(k1-k0)*p)*Math.PI/180,r=book.getBoundingClientRect();emit(r.right-r.width*Math.cos(th),r.top+10,r.bottom-10,RM?0:6);requestAnimationFrame(tick)};requestAnimationFrame(tick);
- if(!RM&&ac&&!muted())noise(dur/1000,500,1400,.08);an.finished.then(res)})}
+ if(!RM&&ac&&!muted())noise(dur/1000,500,1400,.08);an.finished.then(res,res)})}
 async function openCover(){if(!coverClosed||busy)return;busy=true;cur.classList.remove('land');await flipCover(0,180,1500);cover.style.display='none';coverClosed=false;void cur.offsetWidth;cur.classList.add('land');busy=false;
  if(sync&&lastQ?.p&&lastQ.p!==page)go(lastQ.p,lastQ.p>page?1:-1)}
 async function closeCover(){if(coverClosed)return;busy=true;cover.style.display='';await flipCover(180,0,1100);coverClosed=true;busy=false;if(!cvRaf)cvRaf=requestAnimationFrame(cvLoop)}
@@ -3189,8 +3200,9 @@ function endPtr(e){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pt
  const dx=e.clientX-sx,dy=e.clientY-sy;if(coverClosed){if(!moved&&M.classList.contains('ready'))openCover();return}
  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))return dx>0?go(page+1,1):go(page-1,-1);
  if(moved)return;const now=performance.now(),x=e.clientX,y=e.clientY;
+ {const r=book.getBoundingClientRect(),rx=x-r.left;if(rx<r.width*.12){clearTimeout(tapT);lastTap=0;go(page+1,1);return}if(rx>r.width*.88){clearTimeout(tapT);lastTap=0;go(page-1,-1);return}}
  if(now-lastTap<300){clearTimeout(tapT);lastTap=0;setZoom(Z>1.05?1:1.8);return}lastTap=now;
- tapT=setTimeout(()=>{const r=book.getBoundingClientRect(),rx=x-r.left;if(rx<r.width*.12)return go(page+1,1);if(rx>r.width*.88)return go(page-1,-1);const a=document.elementFromPoint(x,y)?.closest('.mA');if(a)openSheet(a.dataset.k);else closeSheet()},300)}
+ tapT=setTimeout(()=>{const a=document.elementFromPoint(x,y)?.closest('.mA');if(a)openSheet(a.dataset.k);else closeSheet()},300)}
 book.addEventListener('pointerup',endPtr);book.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(!pts.size)pinch=null});
 $('mRibs').addEventListener('click',async e=>{const b=e.target.closest('.rb');if(!b)return;e.stopPropagation();const n=+b.dataset.p;if(coverClosed){await go(n,1);openCover()}else go(n,n>=page?1:-1)});
 
