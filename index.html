@@ -3,6 +3,7 @@
 <head><script>window.msg=window.msg||function(t){try{var el=document.getElementById("msg");if(el)el.textContent=String(t==null?"":t);if(typeof window.toast==="function")window.toast(t)}catch(_){}};</script>
 <script>window.addEventListener("error",function(e){try{var d=document.getElementById("errBox")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"errBox"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b00020;color:#fff;font:13px monospace;padding:10px;border-radius:8px;direction:ltr;white-space:pre-wrap";d.textContent="خطأ: "+e.message+"\nسطر "+e.lineno+":"+e.colno}catch(_){}});</script>
 <meta charset="utf-8">
+<script>(function(){var P=window.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype,d=P&&Object.getOwnPropertyDescriptor(P,'shadowBlur');if(d&&d.set)Object.defineProperty(P,'shadowBlur',{configurable:true,get:d.get,set:function(v){d.set.call(this,window.__tier===0?0:window.__tier===1?v*.5:v)}})})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://cdn.islamic.network"><link rel="preconnect" href="https://audio.qurancdn.com"><link rel="dns-prefetch" href="https://api.quran.com"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#05375a"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
 <title>رقصة الأسماك</title>
@@ -197,7 +198,7 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
   <label>حساسية المايك <input type="range" id="sS" min=".5" max="3" step=".1"></label>
   <label>الإحساس <select id="sE"><option value="auto">تلقائي</option><option value="sad">😢 حزينة</option><option value="calm">💗 رايقة</option><option value="happy">😄 مبهجة</option><option value="hype">🔥 حماس</option><option value="tarab">🎻 طربي</option></select></label>
   <label>البحر <select id="sT"><option value="ocean">🌊 عادي</option><option value="night">🌙 بالليل</option><option value="coral">🪸 شعاب مرجانية</option><option value="arctic">🧊 قطبي</option></select></label>
-  <label>جودة الرسوم <select id="sQ"><option value="auto">تلقائية</option><option value="high">عالية</option><option value="balanced">متوازنة</option><option value="low">توفير البطارية</option></select></label>
+  <label>جودة الرسوم <select id="sQ"><option value="auto">تلقائية</option><option value="high">عالية</option><option value="balanced">متوسطة</option><option value="low">خفيفة (للأجهزة الضعيفة)</option></select></label>
   <label>كثافة المؤثرات <input type="range" id="sFx" min="0" max="100" step="10"></label>
   <label>العرض الصوتي <input type="checkbox" id="sV"></label>
   <label>تشغيل وضع القرآن تلقائيًا <input type="checkbox" id="qAuto" checked></label>
@@ -363,7 +364,8 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 <script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H;let bgC;function renderScale(){const q=CFG.q||'auto';return q==='high'?Math.min(devicePixelRatio||1,2):q==='low'?1:Math.min(devicePixelRatio||1,1.5)}function rs(){const d=renderScale();W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);bgC=null}
+let W,H;let bgC;function tier(){const q=CFG.q||'auto',n=navigator,m=n.deviceMemory,c=n.hardwareConcurrency||8;let t=q==='high'?2:q==='balanced'?1:q==='low'?0:((m&&m<=3)||c<=2||(n.connection&&n.connection.saveData))?0:((m&&m<=4)||c<=6)?1:2;if(q==='auto'&&window.__slow)t=Math.max(0,t-1);window.__tier=t;const h=document.documentElement.classList;h.toggle('t0',t===0);h.toggle('t1',t===1);return t}
+function renderScale(){const t=tier();return Math.min(devicePixelRatio||1,(CFG.q==='high')?2:[1,1.25,1.5][t])}function rs(){const d=renderScale();W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);bgC=null}
 const R=Math.random,TAU=Math.PI*2,PI=Math.PI;var ROM={on:false,act:false,maxSp:2.4,k:.03,d:.9};var QMAG=1;try{QMAG=+localStorage.getItem('fishQMag')||1}catch(e){}
 const SP=[['#ff7a2e','#ffd2a8','#ff5a1a',1],['#2f7bff','#9fd0ff','#ffd23a',0],['#ffd93b','#fff4b0','#ffb800',0],['#ff4f9a','#ffc2dc','#c23bff',0],['#26e0c8','#c6fff6','#0aa58f',0]];
 const CFG={n:54,s:1,e:'auto',t:'ocean',v:true,q:'auto',fx:70};try{Object.assign(CFG,JSON.parse(localStorage.getItem('fishCfg')||'{}'))}catch(e){}rs();addEventListener('resize',rs);
@@ -1047,7 +1049,7 @@ function prayerNear(){if(!nextPr)return false;const m=(nextPr.at-Date.now())/600
 updPrayer();setInterval(()=>{updPrayer();if(prDateKey(prToday())!==prLoadedKey.split('|').pop())loadPrayerTimes()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadPrayerTimes()});
 let au,fac,fileAn=null;const pb=document.getElementById('play');
-function ensure(){if(!(window.AudioContext||window.webkitAudioContext))throw new Error('المتصفح لا يدعم تحليل الصوت؛ جرّب Chrome أو Safari محدثًا');if(!au){au=new Audio();au.loop=true;au.playsInline=true;['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>au.addEventListener(ev,syncMusicPlayer));au.addEventListener('play',()=>{stopAdhanPrep();if(adhanOn){adhanResume=null;endAdhan()}});fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
+function ensure(){if(!(window.AudioContext||window.webkitAudioContext))throw new Error('المتصفح لا يدعم تحليل الصوت؛ جرّب Chrome أو Safari محدثًا');if(!au){au=new Audio();au.__song=true;au.loop=true;au.playsInline=true;['timeupdate','loadedmetadata','durationchange','play','pause','ended','emptied'].forEach(ev=>au.addEventListener(ev,syncMusicPlayer));au.addEventListener('play',()=>{stopAdhanPrep();if(adhanOn){adhanResume=null;endAdhan()}});fac=setup(c=>c.createMediaElementSource(au));an.connect(fac.destination);fileAn=an}if(fac.state!=='running')fac.resume()}
 document.querySelector('label.btn').addEventListener('pointerdown',ensure);
 async function go(){if(adhanOn){adhanResume=null;endAdhan()}if(reciteOn||tasbeehOn){if(!confirm('التلاوة/التسبيح شغال دلوقتي. توقفه وتشغّل الأغنية؟')){pb.textContent='▶ شغّل';pb.hidden=false;return}stopBaq();stopTasbeeh();setQuran(false)}ensure();if(fileAn)an=fileAn;try{await fac.resume();await au.play();pb.textContent='⏸ إيقاف';pb.hidden=false;document.getElementById('ui').classList.add('min')}catch(e){pb.textContent='▶ شغّل';pb.hidden=false;document.getElementById('ui').classList.remove('min');msg('دوس ▶ شغّل عشان الأغنية تبدأ')}}
 document.getElementById('file').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;musicSegment='soft';musicSegmentSince=performance.now();ensure();au.src=URL.createObjectURL(f);musicPlayer.hidden=false;msg('🎵 '+f.name);syncMusicPlayer();go();gotSong()};
@@ -1918,7 +1920,7 @@ BRAIN.update=(t,dtMs)=>{if(!BRAIN.ready)BRAIN.init();const e=Math.max(0,Math.min
  // مفيش ضربات واضحة (صوت هادي)؟ نغيّر بالوقت بس وببطء
  if(!bpm||t-lastBeat>3000){if(t-BRAIN.lastChangeT>(lv===1?18000:11000))BRAIN.change(t,false)}};
 function schedLoop(){const m=document.getElementById('mushaf');if(m&&m.classList.contains('on'))setTimeout(()=>requestAnimationFrame(loop),1000);else requestAnimationFrame(loop)}
-function loop(t){const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=fpsA>24?true:fpsA<18?false:lowQ;last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
+function loop(t){if(window.__tier===0&&t-last<30){schedLoop();return}const dt=Math.min(50,t-last)/16.7;fpsA+=((t-last)-fpsA)*.05;lowQ=window.__tier===0||(fpsA>24?true:fpsA<18?false:lowQ);last=t;qA=quranMode||prayerNear();listen();transferFish(t);const E=EMO[emo];if(mode=='lead'){hist.unshift(touch?[touch.x,touch.y]:hist[0]||[W/2,H/2]);if(hist.length>N*3)hist.length=N*3}
  cx=W/2;cy=H*.42;const R0=Math.min(W,H*.8)*.33;spd=E.sp/10;
  const beat=an&&dance>.12&&t-lastBeat>220&&((bass>Math.max(.095,bavg*1.12)&&onR>.035)||(onR>.16&&bass>.07));
  if(beat){const iv=t-lastBeat;if(iv>250&&iv<1500){ints.push(iv);if(ints.length>20)ints.shift();const so=[...ints].sort((a,b)=>a-b);let v=60000/so[so.length>>1];while(v<75)v*=2;while(v>170)v/=2;bpm=Math.round(v)}
@@ -2705,7 +2707,7 @@ if(typeof window.setQuran==='function'){const _sq=window.setQuran;window.setQura
  let selectedTrack=null;
  const fileInput=$('file');fileInput.addEventListener('change',()=>{selectedTrack=fileInput.files&&fileInput.files[0]||null});
  $('saveOfflineSong').onclick=async()=>{if(!selectedTrack){window.msg('اختار أغنية أولًا، ثم احفظها Offline');return}if(selectedTrack.size>35*1024*1024){window.msg('الملف أكبر من 35 ميجابايت؛ اختر ملفًا أصغر لتوفير مساحة الجهاز');return}try{await putTrack(selectedTrack,selectedTrack.name,selectedTrack.type);window.msg('✓ اتحفظت الأغنية في مكتبتك Offline على هذا الجهاز')}catch(e){window.msg('تعذر الحفظ — قد تكون مساحة التخزين غير كافية')}};
- $('playOfflineSong').onclick=async()=>{try{const item=await getTrack();if(!item){window.msg('مكتبتك Offline فارغة؛ اختار أغنية واحفظها أولًا');return}ensure();const old=window.__fishOfflineUrl;if(old)URL.revokeObjectURL(old);window.__fishOfflineUrl=URL.createObjectURL(item.blob);au.src=window.__fishOfflineUrl;musicPlayer.hidden=false;window.msg('📂 تشغيل من المكتبة Offline: '+item.name);syncMusicPlayer();go();gotSong()}catch(e){window.msg('تعذر فتح المكتبة Offline في هذا المتصفح')}};
+ $('playOfflineSong').onclick=async()=>{try{const item=await getTrack();if(!item){window.msg('مكتبتك Offline فارغة؛ اختار أغنية واحفظها أولًا');return}ensure();const old=window.__fishOfflineUrl;if(old)URL.revokeObjectURL(old);window.__fishOfflineUrl=URL.createObjectURL(item.blob);au.src=window.__fishOfflineUrl;window.__songName=item.name;musicPlayer.hidden=false;window.msg('📂 تشغيل من المكتبة Offline: '+item.name);syncMusicPlayer();go();gotSong()}catch(e){window.msg('تعذر فتح المكتبة Offline في هذا المتصفح')}};
  // Dynamic environment: subtle light shafts, suspended particles and habitat-specific color temperature.
  const envDots=Array.from({length:46},(_,i)=>({x:(i*73%997)/997,y:(i*193%991)/991,r:.6+(i%4)*.35,p:i*.73,s:.00008+(i%5)*.000025}));
  window.drawLivingEcosystem=(t)=>{if(document.body.classList.contains('quran-transition')||document.body.dataset.world==='social')return;const w=document.body.dataset.world||'ecosystem';ctx.save();if(w==='deep'){ctx.fillStyle='rgba(0,8,28,.12)';ctx.fillRect(0,0,W,H)}else if(w==='reef'){ctx.fillStyle='rgba(30,125,112,.045)';ctx.fillRect(0,0,W,H)}
@@ -3407,9 +3409,9 @@ render()})();
 var g=function(i){return document.getElementById(i)},ui=g('ui');
 var up=function(i){return g(i)&&g(i).parentElement};
 function el(tag,id,cls){var e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;return e}
-var ic={play:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14"/>',sea:'<path d="M3 12c4-6 11-6 14 0-3 6-10 6-14 0zM17 12l4-4v8z"/>',pen:'<path d="M4 20l4-1L20 7l-3-3L5 16z"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'};
-var tabs=[['play','الموسيقى',['شغّل السمك على أغنية',g('musicControls'),g('musicPlayer'),g('stopListen'),'وضع خاص',g('romanceMode'),'أغانيك بدون نت',g('offlineMusicTools')]],
-['book','القرآن',[g('prayerLine'),g('mushafOpen'),up('quranMode'),g('qNote')]],
+var ic={play:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14"/>',sea:'<path d="M3 12c4-6 11-6 14 0-3 6-10 6-14 0zM17 12l4-4v8z"/><circle cx="7.5" cy="10.8" r=".8"/>',pen:'<path d="M4 20l4-1L20 7l-3-3L5 16z"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'};
+var tabs=[['book','القرآن',[g('prayerLine'),g('mushafOpen'),up('quranMode'),g('qNote')]],
+['play','الموسيقى',['شغّل السمك على أغنية',g('musicControls'),g('musicPlayer'),g('stopListen'),'وضع خاص',g('romanceMode'),'أغانيك بدون نت',g('offlineMusicTools')]],
 ['sea','البحر',['شكل البحر',g('worldTools'),g('ambienceBtn'),'العب مع صاحبك',g('fishLink')]],
 ['pen','كتابة',['خلّي السمك يكتب',up('txt'),g('col')]],
 ['set','الإعدادات',['تحكّم في البحر والصوت',g('set'),'التطبيق',ui.querySelector('.quick-actions'),g('fs'),'عن التطبيق',g('creditsOpen')]]];
@@ -3508,15 +3510,15 @@ function draw(el){var w=el.offsetWidth,h=el.offsetHeight,id='lens-'+el.id;
   [[46,'1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0','R'],[44,'0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0','G'],[42,'0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0','B']].forEach(function(k){f+='<feDisplacementMap in="SourceGraphic" in2="m" scale="'+(k[0]*(/^(lgPill|qpill)$/.test(el.id)?.24:el.id==='lgSheet'?1.5:1))+'" xChannelSelector="R" yChannelSelector="G"/><feColorMatrix values="'+k[1]+'" result="'+k[2]+'"/>'});
   defs.insertAdjacentHTML('beforeend',f+'<feBlend in="R" in2="G" mode="screen"/><feBlend in2="B" mode="screen"/></filter>')}
  if(low&&/^(lgPill|qpill)$/.test(el.id)){el.style.removeProperty('backdrop-filter');return}
- el.style.setProperty('backdrop-filter','blur('+(el.id==='lgSheet'?7:/^(lgPill|qpill)$/.test(el.id)?0:1.5)+'px) url(#'+id+') saturate(180%) brightness(1.08)','important')}
-function apply(){root.classList.toggle('lite',!!(slow||(q&&q.value==='low')||(weak&&!(q&&q.value==='high'))));els.forEach(lens)}
+ el.style.setProperty('backdrop-filter','blur('+(el.id==='lgSheet'?14:/^(lgPill|qpill)$/.test(el.id)?0:6)+'px) url(#'+id+') saturate(180%) brightness(1.08)','important')}
+function apply(){window.__slow=slow;rs();root.classList.toggle('lite',window.__tier<2);els.forEach(lens)}
 if(q)q.addEventListener('change',function(){setTimeout(apply,0)});
 if(window.ResizeObserver){var ro=new ResizeObserver(function(a){a.forEach(function(e){lens(e.target)})});els.forEach(function(e){if(e)ro.observe(e)})}
 apply();
 window.__lens=lens;
 window.__glass=function(el){els.push(el);if(window.ResizeObserver)ro.observe(el);lens(el)};
 /* لو الإطارات بطيئة فعليًا نخفف المؤثرات */
-setTimeout(function(){if(weak||document.hidden)return;var c=0,t0=performance.now();(function f(t){c++;if(t-t0<3000)requestAnimationFrame(f);else if(!document.hidden&&c/((t-t0)/1000)<34){slow=true;apply()}})(t0)},4000);
+setTimeout(function(){if(window.__tier===0||document.hidden)return;var c=0,t0=performance.now();(function f(t){c++;if(t-t0<3000)requestAnimationFrame(f);else if(!document.hidden&&c/((t-t0)/1000)<34){slow=true;apply()}})(t0)},4000);
 })();
 </script>
 <style id="liquidV2">
@@ -3641,12 +3643,12 @@ var m=document.createElement('div');m.id='mini';m.className='lg';m.hidden=true;
 m.innerHTML='<span class="art"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><b></b><button type="button" class="pp"></button><button type="button" class="x" aria-label="إغلاق المشغل"><svg viewBox="0 0 24 24"><path d="M6 5l13 13-1 1L5 6zM18 5l1 1L6 19l-1-1z"/></svg></button>';
 ui.insertBefore(m,bar);if(window.__glass)window.__glass(m);
 var cur=null,name=m.querySelector('b'),pp=m.querySelector('.pp'),song='';
-var f=document.getElementById('file');if(f)f.addEventListener('change',function(){if(f.files[0])song=f.files[0].name.replace(/\.[^.]+$/,'')});
+var f=document.getElementById('file');if(f)f.addEventListener('change',function(){if(f.files[0])window.__songName='';if(f.files[0])song=f.files[0].name.replace(/\.[^.]+$/,'')});
 function title(a){var src=a.currentSrc||a.src||'',q=document.getElementById('qSurah'),r=document.getElementById('qReciter');
  if(/^https?:.*(quran|islamic|mp3quran|everyayah|qurancdn|archive)/i.test(src)&&q&&r&&q.selectedOptions[0]&&r.selectedOptions[0])return q.selectedOptions[0].text+' · '+r.selectedOptions[0].text;
- return /adhan|azan|athan/i.test(src)?'الأذان':(song||'بيشتغل دلوقتي')}
+ return /adhan|azan|athan/i.test(src)?'الأذان':((a.__song&&window.__songName)||song||'بيشتغل دلوقتي')}
 function paint(){if(!cur)return;pp.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(cur.paused?'M7 4l13 8-13 8z':'M6 5h4v14H6zM14 5h4v14h-4z')+'"/></svg>';pp.setAttribute('aria-label',cur.paused?'تشغيل':'إيقاف مؤقت');name.textContent=title(cur)}
-function on(){var a=this;if(a.loop||a.muted||a.duration<15)return;cur=a;m.hidden=false;paint()}
+function on(){var a=this;if((a.loop&&!a.__song)||a.muted||a.duration<15)return;cur=a;m.hidden=false;paint()}
 var seen=new WeakSet(),orig=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){var a=this;if(!seen.has(a)){seen.add(a);['playing','durationchange'].forEach(function(n){a.addEventListener(n,on)});a.addEventListener('pause',function(){if(a===cur)paint()});['ended','emptied'].forEach(function(n){a.addEventListener(n,function(){if(a===cur){m.hidden=true}})})}return orig.apply(a,arguments)};
 pp.onclick=function(){if(!cur)return;if(cur.paused){var p=cur.play();if(p)p.catch(function(){})}else cur.pause()};
@@ -3987,5 +3989,15 @@ new MutationObserver(function(l){l.forEach(function(m){[].forEach.call(m.addedNo
 html:not(.lite) #ui #lgBar,html:not(.lite) #ui #mini{background:rgba(8,30,50,.2)!important}
 #ui #lgBar button,#ui #mini b{text-shadow:0 1px 4px rgba(0,10,25,.75)}#ui #lgBar svg{filter:drop-shadow(0 1px 3px rgba(0,10,25,.6))}
 </style>
+<style id="ios27Glass">
+:root{--lg:.3}
+html body #ui .lg.lg,html body #showMenu,html body #hideMenu{background:rgba(14,34,56,calc(.04 + var(--lg)*.8))!important;-webkit-backdrop-filter:blur(calc(8px + var(--lg)*20px)) saturate(185%);backdrop-filter:blur(calc(8px + var(--lg)*20px)) saturate(185%);box-shadow:0 0 0 .5px rgba(0,0,0,.42),inset 0 1px .5px rgba(255,255,255,.72),inset 0 -1px .5px rgba(255,255,255,.34),inset 1px 0 1px -.5px rgba(255,255,255,.4),inset 0 0 14px rgba(255,255,255,.07),0 10px 30px rgba(0,8,24,.32)!important}
+#ui #lgBar button[aria-selected=true] svg{fill:currentColor;fill-opacity:.28}
+#ui #lgSheet{scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+html.t0 *,html.t0 *::before,html.t0 *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.t0 body #ui .lg.lg,html.t0 body #showMenu,html.t0 body #hideMenu{background:rgba(14,38,62,.88)!important}
+html.t0 #c{filter:none!important;transition:none;will-change:auto}
+</style>
+<script>(function(){var set=document.getElementById('set'),r=document.documentElement,v=30;try{var x=localStorage.getItem('fishGlass');if(x!==null)v=+x}catch(e){}r.style.setProperty('--lg',v/100);if(!set)return;var l=document.createElement('label');l.innerHTML='شفافية الزجاج (صافي ← معتم) <input type="range" min="0" max="100">';var i=l.querySelector('input');i.value=v;i.oninput=function(e){e.stopPropagation();r.style.setProperty('--lg',i.value/100);try{localStorage.setItem('fishGlass',i.value)}catch(_){}};set.appendChild(l)})()</script>
 </body>
 </html>
