@@ -734,10 +734,14 @@ async function qaSave(c){
   c.done=true;qaStatus('ok',c);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  }catch(e){if(String(e&&e.message)==='space')qaStatus('space',c);else{qSaveFail++;qaStatus('fail',c)}}
  finally{c.busy=false;qSaveBusy=false}}
-var qWaitT=0;
-qPlayer.addEventListener('waiting',()=>{clearTimeout(qWaitT);qWaitT=setTimeout(()=>{if(!reciteOn||!qFullMode||qPlayer.paused||qPlayer.readyState>=3)return;const at=qPlayer.currentTime,u=qPlayer.currentSrc;if(!u)return;qPlayer.src=u;qPlayer.load();qPlayer.addEventListener('loadedmetadata',()=>{try{qPlayer.currentTime=at}catch(e){}qPlay()},{once:true})},7000)});
+var qWaitT=0,qProgT=0;qPlayer.addEventListener('progress',()=>{qProgT=Date.now()});
+function qAhead(){try{const b=qPlayer.buffered,t=qPlayer.currentTime;for(let i=0;i<b.length;i++)if(t>=b.start(i)-.5&&t<=b.end(i))return b.end(i)-t}catch(e){}return 0}
+const qLoading=()=>Date.now()-qProgT<6000;
+qPlayer.addEventListener('waiting',()=>{clearTimeout(qWaitT);qWaitT=setTimeout(()=>{if(!reciteOn||!qFullMode||qPlayer.paused||qPlayer.readyState>=3||qLoading())return;const at=qPlayer.currentTime,u=qPlayer.currentSrc;if(!u)return;qPlayer.src=u;qPlayer.load();qPlayer.addEventListener('loadedmetadata',()=>{try{qPlayer.currentTime=at}catch(e){}qPlay()},{once:true})},7000)});
 ['playing','canplay','pause','ended','emptied'].forEach(ev=>qPlayer.addEventListener(ev,()=>clearTimeout(qWaitT)));
-setInterval(()=>{const c=qSaveCtx;if(!c||c.done||c.busy||!reciteOn||!qFullMode||qPlayer.paused)return;if(String(qS.value)!==c.surah||qR.value!==c.rec)return;c.heard+=2;if(c.heard>=(window.FISH_QA_HEARD||20))qaSave(c)},2000);
+setInterval(()=>{const c=qSaveCtx;if(!c||c.done||c.busy||!reciteOn||!qFullMode||qPlayer.paused)return;if(String(qS.value)!==c.surah||qR.value!==c.rec)return;c.heard+=2;const left=(qPlayer.duration||0)-qPlayer.currentTime;if(qAhead()<Math.min(30,Math.max(0,left-1)))return;if(c.heard>=(window.FISH_QA_HEARD||20))qaSave(c)},2000);
+qPlayer.addEventListener('waiting',async()=>{const c=qSaveCtx;if(!reciteOn||!qFullMode||!c||!c.done||qPlayer.seeking||qPlayer.currentSrc.startsWith('blob:')||!await audioCached(c.url))return;
+ const at=qPlayer.currentTime,src=await audioSrc(c.url);if(!reciteOn||qSaveCtx!==c||src===c.url||qPlayer.paused)return;qPlayer.src=src;qPlayer.addEventListener('loadedmetadata',()=>{if(qSaveCtx!==c)return;try{qPlayer.currentTime=at}catch(e){}qPlay()},{once:true})});
 addEventListener('online',()=>{qSaveFail=0;if(qNetLost&&reciteOn&&qFullMode&&qSaveCtx){qNetLost=false;const at=qErrAt;audioSrc(qSaveCtx.url).then(src=>{if(!reciteOn)return;qPlayer.src=src;qPlayer.load();qPlayer.addEventListener('loadedmetadata',()=>{try{qPlayer.currentTime=at}catch(e){}qPlay()},{once:true})}).catch(()=>{})}});
 async function packSurahText(surah){try{const P=window.fishPack&&await window.fishPack.load();if(!P)return null;const ay=[];for(let p=1;p<=604;p++)for(const a of (P.pages[p]||[]))if(a.s===+surah)ay.push({number:a.g,text:a.t,numberInSurah:a.n,juz:a.j,page:p,sajda:a.sj});
  if(!ay.length)return null;const sr=(P.surahs||[]).find(x=>x.number===+surah);return{code:200,data:{number:+surah,name:sr?sr.name:'',ayahs:ay}}}catch(e){return null}}
@@ -907,7 +911,7 @@ function stopRecite(preserveResume=true){dispatchEvent(new Event('q-off'));if(pr
 })();
 // ===== منع التعليق: لو الصوت وقف في التحميل، يعيد الاتصال من نفس المكان بدون ما المستخدم يعمل حاجة =====
 (function(){let lastT=-1,stuck=0,tries=0,busy=false;
- function recover(){if(busy||!reciteOn||qPlayer.paused||!qPlayer.src||qPlayer.src===SILENT)return;if(++tries>8)return;busy=true;
+ function recover(){if(busy||!reciteOn||qPlayer.paused||qLoading()||!qPlayer.src||qPlayer.src===SILENT)return;if(++tries>8)return;busy=true;
   const t=qPlayer.currentTime,src=qPlayer.src;try{qPlayer.src=src;qPlayer.load()}catch(e){}
   const back=()=>{try{if(t>1)qPlayer.currentTime=Math.max(0,t-.3)}catch(e){}qPlay();busy=false};
   if(qPlayer.readyState>=1)back();else qPlayer.addEventListener('loadedmetadata',back,{once:true});setTimeout(()=>{busy=false},8000)}
