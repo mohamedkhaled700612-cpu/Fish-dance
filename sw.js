@@ -1,6 +1,6 @@
 /* Fish Dance offline shell: app files, Quran text, fonts and libraries are cached.
    Streaming audio and realtime room servers still require a connection. */
-const CACHE='fish-dance-v124';
+const CACHE='fish-dance-v131';
 const QURAN_CACHE='fish-dance-quran-text-v2';
 const LIB_CACHE='fish-dance-libs-v1';
 const KEEP=[CACHE,QURAN_CACHE,LIB_CACHE];
