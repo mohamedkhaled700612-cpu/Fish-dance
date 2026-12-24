@@ -3916,9 +3916,9 @@ bar.addEventListener('focusin',function(e){if(e.target.matches(':focus-visible')
 new MutationObserver(function(){btns.forEach(function(b,n){if(b.getAttribute('aria-selected')==='true')keep=n});arm()}).observe(sheet,{attributes:true,attributeFilter:['hidden']});
 arm();
 /* 4: ضغطة مطوّلة = قايمة سريعة، اسحب صباعك على الاختيار وسيبه */
-var menus=[[['المايك','#mic'],['وضع الرومانسي','#romanceMode'],['مكتبة أغانيا','#playOfflineSong']],
+var menus=[[['عالمك البحري','#worldOpen'],['موسوعة الكائنات','#encyclopediaOpen'],['وضع التصوير','#photoMode']],
 [['عرض المصحف','#mushafOpen'],['كمّل آخر تلاوة','#qResume'],['لوحة القرآن','#qOpen']],
-[['عالمك البحري','#worldOpen'],['موسوعة الكائنات','#encyclopediaOpen'],['وضع التصوير','#photoMode']],
+[['المايك','#mic'],['وضع الرومانسي','#romanceMode'],['مكتبة أغانيا','#playOfflineSong']],
 [['اكتب بالسمك','#wr'],['سجّل فيديو','#rec']],
 [['ملء الشاشة','#fs'],['كيفية اللعب','#howToBtn'],['المصادر والشكر','#creditsOpen']]];
 var t=0,x0=0,y0=0,menu=null,held=false;
