@@ -12,7 +12,7 @@
 html,body{height:100%;margin:0;background:#021a2b;color:var(--ink);font-family:Cairo,system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .ui{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(92%,400px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:12px 14px;text-align:center;transition:opacity .6s}
-.ui.min{opacity:.25}.ui.min:hover{opacity:1}
+.ui.min{opacity:1}.ui.min:hover{opacity:1}
 #showMenu{position:fixed;right:14px;top:14px;z-index:9999;display:none;padding:10px 15px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);box-shadow:0 4px 18px #0005}
 #showMenu.visible{display:block}
 #musicControls[hidden]{display:none!important}
@@ -177,21 +177,103 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 if(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone)return;
 try{if(Date.now()-(+localStorage.getItem('fishInstallNo')||0)<2592e5)return}catch(e){}
 var ev=null,box=null,ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),app=/FBAN|FBAV|Instagram|TikTok|musical_ly|Snapchat|; wv\)/.test(ua),mob=ios||/Android/.test(ua);
-function close(save){if(box){box.remove();box=null}if(save)try{localStorage.setItem('fishInstallNo',String(Date.now()))}catch(e){}}
-function show(){if(box||!document.body)return;box=document.createElement('div');box.setAttribute('role','dialog');box.setAttribute('aria-label','تثبيت التطبيق');box.dir='rtl';
-box.style.cssText='position:fixed;z-index:2147483600;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;max-width:460px;margin:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(8,30,50,.42));-webkit-backdrop-filter:blur(10px) saturate(180%);backdrop-filter:blur(10px) saturate(180%);color:#fff;text-shadow:0 1px 3px #000a;outline:1px solid rgba(0,8,20,.42);box-shadow:inset 0 1.5px 1px -.5px rgba(255,255,255,.95),inset 0 -1px 1px -.5px rgba(255,255,255,.65),inset 0 0 10px rgba(255,255,255,.08),0 8px 28px rgba(0,10,30,.28);font-family:Cairo,sans-serif';
+function close(save){if(box){var o=box;box=null;o.style.pointerEvents='none';if(o.animate){o.animate([{transform:'none',opacity:1},{transform:'translateY(6px) scale(1.02)',opacity:1,offset:.2},{transform:'translateY(-120%) scale(.6)',opacity:0}],{duration:420,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).onfinish=function(){o.remove()}}else o.remove()}if(save)try{localStorage.setItem('fishInstallNo',String(Date.now()))}catch(e){}}
+function show(){if(document.getElementById('intro')){setTimeout(show,700);return}if(box||!document.body)return;box=document.createElement('div');box.setAttribute('role','dialog');box.setAttribute('aria-label','تثبيت التطبيق');box.dir='rtl';
+box.style.cssText='position:fixed;z-index:2147483600;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;max-width:460px;margin:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:22px;font-family:Cairo,sans-serif';
 box.innerHTML='<img src="icon-192.png" alt="" width="44" height="44" style="border-radius:12px"><div style="flex:1;min-width:0;font-size:.82rem;line-height:1.5"><b>ثبّت رقصة الأسماك</b><div></div></div><button type="button" style="border:0;border-radius:99px;padding:9px 16px;background:#d8c28a;color:#182016;font:700 .85rem Cairo,sans-serif">تثبيت</button><button type="button" aria-label="إغلاق" style="border:0;background:none;color:#fff;font-size:1.1rem;padding:6px">✕</button>';
 var t=box.querySelector('b+div'),b=box.querySelectorAll('button');t.textContent='يفتح من الشاشة الرئيسية زي أي تطبيق';
 b[0].onclick=function(){if(ev){var e=ev;ev=null;e.prompt();e.userChoice.then(function(c){close(c.outcome!=='accepted')});return}
  t.textContent=app?'افتح القايمة ⋮ أو … واختار «فتح في المتصفح»، وبعدها ثبّت':ios?'دوس زرار المشاركة، وبعدين «إضافة إلى الشاشة الرئيسية»':'افتح قايمة المتصفح ⋮ واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»';b[0].style.display='none'};
-b[1].onclick=function(){close(true)};document.body.appendChild(box);box.animate&&box.animate([{transform:'translateY(-130%)'},{transform:'none'}],{duration:450,easing:'cubic-bezier(.32,1.28,.42,1)'})}
+b[1].onclick=function(){close(true)};document.body.appendChild(box);
+box.id='installGlass';var bar=document.getElementById('lgBar');if(bar){var cs=getComputedStyle(bar);box.style.boxShadow=cs.boxShadow;box.style.borderRadius=cs.borderTopLeftRadius;box.style.outline=cs.outlineWidth+' '+cs.outlineStyle+' '+cs.outlineColor;box.style.backgroundColor=cs.backgroundColor;if(cs.backgroundImage!=='none')box.style.backgroundImage=cs.backgroundImage}
+if(window.__glass)window.__glass(box);if(box.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+box.animate([{transform:'translateY(-90%) scale(.32,.7)',opacity:0},{opacity:1,offset:.18},{transform:'translateY(5px) scale(1.035,.985)',offset:.6},{transform:'translateY(-2px) scale(.992,1.004)',offset:.8},{transform:'none',opacity:1}],{duration:820,easing:'cubic-bezier(.3,.7,.3,1)'});
+[].forEach.call(box.children,function(c,i){c.animate([{opacity:0,transform:'translateY(-8px) scale(.85)'},{opacity:1,transform:'none'}],{duration:420,delay:200+i*60,easing:'cubic-bezier(.32,1.4,.42,1)',fill:'backwards'})})}}
 addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;show()});
 addEventListener('appinstalled',function(){close(false)});
 if(mob)addEventListener('load',function(){setTimeout(show,ios||app?1500:8000)});
 })();
 </script>
+<style id="installGlassCss">#installGlass{border-radius:32px;background:linear-gradient(rgba(255,255,255,.14),rgba(8,30,50,.34));-webkit-backdrop-filter:blur(3px) saturate(180%) brightness(1.08);backdrop-filter:blur(3px) saturate(180%) brightness(1.08);outline:1px solid rgba(0,8,20,.42);text-shadow:0 1px 3px #000c;box-shadow:inset 0 1.5px 1px -.5px rgba(255,255,255,.95),inset 0 -1px 1px -.5px rgba(255,255,255,.65),inset 0 0 10px rgba(255,255,255,.08),0 0 3px rgba(0,8,20,.35),0 10px 30px rgba(0,10,30,.28)}
+#installGlass{background:linear-gradient(155deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 45%,rgba(8,30,50,.22))!important;overflow:hidden;transition:scale .35s cubic-bezier(.32,1.6,.42,1)}
+#installGlass:active{scale:.975}
+#installGlass::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.34) 50%,transparent 60%) 140% 0/300% 100% no-repeat;animation:igSheen 1.5s .55s ease-out 1}
+@keyframes igSheen{to{background-position:-40% 0}}
+#installGlass button{transition:scale .35s cubic-bezier(.32,1.6,.42,1)}
+#installGlass button:active{scale:.9}
+@media (prefers-reduced-motion:reduce){#installGlass::after{animation:none}}
+</style>
+<style id="welcomeIn">
+#firstVisitIntro{background:rgba(2,14,32,.3)!important;animation:fvBg .7s ease 1.3s both}
+#firstVisitIntro .introCard{animation:fvCard .85s cubic-bezier(.32,1.3,.42,1) 1.3s both}
+@keyframes fvBg{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+@keyframes fvCard{from{opacity:0;transform:translateY(60px) scale(.9)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#firstVisitIntro .introCard{animation:none}}
+</style>
 </head>
 <body>
+<div id="intro" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:2147483640;background:#06132b;touch-action:none"><canvas style="width:100%;height:100%;display:block"></canvas><div style="position:absolute;left:0;right:0;top:62%;text-align:center;font:800 2rem Cairo,sans-serif;color:#fff;text-shadow:0 2px 18px #0009;opacity:0">رقصة الأسماك</div></div>
+<script id="introJs">
+(function(){
+var o=document.getElementById('intro');
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){o.remove();return}
+o.style.display='block';
+var hide=document.createElement('style');hide.textContent='body:has(#intro) #firstVisitIntro{display:none!important}';document.head.appendChild(hide);
+var cv=o.firstChild,title=o.lastChild,done=false,t0=0,DUR=2.7;
+function end(){if(done)return;done=true;o.style.pointerEvents='none';var a=o.animate?o.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards'}):null;if(a)a.onfinish=function(){o.remove()};else o.remove()}
+o.addEventListener('pointerdown',end);setTimeout(function(){if(window.__introT==null)end()},6000);
+var gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false});if(!gl){setTimeout(end,900);return}
+var F='precision highp float;uniform sampler2D T;uniform vec2 R;uniform float t,has;uniform vec4 B;'
++'float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}'
++'float E(float a,float b){float x=clamp((t-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}'
++'float spr(float x){return x<=0.?0.:1.-exp(-6.*x)*cos(11.*x);}'
++'float sdf(vec2 p){float w=R.x,fall=clamp(t/.75,0.,1.);vec2 c=vec2(w*.5,mix(-w*.3,R.y*.44,fall*fall));'
++'float hit=max(t-.75,0.),j=exp(-4.5*hit)*sin(17.*hit)*step(.75,t);'
++'float st=1.+.45*fall*(1.-step(.75,t));vec2 sc=vec2(1./st+0.,st);sc=mix(sc,vec2(1.+.38*j,1.-.32*j),step(.75,t));'
++'float r=w*(.15+.05*spr(t-.75));float d=(length((p-c)/sc)-r)*min(sc.x,sc.y);'
++'for(int i=0;i<5;i++){float f=float(i),an=f*1.2566+t*1.4;float out_=spr((t-.78)*1.1)*(1.-E(1.25,1.7));'
++'vec2 q=c+vec2(cos(an),sin(an))*w*.31*out_;d=sm(d,length(p-q)-w*(.028+.008*f/2.)*step(.75,t),w*.11);}'
++'for(int i=1;i<4;i++){float f=float(i);vec2 q=c-vec2(0.,w*.17*f*(1.-E(.55,.85)));d=sm(d,length(p-q)-w*.05/f,w*.1);}'
++'float m=spr((t-1.45)*.62);if(B.z>0.&&m>0.){vec2 bc=mix(c,B.xy,m),hs=mix(vec2(r),B.zw,m);float rr=min(hs.x,hs.y);vec2 q=abs(p-bc)-hs+rr;'
++'float box=length(max(q,0.))+min(max(q.x,q.y),0.)-rr;d=mix(d,box,clamp(m*3.,0.,1.));}return d;}'
++'void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);float w=R.x;'
++'float rad=E(.8,1.9)*length(R)*.85;float ld=length(p-vec2(w*.5,R.y*.44));'
++'float open_=(1.-smoothstep(rad-w*.18,rad,ld))*step(.8,t);'
++'float d=sdf(p),e=2.;vec2 n=vec2(sdf(p+vec2(e,0.))-d,sdf(p+vec2(0.,e))-d)/e;n=normalize(n+1e-5);'
++'float edge=pow(clamp(1.+d/(w*.09),0.,1.),2.2);'
++'float wave=exp(-pow((ld-rad)/(w*.045),2.))*step(.8,t)*(1.-E(1.6,2.1));'
++'vec2 dir=normalize(p-vec2(w*.5,R.y*.44)+1e-4);'
++'vec3 navy=mix(vec3(.024,.075,.169),vec3(.035,.2,.35),exp(-ld/(w*.7)));'
++'float inA=1.-smoothstep(-1.5,1.5,d);'
++'vec2 off=-n*edge*w*.11/R;vec2 g=(p-vec2(w*.5,R.y*.44))*.88+vec2(w*.5,R.y*.44);vec2 u2=mix(p,g,.6)/R+off;'
++'vec3 gc=vec3(texture2D(T,u2+off*.12).r,texture2D(T,u2).g,texture2D(T,u2-off*.12).b);gc=mix(navy*1.7,gc,has)*1.08+.06;'
++'float spec=pow(max(dot(n,normalize(vec2(-.6,-.8))),0.),6.)*edge+pow(max(dot(n,normalize(vec2(.6,.8))),0.),10.)*edge*.7;'
++'float rim=exp(-pow((d+1.5)/1.8,2.));gc+=spec*1.1+rim*.55+edge*.08;'
++'float a=max(1.-open_,wave*.55);vec3 col=mix(navy,vec3(.62,.86,1.),wave*.7);'
++'col*=1.-.22*exp(-max(d,0.)/(w*.05))*(1.-inA);'
++'float fade=1.-E(2.3,2.7);vec3 rgb=mix(col,gc,inA);float A=mix(a,1.,inA)*fade;gl_FragColor=vec4(rgb*A,A);}';
+function sh(type,src){var x=gl.createShader(type);gl.shaderSource(x,src);gl.compileShader(x);return x}
+var pr=gl.createProgram();gl.attachShader(pr,sh(35633,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(pr,sh(35632,F));gl.linkProgram(pr);
+if(!gl.getProgramParameter(pr,35714)){setTimeout(end,600);return}
+gl.useProgram(pr);var buf=gl.createBuffer();gl.bindBuffer(34962,buf);gl.bufferData(34962,new Float32Array([-1,-1,3,-1,-1,3]),35044);
+var al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,5126,false,0,0);
+var tx=gl.createTexture();gl.bindTexture(3553,tx);[10242,10243].forEach(function(k){gl.texParameteri(3553,k,33071)});gl.texParameteri(3553,10241,9729);
+gl.texImage2D(3553,0,6408,1,1,0,6408,5121,new Uint8Array([4,20,42,255]));
+var U=function(n){return gl.getUniformLocation(pr,n)},uR=U('R'),ut=U('t'),uh=U('has'),uB=U('B'),has=0,k=1;
+function size(){k=Math.min(window.devicePixelRatio||1,1.5);cv.width=Math.round(innerWidth*k);cv.height=Math.round(innerHeight*k);gl.viewport(0,0,cv.width,cv.height)}
+function frame(now){if(done)return;if(!t0)t0=now;var t=window.__introT!=null?window.__introT:(now-t0)/1000;
+ var src=document.getElementById('c');if(src&&src.width){try{gl.texImage2D(3553,0,6408,6408,5121,src);has=1;o.style.background='transparent'}catch(e){has=0}}
+ var bar=document.getElementById('lgBar'),fv=document.getElementById('firstVisitStart'),r=bar&&!(fv&&fv.offsetParent)?bar.getBoundingClientRect():null;
+ gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(ut,t);gl.uniform1f(uh,has);
+ if(r&&r.width)gl.uniform4f(uB,(r.left+r.width/2)*k,(r.top+r.height/2)*k,r.width/2*k,r.height/2*k);else gl.uniform4f(uB,0,0,0,0);
+ gl.drawArrays(4,0,3);
+ var a=Math.max(0,Math.min(1,(t-.95)/.45)),b=Math.max(0,Math.min(1,(t-2)/.4));title.style.opacity=a*(1-b);title.style.transform='translateY('+(1-a)*18+'px) scale('+(.94+.06*a)+')';title.style.filter='blur('+((1-a)+b)*6+'px)';
+ if(t>=DUR){end();return}requestAnimationFrame(frame)}
+function go(){size();requestAnimationFrame(frame)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go,{once:true});else go();
+})();
+</script>
+
 <div id="firstVisitIntro" hidden role="dialog" aria-modal="true" aria-labelledby="firstVisitTitle">
   <section class="introCard">
     <div class="introMark">🐠</div>
@@ -652,7 +734,7 @@ function nextMove(){if(mode=='lead'){mv='lead';return}if(mvT<0&&(mv=='text'||mv=
 let an=null,data,prev,level=0,bass=0,bavg=0,mid=0,treb=0,high=0,musicActive=false,dance=0,eS=.1,cS=.1,tS=.1,fluxA=0,onR=0,bpm=0,lastBeat=0,beatN=0,flash=0,burst=0,shake=0,hueG=0;const ints=[];let musicSegment='soft',musicSegmentSince=0,musicPulse=0,musicDropUntil=0;
 function setup(src){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('Web Audio API غير مدعوم في هذا المتصفح');const ac=new AudioCtx();an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.6;data=new Uint8Array(an.frequencyBinCount);prev=new Uint8Array(data.length);src(ac).connect(an);recDest=ac.createMediaStreamDestination();an.connect(recDest);document.getElementById('ui').classList.add('min');try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}return ac}
 let tQ=[],tBusy=0;
-const msg=t=>{const el=document.getElementById('msg');if(el)el.textContent=String(t==null?'':t);if(typeof window.toast==='function')window.toast(t)};window.msg=msg;
+const msg=t=>{const el=document.getElementById('msg');if(el)el.textContent=String(t==null?'':t);if(typeof window.toast==='function')try{window.toast(t)}catch(e){setTimeout(()=>{try{window.toast(t)}catch(_){}},0)}};window.msg=msg;
 // الموسيقى متاحة على كل جهاز بشكل مستقل؛ لا توجد كلمة مرور أو جهاز أساسي.
 const isPrimaryMusicDevice=true;
 const musicControls=document.getElementById('musicControls');
@@ -3953,7 +4035,7 @@ root.style.setProperty('--sp',SP);
 /* 1: الشريط يتقلّص بعد 6 ثواني ويتفرد بلمسة */
 var idle=0,eat=false,keep=0;
 function arm(){clearTimeout(idle);idle=setTimeout(function(){if(!sheet.hidden||document.getElementById('quick')||bar.classList.contains('hold'))return arm();
- var i=btns.findIndex(function(b){return b.getAttribute('aria-selected')==='true'});if(i>=0)keep=i;btns.forEach(function(b,n){b.classList.toggle('keep',n===keep)});bar.classList.add('min')},15000)}
+ var i=btns.findIndex(function(b){return b.getAttribute('aria-selected')==='true'});if(i>=0)keep=i;},15000)}
 function grow(){bar.classList.remove('min');arm()}
 sheet.addEventListener('click',arm,true);
 ui.addEventListener('pointerdown',function(e){eat=false;if(bar.classList.contains('min')&&bar.contains(e.target)){e.stopPropagation();e.preventDefault();eat=true;grow()}else arm()},true);
