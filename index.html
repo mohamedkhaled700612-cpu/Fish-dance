@@ -4864,6 +4864,65 @@ var gifts=get('fdGifts',[]),log=get('fdLog',[]),me=get('fdMe','')||('حوض '+(1
 gifts.forEach(function(g,i){var f=fish[fish.length-1-i];if(f)dress(f,g)});
 function dress(f,g){f.g=g;f.s=g.hops>=3?['#ffd447','#fff3b0','#ff9d00',1]:SP[g.sp]||SP[0];f.sz=g.sz*(1+.08*Math.min(g.hops,8))}
 function saveTank(){N=CFG.n=fish.length;put('fishCfg',CFG);put('fdGifts',fish.filter(function(f){return f.g}).reverse().map(function(f){return f.g}))}
+/* ربط عن طريق سيرفر وسيط (MQTT فوق WebSocket): شغال على أي شبكة ومن غير WebRTC */
+var RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+function Relay(id){
+ var self=this,H={},socks=[],subs={},conns={},seen={},order=[],timers=[],opened=false,enc=new TextEncoder(),dec=new TextDecoder(),uid=Math.random().toString(36).slice(2,10),n=0;
+ self.destroyed=false;
+ function emitter(o){var h={};o.on=function(k,f){(h[k]=h[k]||[]).push(f)};o.emit=function(k,a){(h[k]||[]).forEach(function(f){f(a)})};return o}
+ emitter(self);
+ function str(s){var b=enc.encode(s),o=new Uint8Array(b.length+2);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o}
+ function packet(type,parts){var len=0;parts.forEach(function(p){len+=p.length});var head=[type],x=len;do{var d=x%128;x=Math.floor(x/128);head.push(x?d|128:d)}while(x);
+  var o=new Uint8Array(head.length+len),i=head.length;o.set(head,0);parts.forEach(function(p){o.set(p,i);i+=p.length});return o}
+ function raw(ws,p){try{if(ws.readyState===1)ws.send(p)}catch(e){}}
+ function subscribe(ws,t){raw(ws,packet(0x82,[new Uint8Array([0,1]),str(t),new Uint8Array([0])]))}
+ function sub(t){subs[t]=1;socks.forEach(function(s){if(s.up)subscribe(s.ws,t)})}
+ function pub(t,m){m.f=uid;m.m=uid+(n++);var p=packet(0x30,[str(t),enc.encode(JSON.stringify(m))]);socks.forEach(function(s){if(s.up)raw(s.ws,p)})}
+ function b64(buf){var u=new Uint8Array(buf),s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+ function unb64(a){var s=atob(a),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+ function makeConn(cid,out){var c=emitter({open:false,cid:cid,out:out,last:Date.now(),big:{}});
+  c.send=function(d){var buf=d.buf||(d.item&&d.item.buf),where=d.buf?'buf':'item';
+   if(!buf&&d.p&&d.p.buf){buf=d.p.buf;where='p'}
+   if(!buf)return pub(out,{k:'d',c:cid,d:d});
+   if(buf.byteLength>8388608){try{msg('الملف أكبر من 8 ميجا، ماينفعش يتبعت')}catch(e){}return}
+   var copy=Object.assign({},d);if(where==='buf')delete copy.buf;else{copy[where]=Object.assign({},d[where]);delete copy[where].buf}
+   var all=b64(buf),S=24000,total=Math.ceil(all.length/S),key=uid+(n++),i=0;
+   (function next(){if(self.destroyed||!c.open)return;pub(out,{k:'b',c:cid,key:key,i:i,total:total,part:all.substr(i*S,S),d:i?null:copy,w:where});if(++i<total)setTimeout(next,40)})()};
+  c.close=function(){if(c.dead)return;pub(out,{k:'x',c:cid});kill(c)};
+  conns[cid]=c;return c}
+ function kill(c){if(c.dead)return;c.dead=true;var was=c.open;c.open=false;delete conns[c.cid];if(was)c.emit('close')}
+ function up(c){if(c.open||c.dead)return;c.open=true;c.last=Date.now();c.emit('open')}
+ function receive(m){
+  if(m.f===uid||seen[m.m])return;seen[m.m]=1;order.push(m.m);if(order.length>600)delete seen[order.shift()];
+  var c=conns[m.c];
+  if(m.k==='c'){if(!c){c=makeConn(String(m.c),'fishdance1/'+id+'/g/'+m.c);self.emit('connection',c);if(c.dead)return;up(c)}pub(c.out,{k:'ok',c:c.cid});return}
+  if(!c)return;c.last=Date.now();
+  if(m.k==='ok')up(c);else if(m.k==='x')kill(c);else if(m.k==='d')c.emit('data',m.d);
+  else if(m.k==='b'){var b=c.big[m.key]=c.big[m.key]||{a:[],got:0};if(b.a[m.i]==null){b.a[m.i]=String(m.part);b.got++}if(m.d){b.d=m.d;b.w=m.w}
+   if(b.got===m.total&&b.d){delete c.big[m.key];var bytes=unb64(b.a.join('')).buffer;if(b.w==='buf')b.d.buf=bytes;else b.d[b.w].buf=bytes;c.emit('data',b.d)}}}
+ function parse(s,bytes){var t=new Uint8Array(s.rest.length+bytes.length);t.set(s.rest,0);t.set(bytes,s.rest.length);
+  while(t.length>1){var len=0,mul=1,i=1,d;do{if(i>=t.length){s.rest=t;return}d=t[i++];len+=(d&127)*mul;mul*=128}while(d&128);
+   if(t.length<i+len)break;var type=t[0]>>4,body=t.subarray(i,i+len);
+   if(type===2){s.up=true;Object.keys(subs).forEach(function(x){subscribe(s.ws,x)});if(!opened){opened=true;setTimeout(function(){if(!self.destroyed)self.emit('open')},250)}}
+   if(type===3){var tl=body[0]<<8|body[1];try{receive(JSON.parse(dec.decode(body.subarray(2+tl))))}catch(e){}}
+   t=t.subarray(i+len)}
+  s.rest=t}
+ function open(url){if(self.destroyed)return;var s={up:false,rest:new Uint8Array(0)};socks.push(s);
+  try{s.ws=new WebSocket(url,'mqtt')}catch(e){return}s.ws.binaryType='arraybuffer';
+  s.ws.onopen=function(){raw(s.ws,packet(0x10,[str('MQTT'),new Uint8Array([4,2,0,60]),str('fd'+uid+socks.length)]))};
+  s.ws.onmessage=function(e){parse(s,new Uint8Array(e.data))};
+  s.ws.onclose=function(){s.up=false;var i=socks.indexOf(s);if(i>=0)socks.splice(i,1);if(!self.destroyed)timers.push(setTimeout(function(){open(url)},2000))}}
+ self.connect=function(to){var cid=uid+(n++),c=makeConn(cid,'fishdance1/'+to+'/h');sub('fishdance1/'+to+'/g/'+cid);
+  (function knock(){if(self.destroyed||c.open||c.dead)return;pub(c.out,{k:'c',c:cid});timers.push(setTimeout(knock,700))})();return c};
+ self.reconnect=function(){};
+ self.destroy=function(){if(self.destroyed)return;Object.keys(conns).forEach(function(k){conns[k].close()});self.destroyed=true;timers.forEach(clearTimeout);clearInterval(beat);socks.forEach(function(s){try{s.ws.close()}catch(e){}});socks=[]};
+ var ticks=0,beat=setInterval(function(){ticks++;
+  Object.keys(conns).forEach(function(k){var c=conns[k];if(!c.open)return;if(Date.now()-c.last>30000)kill(c);else if(ticks%5===0)pub(c.out,{k:'p',c:c.cid})});
+  if(ticks%25===0)socks.forEach(function(s){raw(s.ws,new Uint8Array([0xC0,0]))})},1000);
+ if(typeof id==='string')sub('fishdance1/'+id+'/h');
+ RELAYS.forEach(open);
+ setTimeout(function(){if(!opened&&!self.destroyed)self.emit('error',{type:'network'})},9000);
+}
 var peer,conn,iv,offs=[],offset=0,pend={},seen={},sheetEl,tries=0,gen=0;
 function sharedNow(){return Date.now()+offset}
 function send(m){try{if(conn&&conn.open){conn.send(m);return true}}catch(e){}return false}
@@ -4873,18 +4932,18 @@ function syncClock(){send({t:'ping',c:Date.now()})}
 function wire(c,isHost,done){var my=gen;conn=c;
  c.on('open',function(){if(my!==gen)return;setTimeout(function(){send({t:'me',n:me})},200);offs=[];offset=0;clearInterval(iv);if(!isHost){for(var i=0;i<5;i++)setTimeout(syncClock,i*90);iv=setInterval(syncClock,2000)}done&&done();kick()});
  c.on('data',function(d){try{data(d)}catch(e){}});
- c.on('close',function(){if(my!==gen)return;clearInterval(iv);conn=null;cancel();if(!isHost)setTimeout(function(){if(my===gen)auto()},1500)});
+ c.on('close',function(){if(my!==gen||conn!==c)return;clearInterval(iv);conn=null;cancel();presence();setTimeout(function(){if(my!==gen||ready())return;drop();tries=0;auto()},isHost?300:1500)});
  c.on('error',function(){});}
-function host(id,done,fail){drop();if(!window.Peer)return fail();var my=gen;peer=new Peer(id,FISH_ICE);
- peer.on('connection',function(c){if(my!==gen)return;if(ready()){c.close();return}wire(c,true,done)});
+function host(id,done,fail){drop();var my=gen;peer=new Relay(id);
+ peer.on('connection',function(c){if(my!==gen)return;var old=conn;wire(c,true,done);if(old&&old!==c)old.close()});
  peer.on('disconnected',function(){try{if(my===gen&&!peer.destroyed)peer.reconnect()}catch(e){}});
  peer.on('error',function(e){if(my===gen)fail(e.type)})}
-function join(id,done,fail){drop();if(!window.Peer)return fail();var my=gen;peer=new Peer(FISH_ICE);
+function join(id,done,fail){drop();var my=gen;peer=new Relay();
  peer.on('error',function(e){if(my===gen){my=-1;fail(e.type)}});
  peer.on('open',function(){if(my!==gen)return;var c=peer.connect(id,{reliable:true});wire(c,false,done);setTimeout(function(){if(my===gen&&!c.open){my=-1;fail('timeout')}},12000)})}
 var coding=false;
 function auto(){var r=get('fdRoom',null);if(coding||!r||document.hidden||ready()||(peer&&!peer.destroyed&&r.host))return;
- if(r.host)host(r.id,null,function(){drop();if(tries++<8)setTimeout(auto,3000)});else join(r.id,function(){tries=0},function(){drop();if(tries++<8)setTimeout(auto,3000)})}
+ if(r.host)host(r.id,null,function(){drop();setTimeout(auto,3000)});else join(r.id,function(){tries=0},function(){drop();setTimeout(auto,3000)})}
 /* واجهة */
 function ui(h){if(!sheetEl){sheetEl=document.createElement('div');sheetEl.id='fdS';document.body.appendChild(sheetEl)}sheetEl.innerHTML=h;return sheetEl}
 function shut(){if(sheetEl){sheetEl.remove();sheetEl=null}}
@@ -5044,8 +5103,8 @@ function gData(d){if(d.op==='start'){shut();G={end:+d.end,mine:false};gShow(0,0)
 var friend=get('fdFriend',''),stat=null,ghost=null,ghostT=0,handAt=0;
 function still(){return matchMedia('(prefers-reduced-motion:reduce)').matches}
 function presence(){if(!get('fdRoom',null)&&!ready()){if(stat){stat.remove();stat=null}return}
- if(!stat){stat=document.createElement('button');stat.type='button';stat.id='fdSt0';document.body.appendChild(stat);stat.onclick=function(){if(!ready()){tries=0;auto();say('بنرجّع الاتصال…')}}}
- var on=ready(),t=(on?'متوصلين':'الاتصال وقع')+(friend?' · '+friend:'');
+ if(!stat){stat=document.createElement('button');stat.type='button';stat.id='fdSt0';document.body.appendChild(stat);stat.onclick=function(){if(!ready())codeUI()}}
+ var on=ready(),t=(on?'متوصلين':'بنرجّع الاتصال… دوس لربط جديد')+(friend?' · '+friend:'');
  if(stat.dataset.k!==t){stat.dataset.k=t;stat.textContent=t;stat.className=on?'on':''}
  if(ghost&&Date.now()-ghostT>900){ghost.remove();ghost=null}}
 var pv=setInterval(presence,700);
