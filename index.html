@@ -4689,6 +4689,11 @@ function current(){
   try{if(reciteOn&&qActiveSurah)return{k:'q',s:+qActiveSurah,r:qActiveReciter,at:qPlayer.currentTime,playing:!qPlayer.paused,title:'سورة '+(qS.options[qS.selectedIndex].text.replace(/^\d+\.\s*/,''))}}catch(e){}
   try{var m=window.__mini(),x=m.a||(au&&au.src?au:null);if(x)return{k:'song',title:(m.a&&m.t)||(document.getElementById('file').files[0]||{}).name||'أغنية',at:x.currentTime||0,playing:!x.paused,src:x.src}}catch(e){}
   return null}
+window.fishNow=current;
+window.fishPlay=function(p,sent,now){
+  function seek(el){el.addEventListener('playing',function f(){el.removeEventListener('playing',f);var t=(+p.at||0)+Math.max(0,(now()-sent)/1000);if(t>1&&(!el.duration||t<el.duration))el.currentTime=t})}
+  if(p.k==='song'){var file=new File([p.buf],'أغنية.mp3',{type:/^audio\//.test(p.mime)?p.mime:'audio/mpeg'}),dt=new DataTransfer(),inp=$('file');dt.items.add(file);inp.files=dt.files;inp.dispatchEvent(new Event('change'));seek(au);return}
+  var s=+p.s;if(!(s>=1&&s<=114))return;qS.value=String(s);if([].some.call(qR.options,function(o){return o.value===p.r}))qR.value=p.r;seek(qPlayer);startRecite()};
 function menu(){reset();view('<h3>خبطة المرسال</h3><p>واحد يدوس «ابعت» والتاني «استقبل»، استنوا «لقيناه» وبعدين اخبطوا راس الموبايلين في بعض</p><button class="go" id="bSend">ابعت</button><button id="bRecv">استقبل</button>');on('bSend',function(){start('s')});on('bRecv',function(){start('r')})}
 function say(t){var e=card.querySelector('#bSt');if(e)e.textContent=t}
 function start(r){
@@ -4824,6 +4829,11 @@ $('bmB').onclick=function(){root.className='on';menu()};
 #fdS button,#fdS input{display:block;width:100%;min-height:48px;margin-top:9px;border:0;border-radius:14px;background:#e8f2fa;color:#0a2540;font:800 1rem Cairo,sans-serif;text-align:center}
 #fdS button.go{background:#0a84ff;color:#fff}#fdS .big{font-size:2.6rem;letter-spacing:6px}
 @keyframes fdUp{from{transform:translateY(110%)}}
+#fdB{position:fixed;inset:0;z-index:9450;pointer-events:none;direction:rtl;font:800 1rem Cairo,sans-serif}
+#fdB span{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px 14px;border-radius:20px;background:#06182acc;color:#fff}
+#fdB i{position:absolute;font-style:normal;font-size:64px;line-height:1;padding:8px;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;user-select:none}
+#fdB i[hidden]{display:none}
+#fdB button{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:12px;width:36px;height:36px;border:0;border-radius:50%;background:#fff;color:#0a2540;pointer-events:auto}
 #fdC{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9400}
 html.fdw *,html.fdw *::before,html.fdw *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.fdw.fdw #ui #lgBar,html.fdw.fdw #ui #lgSheet,html.fdw.fdw #ui #mini{background:#fff!important;color:#0a2540!important;box-shadow:0 4px 16px #0005!important}
@@ -4894,8 +4904,8 @@ function codeUI(){drop();var code=String(1000+(Math.random()*9000|0));
  sheetEl.querySelector('#fdI').oninput=function(){var v=this.value.replace(/\D/g,'');if(v.length===4&&v!==code)join('fdc-v1-'+v,null,function(){fail();mk()})};
  btn('fdX',function(){drop();shut();auto()})}
 var bm=document.getElementById('bmB'),oldShare=bm&&bm.onclick;
-if(bm)bm.onclick=function(){ui('انقل بالسحب<button class="go" id="fdN">جنبي</button><button id="fdF">بعيد: بكود</button><button id="fdO">خبطة المرسال (آيات وأغاني)</button><button id="fdD">رقصة موحدة: '+(danceOn?'شغّالة':'مقفولة')+'</button>'+X);btn('fdD',function(){danceOn=!danceOn;put('fdDance',danceOn);shut();kick()});
- btn('fdN',near);btn('fdF',codeUI);btn('fdX',shut);btn('fdO',function(){shut();drop();oldShare&&oldShare()})};
+if(bm)bm.onclick=function(){ui('انقل بالسحب<button class="go" id="fdN">جنبي</button><button id="fdF">بعيد: بكود</button><button id="fdG">🐡 لعبة السمكة المنفوخة</button><button id="fdO">خبطة المرسال (آيات وأغاني)</button><button id="fdD">رقصة موحدة: '+(danceOn?'شغّالة':'مقفولة')+'</button>'+X);btn('fdD',function(){danceOn=!danceOn;put('fdDance',danceOn);shut();kick()});
+ btn('fdN',near);btn('fdG',function(){shut();gStart()});btn('fdF',codeUI);btn('fdX',shut);btn('fdO',function(){shut();drop();oldShare&&oldShare()})};
 /* رسم خفيف: الحلقة تشتغل وقت التأثير بس */
 var o=document.createElement('canvas');o.id='fdC';document.body.appendChild(o);var g=o.getContext('2d'),raf=0,fx=[],held=null,edge=null;
 function size(){var k=WEAK?1:Math.min(devicePixelRatio||1,2);o.width=innerWidth*k;o.height=innerHeight*k;g.setTransform(k,0,0,k,0,0)}
@@ -4979,8 +4989,40 @@ addEventListener('pointerup',function(){if(!press)return;clearTimeout(press.tm);
  if(f){var out=group||[f];out.forEach(function(x){x.lout={t:performance.now(),x:x.x,y:x.y,side:ed.side}});
   pend[id]={fs:out,tm:setTimeout(function(){back(id)},4000)};
   setTimeout(function(){out.forEach(function(x){x.lout=null;var i=fish.indexOf(x);if(i>=0)fish.splice(i,1)});N=fish.length;if(!pend[id])saveTank()},340)}
+ if(f)sendNow();
  wave(ed.side,ed.y);
  if(!f)fly(ed,ICON[h.k]);window.fishAir&&fishAir(-1,ed.side,ed.y)});
+function sendNow(){try{var p=window.fishNow&&fishNow();if(!p||!p.playing)return;var sent=sharedNow();
+ if(p.k==='q'){send({t:'media',p:p,sent:sent});return}
+ fetch(p.src).then(function(r){return r.blob()}).then(function(b){if(b.size>36700160){say('الأغنية أكبر من 35 ميجا');return}return b.arrayBuffer().then(function(a){delete p.src;p.buf=a;p.mime=b.type;send({t:'media',p:p,sent:sent})})}).catch(function(){say('الأغنية ماتبعتتش')})}catch(e){}}
+function gotNow(d){var p=d.p;if(!p||(p.k==='song'&&!p.buf))return;var u=ui('🎧 السمكة جايبة معاها<br><small></small><button class="go" id="fdP">اسمع</button>'+X);
+ u.querySelector('small').textContent=String(p.title||'صوت').slice(0,80);btn('fdX',shut);btn('fdP',function(){shut();quiet=Date.now()+6000;try{fishPlay(p,d.sent,sharedNow)}catch(e){say('الصوت ماشتغلش')}})}
+/* لعبة السمكة المنفوخة: عدّيها قبل ما تفرقع */
+var G=null,gEl=null,gIv=0,score=[0,0];
+function gStop(){clearInterval(gIv);G=null;if(gEl){gEl.remove();gEl=null}}
+function gShow(x,y){if(!gEl){gEl=document.createElement('div');gEl.id='fdB';gEl.innerHTML='<span></span><i>🐡</i><button type="button" aria-label="إنهاء اللعبة">✕</button>';document.body.appendChild(gEl);
+   gEl.querySelector('button').onclick=function(){send({t:'bomb',op:'stop'});gStop()};drag(gEl.querySelector('i'))}
+ gEl.querySelector('span').textContent='إنت '+score[0]+' · صاحبك '+score[1];
+ var i=gEl.querySelector('i');i.hidden=!G.mine;i.style.left=x+'px';i.style.top=y+'px'}
+function drag(i){var on=false;
+ i.onpointerdown=function(e){on=true;i.setPointerCapture(e.pointerId)};
+ i.onpointermove=function(e){if(!on||!G||!G.mine)return;i.style.left=e.clientX+'px';i.style.top=e.clientY+'px';
+  var side=e.clientX<34?0:e.clientX>innerWidth-34?1:null;
+  if(side!==null){on=false;if(!send({t:'bomb',op:'pass',end:G.end,side:1-side,y:e.clientY/innerHeight}))return;G.mine=false;knock();window.fishAir&&fishAir(-1,side,e.clientY);gShow(0,0)}};
+ i.onpointerup=i.onpointercancel=function(){on=false}}
+function gRun(){clearInterval(gIv);gIv=setInterval(function(){if(!G)return;if(!ready()){gStop();say('اللعبة وقفت: الاتصال اتقطع');return}
+  if(!G.mine)return;var left=G.end-sharedNow();if(left<=0){send({t:'bomb',op:'boom'});boom(true);return}
+  var i=gEl.querySelector('i'),k=1+Math.max(0,1-left/20000);i.style.transform='translate(-50%,-50%) scale('+(k+(left<5000?.12*Math.sin(Date.now()/60):0)).toFixed(2)+')'},80)}
+function boom(me){score[me?1:0]++;clearInterval(gIv);if(gEl){gEl.remove();gEl=null}G=null;knock();try{nv.vibrate&&nv.vibrate([80,40,160])}catch(e){}
+ window.fishAir&&fishAir(1,me?0:1,innerHeight/2);
+ ui((me?'💥 فرقعت في إيدك!':'🎉 كسبت الجولة!')+'<br><small>إنت '+score[0]+' · صاحبك '+score[1]+'</small><button class="go" id="fdR">جولة كمان</button>'+X);btn('fdR',function(){shut();gStart()});btn('fdX',shut)}
+function gStart(){if(!ready()){say('اتوصلوا الأول: 💧 ثم «جنبي»');return}if(G)return;var end=sharedNow()+14000+Math.random()*16000;
+ if(!send({t:'bomb',op:'start',end:end}))return;G={end:end,mine:true};gShow(innerWidth/2,innerHeight/2);gRun();say('اسحب السمكة للحافة قبل ما تفرقع!')}
+function gData(d){if(d.op==='start'){shut();G={end:+d.end,mine:false};gShow(0,0);gRun();say('استعد، السمكة المنفوخة جاية!')}
+ else if(d.op==='stop')gStop();
+ else if(!G)return;
+ else if(d.op==='pass'){G.mine=true;var y=Math.max(90,Math.min(innerHeight-110,d.y*innerHeight)),x=d.side?innerWidth-70:70;gShow(x,y);knock();window.fishAir&&fishAir(1,d.side?1:0,y)}
+ else if(d.op==='boom')boom(false)}
 var ICON={school:'🐟',fish:'🐠',ayah:'📖',name:'✍️',mem:'🎞️',water:'💧'};
 function comet(x0,y0,x1,y1,ic,wait){var n=WEAK?5:14,cx=(x0+x1)/2,cy=Math.min(y0,y1)-120;
  add(850,function(p){for(var i=n;i>=0;i--){var q=Math.max(0,p-i*.022),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2,u=1-e,x=u*u*x0+2*u*e*cx+e*e*x1,y=u*u*y0+2*u*e*cy+e*e*y1;
@@ -5029,6 +5071,8 @@ function data(d){if(!d||!d.t)return;
   log.unshift({k:it.k,from:String(it.from).slice(0,20),hops:it.hops|0});log=log.slice(0,30);put('fdLog',log);
   if(it.k!=='fish'&&it.k!=='school')comet(d.side?innerWidth+40:-40,y,d.side?innerWidth*.6:innerWidth*.4,y,ICON[it.k]||'✨',w);setTimeout(function(){edge=null;knock();kick();window.fishAir&&fishAir(1,d.side?1:0,y);wave(d.side?1:0,y)},w);send({t:'ack',id:d.id})}
  else if(d.t==='song')gotSong(d);
+ else if(d.t==='media')gotNow(d);
+ else if(d.t==='bomb')gData(d);
  else if(d.t==='au'){var a=d.q?qPlayer:au;if(!a)return;quiet=Date.now()+1500;
   if(!d.on){a.pause();return}
   if(/^https:/.test(d.src)&&a.src!==d.src)a.src=d.src;if(!a.src)return;
