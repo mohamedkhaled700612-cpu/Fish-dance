@@ -4730,7 +4730,7 @@ function listen(){reset();if(document.hidden||navigator.onLine===false)return;va
 /* الآيفون لازم لمسة واحدة على الشاشة للإذن والصوت */
 var asked=false;addEventListener('click',function(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
   if(!motionOK&&!asked&&window.DeviceMotionEvent){asked=true;DeviceMotionEvent.requestPermission().then(function(x){if(x==='granted'){motionOK=true;if(armed)addEventListener('devicemotion',motion)}}).catch(function(){asked=false})}},true);
-function menu(){if(!other&&(!armed||!socks.length))listen();if(other)return panel();
+function menu(){if(!other&&(!armed||!socks.length))listen();if(other)return panel();root.className='on';
   view('<span class="fish">💧</span><h3>خبطة المرسال</h3><p id="bSt" aria-live="polite">مستني الخبطة… المسوا الموبايلين ببعض</p><input id="bName" maxlength="20" placeholder="اسمك اللي هيظهر لصاحبك" style="box-sizing:border-box;width:100%;min-height:46px;margin:8px 0;border:1px solid #8886;border-radius:23px;background:#8882;color:inherit;font:600 1rem Cairo,sans-serif;text-align:center"><button id="bTap">مش بيحس؟ دوسوا هنا سوا</button>');
   var nm=card.querySelector('#bName');nm.value=myName();nm.oninput=function(){try{localStorage.setItem('fdName',nm.value.trim())}catch(e){}};on('bTap',bump)}
 /* لمسة خفيفة: قفزة صغيرة بعد سكون، أو خبطة واضحة */
@@ -4746,7 +4746,7 @@ var peerName='';
 function panel(){var p=current();root.className='on';view('<span class="fish">🤝</span><h3></h3><p id="bSt" aria-live="polite">بنظبط الاتصال…</p><div id="bActs" hidden>'+(p?'<button class="go" id="a_media">🎧 ابعت اللي شغال</button>':'')+'<button id="a_sea">🌊 ابعت لون البحر</button><button id="a_drag">🐠 اسحب سمكة للحافة</button><button id="a_off">فك الاتصال</button></div>');
   card.querySelector('h3').textContent='متوصل مع '+String(peerName||'صاحبك').slice(0,20);on('a_media',function(){go('media')});on('a_sea',function(){go('sea')});on('a_drag',close);on('a_off',function(){send({t:'off'});unpair()});if(dc&&dc.readyState==='open')showActs()}
 function unpair(){root.className='';listen()}
-function pair(id,offer,name){peerName=name;lastHit=Date.now();root.className='on';try{qUnlock.play().then(function(){qUnlock.pause()}).catch(function(){})}catch(e){}var p=current();blob=null;if(p&&p.k==='song')blob=fetch(p.src).then(function(r){return r.blob()});other=id;armed=false;burst();panel();hello(name);
+function pair(id,offer,name){peerName=name;lastHit=Date.now();root.className='on';try{qUnlock.play().then(function(){qUnlock.pause()}).catch(function(){})}catch(e){}var p=current();blob=null;other=id;armed=false;burst();panel();hello(name);
   try{pc=new RTCPeerConnection(FISH_ICE.config);pc.onicecandidate=function(e){if(e.candidate)sig({ice:e.candidate.toJSON()})};
     if(offer){bind(pc.createDataChannel('f'));pc.createOffer().then(function(o){return pc.setLocalDescription(o)}).then(function(){sig({sdp:pc.localDescription.toJSON()})})}else pc.ondatachannel=function(e){bind(e.channel)}}catch(e){pc=null}
   later(showActs,pc?4500:300)}
@@ -4762,7 +4762,7 @@ function go(pick){var my=run,p=current();
   if(pick==='fish'){var f=window.fdFish&&fdFish.peek();return f?send({t:'fish',f:f}):say('دي آخر سمكة في حوضك')}
   if(!p)return say('مفيش حاجة شغالة');
   if(p.k==='q')return send({t:'quran',p:{s:p.s,r:p.r,at:p.at,title:p.title}});
-  say('بنبعت الأغنية…');(blob||fetch(p.src).then(function(r){return r.blob()})).then(function(b){return b.arrayBuffer().then(function(buf){if(my===run)sendSong(buf,b.type,p.title,my)})}).catch(function(){fail('الأغنية ماتبعتتش')})}
+  say('بنبعت الأغنية…');fetch(p.src).then(function(r){return r.blob()}).then(function(b){return b.arrayBuffer().then(function(buf){if(my===run)sendSong(buf,b.type,p.title,my)})}).catch(function(){fail('الأغنية ماتبعتتش')})}
 function sendSong(buf,mime,title,my){var direct=dc&&dc.readyState==='open',max=direct?40:8,S=direct?16000:24000,i=0,u=new Uint8Array(buf);
   if(u.length>max*1048576)return fail(direct?'الأغنية أكبر من 40 ميجا':'الاتصال المباشر ماتمش، خلوا الموبايلين على نفس الواي فاي');
   send({t:'song',size:u.length,mime:mime,title:title,at:(current()||{}).at||0});var n=Math.ceil(u.length/S);
@@ -4834,6 +4834,8 @@ window.drawFish=function(f,hu){var sx=1,sy=1,p;
   else if(held&&held.f===f){f.x+=(held.x-f.x)*.45;f.y+=(held.y-f.y)*.45;var k=Math.max(0,1-Math.min(held.x,W-held.x)/120);sx=1+.9*k;sy=1-.45*k}
   if(sx===1&&sy===1)return draw0(f,hu);ctx.save();ctx.translate(f.x,f.y);ctx.scale(sx,sy);ctx.translate(-f.x,-f.y);draw0(f,hu);ctx.restore()};
 $('bmB').onclick=menu;
+addEventListener('pagehide',function(){if(other)send({t:'off'});reset();root.className=''});
+addEventListener('pageshow',function(e){if(e.persisted)listen()});
 document.addEventListener('visibilitychange',function(){if(other)return;if(document.hidden)reset();else listen()});
 addEventListener('online',function(){if(!other)listen()});
 setTimeout(listen,1500);
