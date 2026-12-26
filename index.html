@@ -4959,5 +4959,15 @@ var tick=0;(function spread(){requestAnimationFrame(spread);if(++tick%3||documen
   var d=Math.hypot(dx,dy);if(d>=R)continue;if(d<1){dx=Math.random()-.5;dy=Math.random()-.5;d=1}var k=(R-d)/d*.06;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}}})();
 })()}catch(e){}
 </script>
+<style id="weakMenus">html.fdw body #quick#quick#quick .gbg,html.fdw body #quick#quick#quick .qpill{display:none!important}html.fdw :is(#ui,#quick,#lgSheet,#di,#np),html.fdw :is(#ui,#quick,#lgSheet,#di,#np) *{transition-duration:.001s!important;transition-delay:0s!important;animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;filter:none!important;text-shadow:none!important}
+html.fdw body #quick#quick#quick{background:#fff!important;color:#06223a!important;border:1px solid #d5dde8!important;box-shadow:0 4px 14px #0004!important}html.fdw body #quick#quick#quick::before,html.fdw body #quick#quick#quick::after{display:none!important}html.fdw body #quick#quick#quick div{color:#06223a!important}html.fdw body #quick#quick#quick div.on{background:#e4eefc!important}</style>
+<script id="weakMenusJs">(function(){var a=Element.prototype.animate;if(!a)return;Element.prototype.animate=function(k,o){if(document.documentElement.classList.contains('fdw')&&this.closest('#ui,#quick,#lgSheet,#di,#np,.world-card,.guide-card,#qPanel,#creditsPanel')){o=typeof o==='number'?{duration:o}:Object.assign({},o);if(o.iterations!==Infinity){o.duration=1;o.delay=0}}return a.call(this,k,o)}})();</script>
+<style id="barHide">#lgBar{transition:translate .28s ease,opacity .28s ease,visibility .28s}#lgBar.fdGone{translate:0 160%;opacity:0!important;visibility:hidden;pointer-events:none!important}
+#fdUp{position:fixed;left:50%;margin-left:-32px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9000;width:64px;height:34px;border:0;border-radius:17px;background:#fffffff0;color:#06223a;box-shadow:0 3px 10px #0004;font:700 20px/1 sans-serif}#fdUp[hidden]{display:none}body:has(#mushaf.on) #fdUp{display:none}html.fdw #lgBar{transition:none!important}</style>
+<script id="barHideJs">(function(){var bar=document.getElementById('lgBar');if(!bar)return;var up=document.createElement('button');up.id='fdUp';up.type='button';up.hidden=true;up.textContent='⌃';up.setAttribute('aria-label','إظهار القائمة');document.body.appendChild(up);var t=0;
+function busy(){var sh=document.getElementById('lgSheet'),iv=document.getElementById('firstVisitIntro');return(sh&&!sh.hidden)||document.getElementById('quick')||(iv&&!iv.hidden&&iv.offsetParent!==null)||(iv&&!iv.hidden&&getComputedStyle(iv).display!=='none')}
+function arm(){clearTimeout(t);t=setTimeout(function(){if(busy())return arm();bar.classList.add('fdGone');up.hidden=false},10000)}
+function show(){bar.classList.remove('fdGone');up.hidden=true;arm()}
+up.onclick=show;['pointerdown','pointerup','keydown','focusin'].forEach(function(n){document.addEventListener(n,function(e){var x=e.target;if(x&&x.closest&&x.closest('#lgBar,#lgSheet,#quick'))arm()},true)});arm()})();</script>
 </body>
 </html>
