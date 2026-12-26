@@ -4768,29 +4768,33 @@ function go(pick){var my=run,p=current();
   if(!p)return say('مفيش حاجة شغالة');
   if(p.k==='q')return send({t:'quran',p:{s:p.s,r:p.r,at:p.at,title:p.title}});
   say('بنبعت الأغنية…');fetch(p.src).then(function(r){return r.blob()}).then(function(b){return b.arrayBuffer().then(function(buf){if(my===run)sendSong(buf,b.type,p.title,my)})}).catch(function(){fail('الأغنية ماتبعتتش')})}
+var lastSong=null;
+function resend(list){var x=lastSong,k=0,my=run;if(!x)return;(function step(){if(my!==run)return;if(k>=list.length)return send({t:'end'});var o=list[k++]|0,part=x.u.subarray(o,o+x.S),t='';for(var j=0;j<part.length;j+=8192)t+=String.fromCharCode.apply(null,part.subarray(j,j+8192));send({t:'part',o:o,b:btoa(t)});later(step,60)})()}
 function sendSong(buf,mime,title,my){var direct=dc&&dc.readyState==='open',max=direct?40:8,S=direct?16000:24000,i=0,u=new Uint8Array(buf);
   if(u.length>max*1048576)return fail(direct?'الأغنية أكبر من 40 ميجا':'الاتصال المباشر ماتمش، خلوا الموبايلين على نفس الواي فاي');
-  send({t:'song',size:u.length,mime:mime,title:title,at:(current()||{}).at||0});var n=Math.ceil(u.length/S);
+  lastSong={u:u,S:S};send({t:'song',S:S,size:u.length,mime:mime,title:title,at:(current()||{}).at||0});var n=Math.ceil(u.length/S);
   (function next(){if(my!==run)return;
     while(i<n){var part=u.subarray(i*S,(i+1)*S);
       if(direct){if(dc.bufferedAmount>1000000)break;var m=new Uint8Array(part.length+4);new DataView(m.buffer).setUint32(0,i*S);m.set(part,4);dc.send(m)}
       else{var s='';for(var j=0;j<part.length;j+=8192)s+=String.fromCharCode.apply(null,part.subarray(j,j+8192));pub('fishdance3/u/'+other,{k:'d',d:{t:'part',o:i*S,b:btoa(s)}})}
       i++;if(!direct)break}
-    say('بنبعت… '+Math.round(i/n*100)+'٪');if(i<n)later(next,direct?15:60)})()}
+    say('بنبعت… '+Math.round(i/n*100)+'٪');if(i<n)later(next,direct?5:45);else if(!direct)send({t:'end'})})()}
 function chunk(m){put_(new DataView(m.buffer,m.byteOffset).getUint32(0),m.subarray(4))}
 function put_(o,part){if(!rx||rx.seen[o])return;rx.seen[o]=1;rx.u.set(part,o);rx.got+=part.length;var x=rx,n0=rx.got;later(function(){if(rx===x&&x.got===n0)fail('النقل وقف، جرّبوا تاني')},15000);say('بنستقبل… '+Math.round(rx.got/rx.u.length*100)+'٪');
   if(rx.got>=rx.u.length){got={k:'song',buf:rx.u.buffer,mime:rx.mime,title:rx.title,at:rx.at};rx=null;offer(got.title)}}
 function offer(title){root.className='on';got.t=Date.now();send({t:'ack',live:1});burst();fly(false);view('<span class="fish">🎧</span><h3></h3><button class="go" id="bOk">اسمع معاه</button>');card.querySelector('h3').textContent=String(title||'صوت').slice(0,80);on('bOk',function(){got.asked=Date.now();send({t:'where'});later(function(){if(got&&!got.done)play(got.at+(Date.now()-got.t)/1000)},1500)})}
 function play(at){var p=got;p.done=true;burst();var el;
   try{if(p.k==='song'){var dt=new DataTransfer(),inp=$('file');dt.items.add(new File([p.buf],String(p.title||'أغنية').slice(0,80)+'.mp3',{type:/^audio\//.test(p.mime)?p.mime:'audio/mpeg'}));inp.files=dt.files;inp.dispatchEvent(new Event('change'));el=au}
-    else{qS.value=String(p.s);if([].some.call(qR.options,function(o){return o.value===p.r}))qR.value=p.r;el=qPlayer}
-    var t0=Date.now();el.addEventListener('playing',function f(){el.removeEventListener('playing',f);var t=at+(Date.now()-t0)/1000;if(t>1&&(!el.duration||t<el.duration))el.currentTime=t});
+    else{qPreparedPromise=null;qS.value=String(p.s);if([].some.call(qR.options,function(o){return o.value===p.r}))qR.value=p.r;el=qPlayer}
+    var t0=Date.now();el.addEventListener('playing',function f(){if(el===qPlayer&&el.src===SILENT)return;el.removeEventListener('playing',f);var t=at+(Date.now()-t0)/1000;if(t>1&&(!el.duration||t<el.duration))el.currentTime=t});
     if(p.k==='q')startRecite();else el.play().catch(function(){})
   }catch(e){return fail('الصوت ماشتغلش')}
   view('<h3>معاك صاحبك 🤝</h3><button class="go" id="bPlay" hidden>دوس للتشغيل</button>');var b=card.querySelector('#bPlay');on('bPlay',function(){(p.k==='q'?qPlayer:au).play();close()});
   later(function(){var a=p.k==='q'?qPlayer:au;if(a&&a.paused)b.hidden=false;else close()},2500)}
 function done(t){root.className='on';burst();view('<h3></h3>');card.querySelector('h3').textContent=t;later(function(){if(!rx&&!got)close()},2600)}
-function data(d){if(d.t==='tap'){hisTap=Date.now();return both()}if(d.t==='card'){if(!d.re){lastHit=Date.now();send({t:'card',n:myName(),re:1})}return showCard(d.n)}
+function data(d){if(d.t==='need')return resend(d.list||[]);
+  if(d.t==='end'){var r=rx;if(r)later(function(){if(rx!==r)return;var l=[];for(var o=0;o<r.u.length&&l.length<150;o+=r.S)if(!r.seen[o])l.push(o);if(l.length&&(r.tries=(r.tries||0)+1)<6)send({t:'need',list:l});else if(l.length)fail('النت ضعيف، ابعتوا تاني')},1200);return}
+  if(d.t==='tap'){hisTap=Date.now();return both()}if(d.t==='card'){if(!d.re){lastHit=Date.now();send({t:'card',n:myName(),re:1})}return showCard(d.n)}
   if(d.t==='off')return unpair();
   if(d.t==='near')return edge(d.side,d.y*innerHeight,d.on);
   if(d.t==='gift')return giftIn(d);
@@ -4800,7 +4804,7 @@ function data(d){if(d.t==='tap'){hisTap=Date.now();return both()}if(d.t==='card'
   else if(d.t==='ack'&&d.live){burst(-1);fly(true);view('<h3>وصلت ✓</h3><p>سيبها مفتوحة لحد ما صاحبك يشغّل</p>')}
   else if(d.t==='ack'){if(d.fish)fdFish.take();fly(true);done('وصلت ✓')}
   else if(d.t==='quran'){var s=+d.p.s;if(s>=1&&s<=114){got={k:'q',s:s,r:d.p.r,at:+d.p.at||0};offer(d.p.title)}}
-  else if(d.t==='song'){var z=+d.size;if(z>0&&z<=41943040)rx={u:new Uint8Array(z),got:0,seen:{},mime:String(d.mime),title:d.title,at:+d.at||0}}
+  else if(d.t==='song'){var z=+d.size;if(z>0&&z<=41943040)rx={u:new Uint8Array(z),got:0,seen:{},S:+d.S||24000,mime:String(d.mime),title:d.title,at:+d.at||0}}
   else if(d.t==='part'){var s2=atob(d.b),u=new Uint8Array(s2.length);for(var i=0;i<s2.length;i++)u[i]=s2.charCodeAt(i);put_(d.o,u)}
   else if(d.t==='where'){var c=current();send({t:'at',at:c?c.at:null})}
   else if(d.t==='at'&&got&&!got.done)play(d.at==null?got.at||0:+d.at+(Date.now()-got.asked)/2000)}
