@@ -4608,7 +4608,7 @@ function openSock(i,my){var ws;try{ws=new WebSocket(BR[i],'mqtt')}catch(e){retur
   ws.onclose=function(){s.up=false;socks.splice(socks.indexOf(s),1);if(my===run)later(function(){openSock(i,my)},1500)}}
 function reset(){run++;armed=false;timers.forEach(clearTimeout);timers=[];removeEventListener('devicemotion',motion);var old=socks;socks=[];old.forEach(function(s){s.ws.onclose=null;try{s.ws.close()}catch(e){}});try{pc&&pc.close()}catch(e){}pc=dc=null;other='';mine={};their={};seen={};prev=null;calmAvg=9;judge=0;ready={};rx=null;got=null}
 function close(){root.className='';if(got&&got.done)got=null;if(!other)listen()}
-function view(html){card.innerHTML=html+'<button data-x>إغلاق</button>';card.querySelector('[data-x]').onclick=close;card.style.animation='none';card.offsetWidth;card.style.animation=''}
+function view(html){card.innerHTML=html+'<button data-x>إغلاق</button>';card.querySelector('[data-x]').onclick=function(){if(!card.animate||calm())return close();card.animate([{transform:'none',opacity:1},{transform:'translateY(-40px) scale(.7,.55)',opacity:0}],{duration:240,easing:'cubic-bezier(.4,0,1,1)'}).onfinish=close};card.style.animation='none';card.offsetWidth;card.style.animation=''}
 function on(id,f){var b=card.querySelector('#'+id);if(b)b.onclick=f}
 function say(t){var e=card.querySelector('#bSt');if(e)e.textContent=t}
 function fail(t){reset();root.className='on';setTimeout(function(){if(!other&&!armed)listen()},3000);view('<h3></h3><button class="go" id="bAgain">من الأول</button>');card.querySelector('h3').textContent=t;on('bAgain',menu)}
@@ -4737,7 +4737,7 @@ function menu(){if(!other&&(!armed||!socks.length))listen();if(other)return pane
 function motion(e){var a=e.acceleration;if(!a||a.x==null)a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
   if(prev){var d=Math.hypot(a.x-prev.x,a.y-prev.y,a.z-prev.z);if((d>1.6&&calmAvg<.6)||(d>5&&calmAvg<3))bump();calmAvg=calmAvg*.88+Math.min(d,8)*.12}
   prev={x:a.x,y:a.y,z:a.z}}
-function bump(){if(other){if(!held&&Date.now()-lastHit>2500){lastHit=Date.now();send({t:'card',n:myName()});burst(-1)}return}if(!armed||Date.now()-lastHit<700)return;if(!socks.some(function(s){return s.up}))return say('لحظة، لسه بنجهّز…');lastHit=Date.now();mine={};their={};pub(LOBBY,{k:'bump'});say('حسّينا بيك، بندوّر على التاني…');
+function bump(){if(other){if(!held&&Date.now()-lastHit>2500){lastHit=Date.now();send({t:'card',n:myName()})}return}if(!armed||Date.now()-lastHit<700)return;if(!socks.some(function(s){return s.up}))return say('لحظة، لسه بنجهّز…');lastHit=Date.now();mine={};their={};pub(LOBBY,{k:'bump'});say('حسّينا بيك، بندوّر على التاني…');
   var at=lastHit;later(function(){if(armed&&!other&&at===lastHit)say('المسوهم تاني في نفس اللحظة')},2500)}
 /* المطابقة بوقت وصول الرسالتين من نفس السيرفر، فساعة الموبايلين مش بتفرق */
 function near(){return Object.keys(their).filter(function(id){return Object.keys(their[id]).some(function(i){return mine[i]&&Math.abs(their[id][i]-mine[i])<800})})}
@@ -4805,12 +4805,23 @@ function receive(m,i){
   if(m.k==='req'){if(armed&&!other&&near().indexOf(m.f)>=0){pair(m.f,false,m.n);pub('fishdance3/u/'+m.f,{k:'ok',n:myName()})}}
   else if(m.k==='ok'){if(armed&&!other)pair(m.f,true,m.n)}
   else if(m.f===other){if(m.k==='s')signal(m.x);else if(m.k==='d')data(m.d)}}
-/* بطاقة بمقاس الفيزا (85.6×54) */
+/* بطاقة بمقاس الفيزا */
 var st2=document.createElement('style');st2.textContent='.fdCd{position:fixed;left:50%;top:50%;z-index:2147483001;width:min(88vw,360px);aspect-ratio:1.586;margin:calc(min(88vw,360px)/-3.17) 0 0 calc(min(88vw,360px)/-2);box-sizing:border-box;padding:22px;border-radius:20px;display:flex;flex-direction:column;justify-content:space-between;direction:rtl;color:#fff;overflow:hidden;font:700 1rem -apple-system,Cairo,sans-serif;background:linear-gradient(135deg,#0a84ff,#5e5ce6 55%,#0b1f45);border:1px solid #fff6;box-shadow:0 30px 70px #000a,0 0 70px #64b5ff99}.fdCd b{font-size:1.7rem}.fdCd span{font-size:2.6rem}.fdCd i{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff80 50%,transparent 65%);transform:translateX(-120%)}.fdEd{position:fixed;z-index:9440;width:90px;height:220px;margin-top:-110px;pointer-events:none;background:radial-gradient(closest-side,#fff,#7cc4ffaa 45%,transparent);transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1)}html.fdw .fdCd{box-shadow:0 8px 24px #0008}html.fdw .fdCd i{display:none}';document.head.appendChild(st2);
-function showCard(name){var old=document.querySelector('.fdCd');if(old)old.remove();var c=document.createElement('div');c.className='fdCd';c.innerHTML='<i></i><div>🌊 رقصة الأسماك</div><b></b><div style="display:flex;justify-content:space-between;align-items:flex-end"><small>بطاقة صاحبك • دوس للإغلاق</small><span>🐠</span></div>';c.querySelector('b').textContent=String(name||'صاحبك').slice(0,20);document.body.appendChild(c);burst();
-  var out=function(){if(!c.isConnected)return;if(!c.animate)return c.remove();c.animate([{opacity:1},{opacity:0,transform:'translateY(-40vh) scale(.3)'}],{duration:350,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).onfinish=function(){c.remove()}};c.onclick=out;setTimeout(out,6000);
-  if(!c.animate||calm())return;c.animate([{opacity:0,transform:'translateY(-75vh) perspective(900px) rotateX(70deg) scale(.4)'},{opacity:1,transform:'translateY(14px) perspective(900px) rotateX(-8deg) scale(1.04)',offset:.7},{opacity:1,transform:'none'}],{duration:850,easing:'cubic-bezier(.25,.9,.3,1)'});
-  if(!lowEnd())c.firstChild.animate([{transform:'translateX(-120%)'},{transform:'translateX(120%)'}],{duration:1100,delay:600})}
+/* بطاقتك تطلع من فوق، وبطاقة صاحبك تنزل من فوق، بحركة سوستة */
+var cardAt=0;
+function path(from,to,z){var k=[],i;for(i=0;i<=36;i++){var x=i/36,q=i===36?1:spring(x*.9,z,11),s0=from[1]+(to[1]-from[1])*q,v=Math.sin(Math.min(1,x*2.2)*Math.PI)*(1-x);
+  k.push({transform:'translate3d(0,'+(from[0]+(to[0]-from[0])*q).toFixed(1)+'vh,0) scale('+(s0*(1-.07*v)).toFixed(3)+','+(s0*(1+.1*v)).toFixed(3)+')'})}return k}
+function mkCard(name,label){var c=document.createElement('div');c.className='fdCd';c.innerHTML='<i></i><div>🌊 رقصة الأسماك</div><b></b><div style="display:flex;justify-content:space-between;align-items:flex-end"><small></small><span>🐠</span></div>';c.querySelector('b').textContent=String(name||'صاحبك').slice(0,20);c.querySelector('small').textContent=label;document.body.appendChild(c);return c}
+function showCard(name){if(Date.now()-cardAt<3000)return;cardAt=Date.now();[].forEach.call(document.querySelectorAll('.fdCd,#fdHi'),function(e){e.remove()});
+  var still=calm()||!document.body.animate,mine=still?null:mkCard(myName(),'بطاقتك رايحة لصاحبك');
+  function arrive(){if(mine)mine.remove();var c=mkCard(name,'بطاقة صاحبك • دوس للإغلاق'),gone=false;
+    function out(){if(gone)return;gone=true;if(still)return c.remove();c.animate([{transform:'none',opacity:1},{transform:'translate3d(0,-60vh,0) scale(.3,.5)',opacity:0}],{duration:380,easing:'cubic-bezier(.45,0,.9,.6)',fill:'forwards'}).onfinish=function(){c.remove()}}
+    c.onclick=out;setTimeout(out,6000);burst(1);if(still)return;
+    c.animate(path([-80,.3],[0,1],.62),{duration:950,easing:'linear'});
+    if(!lowEnd())c.firstChild.animate([{transform:'translateX(-120%)'},{transform:'translateX(120%)'}],{duration:1000,delay:550,easing:'cubic-bezier(.4,0,.2,1)'})}
+  if(still)return arrive();
+  mine.animate([{opacity:0,transform:'translate3d(0,8vh,0) scale(.7)'},{opacity:1,transform:'none',offset:.35},{opacity:1,transform:'translate3d(0,3vh,0) scale(1.04,.96)',offset:.55},{opacity:.9,transform:'translate3d(0,-85vh,0) scale(.45,.8)'}],{duration:800,easing:'cubic-bezier(.4,0,.3,1)',fill:'forwards'});
+  setTimeout(function(){glow(-1)},380);setTimeout(arrive,780)}
 /* سحب السمكة للحافة */
 var held=null,pend={},edges=[];
 function edge(side,y,on){var e=edges[side];if(!e){e=edges[side]=document.createElement('div');e.className='fdEd';e.style[side?'right':'left']='-45px';e.style.opacity=0;document.body.appendChild(e)}e.style.top=y+'px';e.style.opacity=on?1:0;e.style.transform='scale('+(on?1:.3)+')'}
