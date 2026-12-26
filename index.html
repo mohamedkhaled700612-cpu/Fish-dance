@@ -2089,7 +2089,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;if(uiOpen())gvPrev=t;else{fps
    continue;
   }
   if(f.jmp){jumpStep(f,t,dt);drawFish(f,toneH);continue}
-  if(!quranMode&&!adhanOn&&!ROM.act)updateAutonomousFish(f,i,t,dt);
+  if(!quranMode&&!ROM.act){updateAutonomousFish(f,i,t,dt);if(adhanOn){f.vx*=.96;f.vy*=.96}}
   // طبقة موسيقية متماسكة: المدرسة كلها بتتنفس مع الإيقاع (قوية على أول الميزان) بدل ارتعاش عشوائي لكل سمكة.
   if(musicActive && !quranMode && !adhanOn && !ROM.act){
     if(beat){const dx=f.x-cx,dy=f.y-cy,d=Math.hypot(dx,dy)||1,acc=(BRAIN.barBeat===0?1:.32)*Math.min(1.4,bass)*[0,.25,.45,.75,1][BRAIN.lv]*(.8+.4*((i*7)%5)/4);f.vx+=dx/d*acc;f.vy+=dy/d*acc}
@@ -2099,7 +2099,7 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;if(uiOpen())gvPrev=t;else{fps
   if(qA||dance>0||sh||introOn||ROM.act||t-dropT<520){let[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t);if(!isFinite(tx)||!isFinite(ty)){tx=f.x;ty=f.y}if(qA&&quranMode){const g=qSmooth(f,i,tx,ty,t,dt);tx=g[0];ty=g[1]}const k2=qA?(qWaqfHold?.022:.04):(ROM.act?ROM.k:sh||introOn?.03:kk),d2=qA?.92:(ROM.act?ROM.d:sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
   if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
   const sp=Math.hypot(f.vx,f.vy);if(sp>mx){f.vx*=mx/sp;f.vy*=mx/sp}
-  f.x+=f.vx*dt;f.y+=f.vy*dt;if(!isFinite(f.x)||!isFinite(f.y)){f.x=cx;f.y=cy;f.vx=f.vy=0}
+  f.x+=f.vx*dt;f.y+=f.vy*dt;if(!qA&&!ROM.act){if(f.x<10){f.x=Math.max(f.x,-20);f.vx=Math.abs(f.vx)+.05}else if(f.x>W-10){f.x=Math.min(f.x,W+20);f.vx=-Math.abs(f.vx)-.05}if(f.y<20){f.y=Math.max(f.y,-20);f.vy=Math.abs(f.vy)+.05}else if(f.y>H-20){f.y=Math.min(f.y,H+20);f.vy=-Math.abs(f.vy)-.05}}if(!isFinite(f.x)||!isFinite(f.y)){f.x=cx;f.y=cy;f.vx=f.vy=0}
   if(sp>(qA?.08:.15)){let d=Math.atan2(f.vy,f.vx)-f.a;d=Math.atan2(Math.sin(d),Math.cos(d));f.a+=d*(qA?(quranMode?.12:.07):.3)}
   f.tr.push(f.x,f.y);{const TL=quranMode?14:12;while(f.tr.length>TL)f.tr.splice(0,2)}qTrail(f);
   const hu=ROM.act?ROM.hue(i):(!qA&&dance>.3&&an)?(toneH+f.ox*25)%360:(E.glow<0?(hueG+f.ox*60)%360:E.glow);
@@ -4606,7 +4606,7 @@ function openSock(i,my){var ws;try{ws=new WebSocket(BR[i],'mqtt')}catch(e){retur
       if(type===3){try{var tl=b[0]<<8|b[1];if(my===run)receive(JSON.parse(dec.decode(b.subarray(2+tl))),i)}catch(x){}}
       t=t.subarray(j+len)}rest=t};
   ws.onclose=function(){s.up=false;socks.splice(socks.indexOf(s),1);if(my===run)later(function(){openSock(i,my)},1500)}}
-function reset(){run++;armed=false;timers.forEach(clearTimeout);timers=[];removeEventListener('devicemotion',motion);var old=socks;socks=[];linked=false;myJolt=hisTap=0;old.forEach(function(s){s.ws.onclose=null;try{s.ws.close()}catch(e){}});try{pc&&pc.close()}catch(e){}pc=dc=null;other='';mine={};their={};seen={};prev=null;calmAvg=9;judge=0;ready={};rx=null;got=null}
+function reset(){run++;armed=false;timers.forEach(clearTimeout);timers=[];removeEventListener('devicemotion',motion);var old=socks;socks=[];gEnd();im=null;iOk=heOk=false;rem.pause();rem.srcObject=null;linked=false;myJolt=hisTap=0;old.forEach(function(s){s.ws.onclose=null;try{s.ws.close()}catch(e){}});try{pc&&pc.close()}catch(e){}pc=dc=null;other='';mine={};their={};seen={};prev=null;calmAvg=9;judge=0;ready={};rx=null;got=null}
 function close(){root.className='';if(got&&got.done)got=null;if(!other)listen()}
 function view(html){card.innerHTML=html+'<button data-x>إغلاق</button>';card.querySelector('[data-x]').onclick=function(){if(!card.animate||calm())return close();card.animate([{transform:'none',opacity:1},{transform:'translateY(-40px) scale(.7,.55)',opacity:0}],{duration:240,easing:'cubic-bezier(.4,0,1,1)'}).onfinish=close};card.style.animation='none';card.offsetWidth;card.style.animation=''}
 function on(id,f){var b=card.querySelector('#'+id);if(b)b.onclick=f}
@@ -4726,7 +4726,7 @@ function hello(name){var o=document.createElement('div'),weak=lowEnd()||calm();o
   setTimeout(function(){o.animate([{opacity:1},{opacity:0,transform:'scale(1.06)'}],{duration:320,fill:'forwards'}).onfinish=function(){o.remove()}},2300)}
 var blob=null,motionOK=!(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission);
 /* مستني الخبطة على طول من غير أي زرار */
-function listen(){reset();if(document.hidden||navigator.onLine===false)return;var my=run;cid=Math.random().toString(36).slice(2,12);armed=true;addEventListener('devicemotion',motion);openSock(0,my);openSock(1,my);
+function listen(){reset();if(document.hidden||navigator.onLine===false||who()==='off')return;var my=run;cid=Math.random().toString(36).slice(2,12);armed=true;addEventListener('devicemotion',motion);openSock(0,my);openSock(1,my);
   (function ping(){later(function(){socks.forEach(function(x){if(x.up&&x.ws.readyState===1)x.ws.send(new Uint8Array([192,0]))});ping()},40000)})()}
 /* الآيفون لازم لمسة واحدة على الشاشة للإذن والصوت */
 var asked=false;addEventListener('click',function(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
@@ -4734,32 +4734,38 @@ var asked=false;addEventListener('click',function(){try{ac=ac||new (window.Audio
 function offlineBtn(){var p=current();if(!p||p.k!=='song'||!navigator.canShare)return;fetch(p.src).then(function(r){return r.blob()}).then(function(b){var f=new File([b],String(p.title).replace(/\.[a-z0-9]+$/i,'').slice(0,60)+'.mp3',{type:b.type||'audio/mpeg'});if(!navigator.canShare({files:[f]})||card.querySelector('#a_share'))return;var x=document.createElement('button');x.id='a_share';x.textContent='📤 ابعت الأغنية من غير نت';x.onclick=function(){navigator.share({files:[f]}).catch(function(){})};card.insertBefore(x,card.querySelector('[data-x]'))}).catch(function(){})}
 function menu(){if(!other&&(!armed||!socks.length))listen();if(other)return panel();root.className='on';
   view('<span class="fish">💧</span><h3>خبطة المرسال</h3><p id="bSt" aria-live="polite">مستني الخبطة… المسوا الموبايلين ببعض</p><input id="bName" maxlength="20" placeholder="اسمك اللي هيظهر لصاحبك" style="box-sizing:border-box;width:100%;min-height:46px;margin:8px 0;border:1px solid #8886;border-radius:23px;background:#8882;color:inherit;font:600 1rem Cairo,sans-serif;text-align:center"><button id="bTap">مش بيحس؟ دوسوا هنا سوا</button>');
-  var nm=card.querySelector('#bName');nm.value=myName();nm.oninput=function(){try{localStorage.setItem('fdName',nm.value.trim())}catch(e){}};on('bTap',bump);if(navigator.onLine===false)say('مفيش نت: الخبطة محتاجة نت. شغّل أغنية وابعتها بزرار «من غير نت»');offlineBtn()}
+  var nm=card.querySelector('#bName');nm.value=myName();nm.oninput=function(){try{localStorage.setItem('fdName',nm.value.trim())}catch(e){}};on('bTap',bump);whoBar();if(navigator.onLine===false)say('مفيش نت: الخبطة محتاجة نت. شغّل أغنية وابعتها بزرار «من غير نت»');offlineBtn()}
 /* لمسة خفيفة: قفزة صغيرة بعد سكون، أو خبطة واضحة */
 function motion(e){var a=e.acceleration;if(!a||a.x==null)a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
-  if(prev){var d=Math.hypot(a.x-prev.x,a.y-prev.y,a.z-prev.z);if(other?(d>4&&calmAvg<1.5):((d>1.6&&calmAvg<.6)||(d>5&&calmAvg<3)))bump();calmAvg=calmAvg*.88+Math.min(d,8)*.12}
+  if(prev){var d=Math.hypot(a.x-prev.x,a.y-prev.y,a.z-prev.z);if(Date.now()-touched>900&&(other?(d>5&&calmAvg<1.2):(d>3.2&&calmAvg<.8)))bump();calmAvg=calmAvg*.88+Math.min(d,8)*.12}
   prev={x:a.x,y:a.y,z:a.z}}
 function sendCard(){if(!other||Date.now()-lastCard<4000)return;lastCard=Date.now();send({t:'card',n:myName()})}
 function both(){if(Math.abs(myJolt-hisTap)<1200&&Date.now()-lastCard>10000&&Date.now()-lastHit>5000){myJolt=hisTap=0;if(cid<other)sendCard()}}
-function bump(){if(other){var t=Date.now();if(held||t-touched<900||t-myJolt<800)return;myJolt=t;send({t:'tap'});both();return}if(!armed||Date.now()-lastHit<700)return;if(!socks.some(function(s){return s.up}))return say('لحظة، لسه بنجهّز…');lastHit=Date.now();mine={};their={};pub(LOBBY,{k:'bump',u:devId()});say('حسّينا بيك، بندوّر على التاني…');
+function bump(){if(other){if(G)return;var t=Date.now();if(held||t-touched<900||t-myJolt<800)return;myJolt=t;send({t:'tap'});both();return}if(!armed||Date.now()-lastHit<700)return;if(!socks.some(function(s){return s.up}))return say('لحظة، لسه بنجهّز…');lastHit=Date.now();mine={};their={};pub(LOBBY,{k:'bump',u:devId()});say('حسّينا بيك، بندوّر على التاني…');
   var at=lastHit;later(function(){if(armed&&!other&&at===lastHit)say('المسوهم تاني في نفس اللحظة')},2500)}
 /* المطابقة بوقت وصول الرسالتين من نفس السيرفر، فساعة الموبايلين مش بتفرق */
-function near(){return Object.keys(their).filter(function(id){return Object.keys(their[id]).some(function(i){return mine[i]&&Math.abs(their[id][i]-mine[i])<800})})}
+function near(){return Object.keys(their).filter(function(id){return allowed(id)&&Object.keys(their[id]).some(function(i){return mine[i]&&Math.abs(their[id][i]-mine[i])<550})})}
 function check(){if(judge||other)return;judge=1;later(function(){judge=0;var n=near();if(!armed||other||!n.length)return;if(n.length>1){mine={};their={};return say('في ناس تانية بتخبط دلوقتي، جرّبوا تاني')}if(cid<n[0])pub('fishdance3/u/'+n[0],{k:'req',n:myName()})},350)}
 var peerName='';
-function panel(){var p=current();root.className='on';view('<span class="fish">🤝</span><h3></h3><p id="bSt" aria-live="polite">بنظبط الاتصال…</p><div id="bActs" hidden>'+(p?'<button class="go" id="a_media">🎧 ابعت اللي شغال</button>':'')+'<button id="a_sea">🌊 ابعت لون البحر</button><button id="a_drag">🐠 اسحب سمكة للحافة</button><button id="a_card">🪪 ابعت بطاقتي</button><button id="a_off">فك الاتصال</button></div>');
-  offlineBtn();card.querySelector('h3').textContent='متوصل مع '+String(peerName||'صاحبك').slice(0,20);on('a_media',function(){go('media')});on('a_sea',function(){go('sea')});on('a_drag',close);on('a_card',sendCard);on('a_off',function(){send({t:'off'});unpair()});if(linked||(dc&&dc.readyState==='open'))showActs()}
+var iOk=false,heOk=false,rem=window.fdRem=new Audio();
+function accepted(){if(iOk&&heOk){remember();panel();showCard(peerName)}}
+function panel(){if(!(iOk&&heOk)){root.className='on';view('<span class="fish">💧</span><h3></h3><p id="bSt">'+(iOk?'مستنيين صاحبك يقبل…':'تقبل الاتصال؟')+'</p>'+(iOk?'':'<button class="go" id="a_yes">قبول</button><button id="a_no">رفض</button>'));card.querySelector('h3').textContent=String(peerName||'صاحبك').slice(0,20);
+    on('a_yes',function(){iOk=true;send({t:'yes'});panel();accepted()});on('a_no',function(){send({t:'off'});unpair()});return}var p=current();root.className='on';view('<span class="fish">🤝</span><h3></h3><p id="bSt" aria-live="polite">بنظبط الاتصال…</p><div id="bActs" hidden>'+(p?'<button class="go" id="a_media">🎧 ابعت اللي شغال</button>':'')+'<button id="a_sea">🌊 ابعت لون البحر</button><button id="a_drag">🐠 اسحب سمكة للحافة</button><button id="a_img">📷 ابعت صورة</button><button id="a_game">🎮 كورة السمكة</button><button id="a_card">🪪 ابعت بطاقتي</button><button id="a_off">فك الاتصال</button></div>');
+  offlineBtn();card.querySelector('h3').textContent='متوصل مع '+String(peerName||'صاحبك').slice(0,20);on('a_media',function(){go('media')});on('a_sea',function(){go('sea')});on('a_drag',close);on('a_card',sendCard);avatar();on('a_img',pickImg);on('a_game',function(){send({t:'g',a:'start'});gOpen();later(function(){if(G)gBall()},700)});on('a_off',function(){send({t:'off'});unpair()});if(linked||(dc&&dc.readyState==='open'))showActs()}
 function unpair(){root.className='';listen()}
 function pair(id,offer,name){peerDev=names['u'+id]||'';peerName=name;lastHit=Date.now();root.className='on';try{qUnlock.play().then(function(){qUnlock.pause()}).catch(function(){})}catch(e){}var p=current();blob=null;other=id;armed=false;burst();panel();hello(name);
   rtc(offer);
   later(showActs,pc?4500:300)}
 function rtc(offer){try{if(pc){pc.onicecandidate=pc.ondatachannel=null;pc.close()}}catch(e){}chain=Promise.resolve();iceQ=[];
-  try{pc=new RTCPeerConnection(FISH_ICE.config);pc.onicecandidate=function(e){if(e.candidate)sig({ice:e.candidate.toJSON()})};
+  try{pc=new RTCPeerConnection(FISH_ICE.config);pc.onicecandidate=function(e){if(e.candidate)sig({ice:e.candidate.toJSON()})};pc.ontrack=function(e){rem.srcObject=e.streams[0]||new MediaStream([e.track])};
     if(offer){bind(pc.createDataChannel('f'));var p=pc;p.createOffer().then(function(o){return p.setLocalDescription(o)}).then(function(){sig({sdp:p.localDescription.toJSON()})}).catch(function(){})}else pc.ondatachannel=function(e){bind(e.channel)}}catch(e){pc=null}}
+function live(p){try{if(!pc||!dc||dc.readyState!=='open')return false;var st=(au.captureStream||au.mozCaptureStream).call(au),t=st.getAudioTracks()[0];if(!t)return false;var snd=pc.getSenders().filter(function(x){return x.track&&x.track.kind==='audio'})[0],q=pc;
+  if(snd){snd.replaceTrack(t)}else{q.addTrack(t,st);q.createOffer().then(function(o){return q.setLocalDescription(o)}).then(function(){sig({sdp:q.localDescription.toJSON(),re:1})}).catch(function(){})}
+  send({t:'live',title:p.title});return true}catch(e){return false}}
 function sig(x){pub('fishdance3/u/'+other,{k:'s',x:x})}
 var chain=Promise.resolve();
 var iceQ=[];
-function signal(x){if(x.sdp&&x.sdp.type==='offer'&&pc&&pc.remoteDescription){dc=null;rtc(false)}if(!pc)return;var p=pc;chain=chain.then(function(){if(x.ice){if(!p.remoteDescription){iceQ.push(x.ice);return}return p.addIceCandidate(x.ice)}return p.setRemoteDescription(x.sdp).then(function(){iceQ.splice(0).forEach(function(c){p.addIceCandidate(c).catch(function(){})});if(x.sdp.type==='offer')return p.createAnswer().then(function(a){return p.setLocalDescription(a)}).then(function(){sig({sdp:p.localDescription.toJSON()})})})}).catch(function(){})}
+function signal(x){if(x.sdp&&x.sdp.type==='offer'&&!x.re&&pc&&pc.remoteDescription){dc=null;rtc(false)}if(!pc)return;var p=pc;chain=chain.then(function(){if(x.ice){if(!p.remoteDescription){iceQ.push(x.ice);return}return p.addIceCandidate(x.ice)}return p.setRemoteDescription(x.sdp).then(function(){iceQ.splice(0).forEach(function(c){p.addIceCandidate(c).catch(function(){})});if(x.sdp.type==='offer')return p.createAnswer().then(function(a){return p.setLocalDescription(a)}).then(function(){sig({sdp:p.localDescription.toJSON()})})})}).catch(function(){})}
 function bind(c){c.binaryType='arraybuffer';c.onopen=function(){dc=c;showActs()};c.onclose=function(){if(dc!==c)return;dc=null;if(other&&cid<other)later(function(){if(other&&!dc)rtc(true)},1500)};c.onmessage=function(e){if(typeof e.data==='string')data(JSON.parse(e.data));else chunk(new Uint8Array(e.data))}}
 var via=0;
 function send(o){if(o.t==='part'&&!(dc&&dc.readyState==='open')){var x=socks.filter(function(k){return k.up&&k.ws.readyState===1}),w=x.filter(function(k){return k.i===via})[0]||x[0];if(w){w.ws.send(pkt(0x30,mstr('fishdance3/u/'+other),enc.encode(JSON.stringify({k:'d',d:o,f:cid,m:cid+Math.random().toString(36).slice(2,9)}))));return}}if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));else pub('fishdance3/u/'+other,{k:'d',d:o})}
@@ -4771,7 +4777,7 @@ function go(pick,tries){var my=run,p=current();if(pick==='media'&&p&&p.k==='song
   if(pick==='fish'){var f=window.fdFish&&fdFish.peek();return f?send({t:'fish',f:f}):say('دي آخر سمكة في حوضك')}
   if(!p)return say('مفيش حاجة شغالة');
   if(p.k==='q')return send({t:'quran',p:{s:p.s,r:p.r,at:p.at,title:p.title}});
-  say('بنبعت الأغنية…');fetch(p.src).then(function(r){return r.blob()}).then(function(b){return b.arrayBuffer().then(function(buf){if(my===run)sendSong(buf,b.type,p.title,my)})}).catch(function(){fail('الأغنية ماتبعتتش')})}
+  if(live(p))return say('🔴 صاحبك بيسمع معاك مباشر أول ما يدوس');say('بنبعت الأغنية…');fetch(p.src).then(function(r){return r.blob()}).then(function(b){return b.arrayBuffer().then(function(buf){if(my===run)sendSong(buf,b.type,p.title,my)})}).catch(function(){fail('الأغنية ماتبعتتش')})}
 var lastSong=null;
 function resend(list){var x=lastSong,k=0,my=run;if(!x)return;(function step(){if(my!==run)return;if(k>=list.length)return send({t:'end'});var o=list[k++]|0,part=x.u.subarray(o,o+x.S),t='';for(var j=0;j<part.length;j+=8192)t+=String.fromCharCode.apply(null,part.subarray(j,j+8192));send({t:'part',o:o,b:btoa(t)});later(step,60)})()}
 function sendSong(buf,mime,title,my){var direct=dc&&dc.readyState==='open',max=direct?40:8,S=direct?16000:24000,i=0,u=new Uint8Array(buf);
@@ -4796,7 +4802,11 @@ function play(at){var p=got;p.done=true;burst();var el;
   view('<h3>معاك صاحبك 🤝</h3><button class="go" id="bPlay" hidden>دوس للتشغيل</button>');var b=card.querySelector('#bPlay');on('bPlay',function(){(p.k==='q'?qPlayer:au).play();close()});
   later(function(){var a=p.k==='q'?qPlayer:au;if(a&&a.paused)b.hidden=false;else close()},2500)}
 function done(t){root.className='on';burst();view('<h3></h3>');card.querySelector('h3').textContent=t;later(function(){if(!rx&&!got)close()},2600)}
-function data(d){if(d.t==='need')return resend(d.list||[]);
+function data(d){if(d.t==='yes'){if(!heOk){heOk=true;accepted()}return}
+  if(!(iOk&&heOk)&&d.t!=='off'&&d.t!=='tap')return;
+  if(more(d))return;
+  if(d.t==='live'){root.className='on';view('<span class="fish">🔴</span><h3></h3><button class="go" id="bOk">اسمع معاه دلوقتي</button>');card.querySelector('h3').textContent=String(d.title||'أغنية').slice(0,80);on('bOk',function(){rem.play().catch(function(){});view('<h3>🎧 بتسمعوا سوا</h3><button id="bStop">⏹ وقف السماع</button>');on('bStop',function(){rem.pause();close()})});return}
+  if(d.t==='need')return resend(d.list||[]);
   if(d.t==='end'){var r=rx;if(r)later(function(){if(rx!==r)return;var l=[];for(var o=0;o<r.u.length&&l.length<150;o+=r.S)if(!r.seen[o])l.push(o);if(l.length&&(r.tries=(r.tries||0)+1)<6)send({t:'need',list:l});else if(l.length)fail('النت ضعيف، ابعتوا تاني')},1200);return}
   if(d.t==='tap'){hisTap=Date.now();return both()}if(d.t==='card'){if(!d.re){lastHit=Date.now();send({t:'card',n:myName(),re:1})}return showCard(d.n)}
   if(d.t==='off')return unpair();
@@ -4858,6 +4868,32 @@ window.drawFish=function(f,hu){var sx=1,sy=1,p;
   else if(f.lout){p=Math.min(1,(performance.now()-f.lout.t)/340);f.x=f.lout.x+((f.lout.side?W+50:-50)-f.lout.x)*p*p;f.y=f.lout.y;sx=1.9+p;sy=.55-.3*p}
   else if(held&&held.f===f){f.x+=(held.x-f.x)*.45;f.y+=(held.y-f.y)*.45;var k=Math.max(0,1-Math.min(held.x,W-held.x)/120);sx=1+.9*k;sy=1-.45*k}
   if(sx===1&&sy===1)return draw0(f,hu);ctx.save();ctx.translate(f.x,f.y);ctx.scale(sx,sy);ctx.translate(-f.x,-f.y);draw0(f,hu);ctx.restore()};
+/* مين يقدر يستقبل، إرسال صورة، دايرة الاسم، لعبة كورة السمكة */
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function who(){var w=ls('fdWho')||'friends';if(w==='all'&&Date.now()>+ls('fdUntil'))w='friends';return w}
+function friends(){try{return JSON.parse(ls('fdFr'))||[]}catch(e){return[]}}
+function allowed(id){var w=who(),f=friends();return w!=='off'&&(w==='all'||!f.length||f.indexOf(names['u'+id])>=0)}
+function remember(){var f=friends();if(peerDev&&f.indexOf(peerDev)<0){f.push(peerDev);ls('fdFr',JSON.stringify(f.slice(-30)))}}
+function whoBar(){var box=document.createElement('div');box.className='fdSeg';box.setAttribute('role','group');box.setAttribute('aria-label','مين يقدر يستقبل');[['off','مقفول'],['friends','أصحابي'],['all','الكل ١٠ دقايق']].forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.setAttribute('aria-pressed',who()===o[0]);b.onclick=function(){ls('fdWho',o[0]);if(o[0]==='all')ls('fdUntil',Date.now()+600000);listen();menu();if(o[0]==='off')say('الخبطة مقفولة')};box.appendChild(b)});card.insertBefore(box,card.querySelector('[data-x]'))}
+var cs=document.createElement('style');cs.textContent='.fdSeg{display:flex;gap:4px;padding:4px;margin:8px 0;border-radius:24px;background:#8883}.fdSeg button{flex:1;margin:0!important;border:0!important;font-size:.85rem!important;transition:background .3s,transform .3s cubic-bezier(.3,1.6,.5,1)}.fdSeg button[aria-pressed=true]{background:#0a84ff!important;color:#fff!important;transform:scale(1.04)}.fdAv{position:relative;width:96px;height:96px;margin:0 auto 8px;display:grid;place-items:center}.fdAv b{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-size:2rem;color:#fff;background:linear-gradient(145deg,#64b5ff,#5e5ce6)}.fdAv .fdRing{position:absolute;inset:0;width:96px;height:96px;margin:0}.fdImg{max-width:100%;max-height:45vh;border-radius:18px}.fdG{position:fixed;inset:0;z-index:2147482000;background:radial-gradient(circle at 50% 0,#1d6fd0,#041126 70%);color:#fff;direction:rtl;text-align:center;font:800 1.3rem Cairo,sans-serif;touch-action:none;padding-top:calc(16px + env(safe-area-inset-top,0px))}.fdG i{position:absolute;left:50%;top:0;width:96px;height:96px;margin-left:-48px;font:normal 72px/96px sans-serif;border-radius:50%;background:radial-gradient(#fff6,transparent 70%)}.fdG button{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:20px;right:20px;min-height:48px;border-radius:24px;border:0;background:#fff3;color:#fff;font:inherit}';document.head.appendChild(cs);
+function avatar(){var s=card.querySelector('.fish');if(!s)return;var a=document.createElement('div');a.className='fdAv';a.innerHTML='<b></b>';a.querySelector('b').textContent=String(peerName||'ص').charAt(0);s.replaceWith(a)}
+function tick(){try{navigator.vibrate&&navigator.vibrate([18,40,18])}catch(e){}sound(700,1500)}
+function pickImg(){var i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=function(){var f=i.files[0];if(!f)return;var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);sendImg(c.toDataURL('image/jpeg',.82))};im.onerror=function(){say('الصورة دي مش مدعومة')};im.src=u};i.click()}
+function sendImg(d){if(!other)return;var S=12000,n=Math.ceil(d.length/S),k=0,id=Math.random().toString(36).slice(2),my=run;root.className='on';panel();(function step(){if(my!==run)return;send({t:'img',id:id,k:k,n:n,b:d.substr(k*S,S)});k++;say('بنبعت الصورة… '+Math.round(k/n*100)+'٪');if(k<n)later(step,dc&&dc.readyState==='open'?8:60)})()}
+var im=null;
+function getImg(d){if(!im||im.id!==d.id){if(!(d.n>0&&d.n<400))return;im={id:d.id,p:[],c:0,n:d.n};var x=im;later(function(){if(im===x){im=null;say('الصورة ماوصلتش كاملة، ابعتوا تاني')}},45000)}if(im.p[d.k]!==undefined)return;im.p[d.k]=String(d.b);im.c++;if(im.c<im.n)return say('بنستقبل الصورة… '+Math.round(im.c/im.n*100)+'٪');var u=im.p.join('');im=null;if(!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u))return;
+  root.className='on';view('<h3>📷 صورة من صاحبك</h3><img class="fdImg" alt="الصورة اللي وصلت"><a class="go" id="bSave" download="fish-dance.jpg" style="display:block;padding:12px;text-align:center">حفظ الصورة</a>');card.querySelector('img').src=u;card.querySelector('a').href=u;tick();send({t:'imgok'})}
+/* كورة السمكة: دوس على السمكة قبل ما توصل تحت علشان ترجعها */
+var G=null;
+function gEnd(tell){if(!G)return;cancelAnimationFrame(G.raf);G.el.remove();G=null;if(tell&&other)send({t:'g',a:'end'})}
+function gOpen(){gEnd();root.className='';var el=document.createElement('div');el.className='fdG';el.innerHTML='<div></div><p aria-live="polite"></p><i hidden>🐠</i><button>خروج</button>';document.body.appendChild(el);G={el:el,me:0,him:0,n:0,raf:0};el.querySelector('button').onclick=function(){gEnd(true)};gScore('استنى…')}
+function gScore(t){G.el.querySelector('div').textContent='أنت '+G.me+'  :  '+G.him+' '+String(peerName||'صاحبك').slice(0,14);G.el.querySelector('p').textContent=t}
+function gBall(){var f=G.el.querySelector('i'),t0=performance.now(),T=Math.max(1100,2600-G.n*120),x=20+Math.random()*60,g=G;f.hidden=false;gScore('دوس على السمكة!');
+  f.onpointerdown=function(e){e.preventDefault();if(G!==g||f.hidden)return;cancelAnimationFrame(g.raf);f.hidden=true;g.n++;tick();burst(-1);send({t:'g',a:'throw',n:g.n});gScore('رجعتها ✓')};
+  (function fall(){if(G!==g)return;var p=(performance.now()-t0)/T;f.style.left=(x+Math.sin(p*6)*12)+'%';f.style.transform='translate3d(0,'+(p*(innerHeight-130))+'px,0) scale('+(1+.12*Math.sin(p*12))+')';if(p<1){g.raf=requestAnimationFrame(fall);return}
+    f.hidden=true;g.him++;send({t:'g',a:'miss'});if(g.him>=5)return gScore('خلصت، صاحبك كسب 👏');gScore('فاتتك! استعد');later(function(){if(G===g)gBall()},1400)})()}
+function game(d){if(d.a==='start'){gOpen();return}if(d.a==='end')return gEnd();if(!G)return;if(d.a==='throw'){G.n=+d.n||0;burst(1);gBall()}else if(d.a==='miss'){G.me++;gScore(G.me>=5?'كسبت! 🏆':'نقطة ليك، استنى الكورة')}}
+function more(d){if(d.t==='img'){getImg(d);return true}if(d.t==='imgok'){tick();say('الصورة وصلت ✓');return true}if(d.t==='g'){game(d);return true}return false}
 $('bmB').onclick=menu;
 addEventListener('pointerdown',function(){touched=Date.now()},true);
 addEventListener('pagehide',function(){if(other)send({t:'off'});reset();root.className=''});
