@@ -5307,7 +5307,29 @@ function tick(){var h=hj(),now=Date.now();
   if(f<=10&&f>0&&once('imsak'))note('🌌 فاضل أقل من 10 دقايق على الفجر');
   if(mg<=30&&mg>0&&once('pre'))card('🌅 المغرب بعد '+left(t.m)+'. اسمعوا سورة سوا لحد الأذان',[['دعوة في فقاعة',duaForm]]);
   if(mg<=0&&mg>-3&&once('iftar')){boom(1,110);jump(12);note('💥 مدفع الإفطار. ذهب الظمأ وابتلت العروق وثبت الأجر إن شاء الله')}}
+window.fdRam={tas:tasbeeh,dua:duaForm,duas:function(){var ready=data().duas.filter(function(x){return x.at<=Date.now()});card(ready.map(function(x){return x.from+': '+x.text}).join(' • ')||'مفيش دعوات اتفتحت لسه')},wake:function(){note(send({k:'wake'})?'🥁 وصل لصاحبك':'اتوصلوا من المرسال الأول')},note:note,hub:hub};
 setTimeout(tick,2000);setInterval(tick,20000);
+})();</script>
+<style>#ui #lgSheet .lgPanel>#fdRamNote{margin:0;text-align:center;font-size:.8rem;opacity:.85}#ui #lgSheet .lgPanel>button.fdRb{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.5}.fdRb small{font-size:.65rem;font-weight:400;opacity:.85}#ui #lgSheet .lgPanel>button.fdRb[aria-disabled=true]{opacity:.6}</style>
+<script id="ramadanMenu">(function(){
+var q=document.getElementById('quranMode'),panel=q&&q.closest('.lgPanel');if(!panel)return;
+var fmt=null;try{fmt=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura',{month:'numeric'})}catch(e){}
+function open(){return !!(window.fdIsRamadan&&fdIsRamadan())}
+function daysLeft(){if(!fmt)return 0;var d=new Date();d.setHours(12,0,0,0);for(var i=1;i<=390;i++){d.setDate(d.getDate()+1);if(parseInt(fmt.format(d),10)===9)return i}return 0}
+function left(){var n=daysLeft();return !n?'':n===1?'فاضل حوالي يوم':n===2?'فاضل حوالي يومين':'فاضل حوالي '+n+(n<=10?' أيام':' يوم')}
+function closeMenu(){var b=document.querySelector('#lgBar [aria-selected=true]');if(b)b.click()}
+function wird(){var p=document.getElementById('fdWird');if(p&&!p.hidden)p.click();else if(window.fdRam)fdRam.note('🌙 ورد اليوم هيظهر بعد ثواني')}
+var head=document.createElement('h3');head.className='lgH';head.textContent='رمضان';panel.appendChild(head);
+var info=document.createElement('p');info.id='fdRamNote';panel.appendChild(info);
+var list=[['🏮 رمضانكم','hub'],['🌙 ورد اليوم','wird'],['📿 تسبيح سوا','tas'],['🫧 دعوة في فقاعة','dua'],['💌 الدعوات','duas'],['🥁 صحّي صاحبك','wake']].map(function(x){
+var b=document.createElement('button');b.type='button';b.className='fdRb';var t=document.createElement('span'),m=document.createElement('small');t.textContent=x[0];b.appendChild(t);b.appendChild(m);panel.appendChild(b);
+b.onclick=function(){if(!open()){info.textContent='🔒 مقفول لحد رمضان. '+left();info.scrollIntoView({block:'nearest'});return}
+if(!window.fdRam)return;closeMenu();if(x[1]==='wird')wird();else fdRam[x[1]]()};return{b:b,m:m}});
+var state=null;
+function paint(){var o=open(),key=o+new Date().toDateString();if(key===state)return;state=key;
+info.textContent=o?'رمضان كريم، كل الزراير مفتوحة 🌙':'🔒 الزراير دي مقفولة لحد رمضان. '+left();
+list.forEach(function(r){r.b.setAttribute('aria-disabled',String(!o));r.m.textContent=o?'':'🔒 مقفول لحد رمضان'})}
+paint();setInterval(paint,20000);document.addEventListener('visibilitychange',paint);
 })();</script>
 </body>
 </html>
