@@ -282,15 +282,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <div class="introMark">🐠</div>
     <h2 id="firstVisitTitle">رقصة الأسماك</h2>
     <p class="introLead">تجربة بحرية تفاعلية تجمع الموسيقى والقرآن الكريم ومواقيت الصلاة في مكان واحد.</p>
-    <div class="introRows">
-            <div class="introRow"><span class="introIcon">🎵</span><span><strong>الموسيقى</strong><br>شغّل أغنية أو استخدم المايك، وتتحرك الأسماك مع إيقاعها وإحساسها.</span></div>
-      <div class="introRow"><span class="introIcon">📖</span><span><strong>القرآن الكريم</strong><br>استمع بصوت قرّاء مختارين مع تتبّع الآيات، ويُحفظ موضعك لتكمل منه لاحقًا.</span></div>
-      <div class="introRow"><span class="introIcon">🕌</span><span><strong>مواقيت الصلاة والأذان</strong><br>اختر مدينتك من الإعدادات، أو اسمح بتحديد موقعك داخل مصر لمواقيت أدق.</span></div>
-      <div class="introRow"><span class="introIcon">⚙️</span><span><strong>التخصيص</strong><br>تحكّم في شكل البحر وعدد الأسماك وجودة الرسوم والصوت.</span></div>
-       <div class="introRow"><span class="introIcon">💧</span><span><strong>خبطة المرسال (زي AirDrop)</strong><br>افتحوا التطبيق على الموبايلين والمسوا واحد بالتاني، وبعد ما يتوصلوا اختار تبعت إيه.</span></div>
-       <div class="introRow"><span class="introIcon">🐚</span><span><strong>اللؤلؤة</strong><br>مشغّل قرآن بحلقة تسحبها لتغيير السورة، ومعاه مؤقت نوم ووضع ليلي.</span></div>
-    </div>
-    <p class="introNote">يحتاج التطبيق إلى اتصال بالإنترنت لتحميل التلاوات والمواقيت، ويعمل تنبيه الأذان أثناء فتح التطبيق وبقاء الشاشة نشطة. لا يُطلب إذن الموقع أو المايك إلا عند استخدامك للميزة المرتبطة بهما.</p>
+    <div class="introRows"><div class="introRow"><span class="introIcon">📖</span><div><strong>اسمع قرآن</strong><br>دوس على الصدفة 🐚.</div></div><div class="introRow"><span class="introIcon">🎵</span><div><strong>خلّي السمك يرقص</strong><br>دوس على السمكة 🐠 وشغّل أغنية.</div></div><div class="introRow"><span class="introIcon">💧</span><div><strong>شارك صاحبك</strong><br>دوس على الإزازة 🍾 وخبّطوا الموبايلين في بعض.</div></div></div>
+<p class="introNote">يحتاج التطبيق إلى اتصال بالإنترنت لتحميل التلاوات والمواقيت، ويعمل تنبيه الأذان أثناء فتح التطبيق وبقاء الشاشة نشطة. لا يُطلب إذن الموقع أو المايك إلا عند استخدامك للميزة المرتبطة بهما.</p>
     <button type="button" id="firstVisitStart">ابدأ</button>
     <button type="button" id="introCredits" class="introLink">المصادر والخصوصية</button>
   </section>
@@ -1656,7 +1649,7 @@ syncAmbienceButton();ambienceBtn.onclick=()=>{ambOn=!ambOn;try{localStorage.setI
 function drawOceanMood(t){if(!ambOn||quranMode)return;ctx.save();ctx.globalCompositeOperation='screen';for(let k=0;k<5;k++){const x=(k+.5)/5*W+Math.sin(t*.00018+k*2)*W*.035;ctx.fillStyle=`rgba(90,205,225,${.018+.012*Math.sin(t*.0007+k)})`;ctx.beginPath();ctx.moveTo(x-22,-5);ctx.lineTo(x+22,-5);ctx.lineTo(x+W*.11,H*.72);ctx.lineTo(x-W*.11,H*.72);ctx.closePath();ctx.fill()}if(dance>.25&&beatN%2===0){const rr=18+(t%1200)*.035;ctx.strokeStyle=`rgba(145,235,245,${.035+dance*.025})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(cx,cy+H*.2,rr*2.2,rr,0,0,TAU);ctx.stroke()}ctx.restore()}
 // --- المقدمة أول مرة ---
 let introOn=false,introEnd=0,introPts=[];
-function introStart(){try{if(localStorage.getItem('fishIntro1'))return;localStorage.setItem('fishIntro1','1')}catch(e){}introOn=true;introEnd=performance.now()+4500;introPts=textPoints('أهلاً');['أهلاً بيك 🐟','الشريط اللي تحت: موسيقى، قرآن، وبحر','شغّل أغنية أو المايك 🎤 والسمك يرقص عليها','ميّل الموبايل… والمية هتتحرك معاك'].forEach((x,k)=>setTimeout(()=>toast(x),400+k*3300))}
+function introStart(){try{if(localStorage.getItem('fishIntro1'))return;localStorage.setItem('fishIntro1','1')}catch(e){}introOn=true;introEnd=performance.now()+4500;introPts=textPoints('أهلاً');['أهلاً بيك 🐟','اختار من البحر: قرآن، أغاني، أو المرسال','شغّل أغنية أو المايك 🎤 والسمك يرقص عليها','ميّل الموبايل… والمية هتتحرك معاك'].forEach((x,k)=>setTimeout(()=>toast(x),400+k*3300))}
 function fxTarget(i,t){if(introOn){if(t>introEnd)introOn=false;else{const p=introPts[i]||[0,0],s=Math.min(W,H)*.75;return[cx+p[0]*s,cy+p[1]*s]}}if(t-dropT<520)return gather(i,t);if(ROM.act&&ROM.target&&mv!=='text'&&mv!=='draw'&&mv!=='lead'){const rr=ROM.target(i,t);if(rr&&isFinite(rr[0])&&isFinite(rr[1]))return rr}
  if(an&&dance>.3&&!qA&&mv!=='text'&&mv!=='draw'&&mv!=='lead'){const tw=BRAIN.clock+1000,k=(t-BRAIN.blendT)/BRAIN.blendMs;const cur=target(mv,i,tw);
   if(k<1&&BRAIN.prev&&BRAIN.prev!==mv){const a=target(BRAIN.prev,i,tw),e=k*k*(3-2*k);if(a&&isFinite(a[0])&&isFinite(a[1]))return[a[0]+(cur[0]-a[0])*e,a[1]+(cur[1]-a[1])*e]}return cur}
@@ -2099,7 +2092,9 @@ function loop(t){const dt=Math.min(50,t-last)/16.7;if(uiOpen())gvPrev=t;else{fps
   if(qA||dance>0||sh||introOn||ROM.act||t-dropT<520){let[tx,ty]=qA?quranTarget(i,t):fxTarget(i,t);if(!isFinite(tx)||!isFinite(ty)){tx=f.x;ty=f.y}if(qA&&quranMode){const g=qSmooth(f,i,tx,ty,t,dt);tx=g[0];ty=g[1]}const k2=qA?(qWaqfHold?.022:.04):(ROM.act?ROM.k:sh||introOn?.03:kk),d2=qA?.92:(ROM.act?ROM.d:sh?.88:damp);f.vx=(f.vx+(tx-f.x)*k2)*d2;f.vy=(f.vy+(ty-f.y)*k2)*d2}
   if(touch&&mode=='push'){const dx=f.x-touch.x,dy=f.y-touch.y,d=Math.hypot(dx,dy)+1;if(d<140){f.vx+=dx/d*2.5;f.vy+=dy/d*2.5}}
   const sp=Math.hypot(f.vx,f.vy);if(sp>mx){f.vx*=mx/sp;f.vy*=mx/sp}
-  f.x+=f.vx*dt;f.y+=f.vy*dt;if(!qA&&!ROM.act){if(f.x<10){f.x=Math.max(f.x,-20);f.vx=Math.abs(f.vx)+.05}else if(f.x>W-10){f.x=Math.min(f.x,W+20);f.vx=-Math.abs(f.vx)-.05}if(f.y<20){f.y=Math.max(f.y,-20);f.vy=Math.abs(f.vy)+.05}else if(f.y>H-20){f.y=Math.min(f.y,H+20);f.vy=-Math.abs(f.vy)-.05}}if(!isFinite(f.x)||!isFinite(f.y)){f.x=cx;f.y=cy;f.vx=f.vy=0}
+  f.x+=f.vx*dt;f.y+=f.vy*dt;
+  const sc=window.fdSeaC;if(sc&&sc.length&&!qA&&!musicActive&&!(dance>.3)&&!ROM.act&&!window.fdSeaPlay){for(const c of sc){const dx=f.x-c[0],dy=f.y-c[1],min=c[2]+12*f.sz,d=Math.hypot(dx,dy)||1;if(d<min){const nx=dx/d,ny=dy/d,push=Math.min(min-d,3.5*dt),dot=f.vx*nx+f.vy*ny,side=i&1?1:-1;f.x+=nx*push;f.y+=ny*push;if(dot<0){f.vx-=1.7*dot*nx;f.vy-=1.7*dot*ny;f.vx+=-ny*side*.25;f.vy+=nx*side*.25}}}}
+  if(!qA&&!ROM.act){if(f.x<10){f.x=Math.max(f.x,-20);f.vx=Math.abs(f.vx)+.05}else if(f.x>W-10){f.x=Math.min(f.x,W+20);f.vx=-Math.abs(f.vx)-.05}if(f.y<20){f.y=Math.max(f.y,-20);f.vy=Math.abs(f.vy)+.05}else if(f.y>H-20){f.y=Math.min(f.y,H+20);f.vy=-Math.abs(f.vy)-.05}}if(!isFinite(f.x)||!isFinite(f.y)){f.x=cx;f.y=cy;f.vx=f.vy=0}
   if(sp>(qA?.08:.15)){let d=Math.atan2(f.vy,f.vx)-f.a;d=Math.atan2(Math.sin(d),Math.cos(d));f.a+=d*(qA?(quranMode?.12:.07):.3)}
   f.tr.push(f.x,f.y);{const TL=quranMode?14:12;while(f.tr.length>TL)f.tr.splice(0,2)}qTrail(f);
   const hu=ROM.act?ROM.hue(i):(!qA&&dance>.3&&an)?(toneH+f.ox*25)%360:(E.glow<0?(hueG+f.ox*60)%360:E.glow);
@@ -5330,6 +5325,59 @@ function paint(){var o=open(),key=o+new Date().toDateString();if(key===state)ret
 info.textContent=o?'رمضان كريم، كل الزراير مفتوحة 🌙':'🔒 الزراير دي مقفولة لحد رمضان. '+left();
 list.forEach(function(r){r.b.setAttribute('aria-disabled',String(!o));r.m.textContent=o?'':'🔒 مقفول لحد رمضان'})}
 paint();setInterval(paint,20000);document.addEventListener('visibilitychange',paint);
+})();</script>
+<style id="introLite">#firstVisitIntro{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(1,8,18,.94)}#firstVisitIntro #firstVisitStart{position:sticky;bottom:0}</style>
+<style id="seaCss">
+#sea{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:8px;direction:rtl;pointer-events:none;transition:opacity .35s,transform .45s cubic-bezier(.3,1.3,.5,1),visibility .35s;font-family:Cairo,sans-serif;z-index:20}
+#sea.off{opacity:0;visibility:hidden;transform:translateY(40px)}
+#sea .row{display:flex;align-items:flex-end;gap:22px}#sea.play{opacity:.5}#sea.off.play{opacity:0}
+#ui #sea button{pointer-events:auto;margin:0;border:1px solid #ffffff4d;color:#fff;font:700 .72rem Cairo,sans-serif;background:linear-gradient(160deg,#ffffff2e,#ffffff0a 55%,#ffffff1f);box-shadow:inset 0 1px 1px #ffffffb3,inset 0 -8px 16px #ffffff14,0 8px 24px #00142866;-webkit-backdrop-filter:blur(3px) saturate(1.7);backdrop-filter:blur(3px) saturate(1.7);transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+#ui #sea .row button{width:52px;height:52px;min-height:0;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;animation:seaUp 4.5s ease-in-out infinite alternate}
+#ui #sea .row button:nth-child(2){width:58px;height:58px;margin-bottom:8px;animation-delay:-1.5s}
+#ui #sea .row button:nth-child(3){animation-delay:-3s}
+#sea i{font-style:normal;font-size:1.1rem;line-height:1.2}#ui #sea .row button span{font-size:.6rem;line-height:1.2}
+#ui #sea button:active{scale:.88}
+#ui #sea .deep{min-height:28px;height:28px;padding:0 14px;border-radius:14px;font-size:.62rem}
+@keyframes seaUp{from{translate:0 0}to{translate:0 -7px}}
+html.lite #ui #sea button{background:#fffffff0;color:#10324a;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 3px 10px #0004;animation:none}
+@media(prefers-reduced-motion:reduce){#sea,#ui #sea button{animation:none!important;transition:none!important}}
+html.sm #fdUp{display:none!important}
+html.sm:not(.smBar) #lgBar{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+html.sm #lgBar{transition:opacity .3s,visibility .3s}
+#ui #sea .row{display:block;position:relative;width:100%;height:78px;touch-action:none}
+#ui #sea .row button{position:absolute;left:calc(50% - 27px);top:2px;width:54px;height:54px;transition:transform .5s cubic-bezier(.25,1.35,.5,1),opacity .35s,visibility .35s,scale .2s}
+#ui #sea.drag .row button{transition:none}
+</style>
+<script id="seaMenu">(function(){
+var g=function(i){return document.getElementById(i)},ui=g('ui'),bar=g('lgBar'),sheet=g('lgSheet'),root=document.documentElement;
+if(!ui||!bar||!sheet)return;
+var tabs=[].filter.call(bar.children,function(e){return e.tagName==='BUTTON'&&!e.id});if(tabs.length<5||!g('bmB'))return;
+function tab(n){return function(){tabs[n].click()}}
+function id(x){return function(){var e=g(x);if(e)e.click()}}
+var items=[['seaM','🐠','الأغاني',tab(2)],['seaQ','🐚','القرآن',tab(1)],['seaS','⚙️','الإعدادات',tab(4)],['seaW','✏️','كتابة',tab(3)],['seaO','🌊','البحر',tab(0)],['seaP','👤','ملفي',id('fdMeTab')],['seaF','🐟','الصحوبية',id('fdFishTab')],['seaB','🍾','المرسال',id('bmB')]],N_=items.length;
+var sea=document.createElement('nav');sea.id='sea';sea.setAttribute('aria-label','قائمة البحر');
+var wheel=document.createElement('div');wheel.className='row';sea.appendChild(wheel);
+var pos=0,start=null,base=0,moved=false;
+var list=items.map(function(x){var b=document.createElement('button');b.type='button';b.id=x[0];var i=document.createElement('i'),t=document.createElement('span');i.textContent=x[1];t.textContent=x[2];b.appendChild(i);b.appendChild(t);
+b.onclick=function(e){e.stopPropagation();if(!moved)x[3]()};b.onfocus=function(){if(b.matches(':focus-visible'))turn(items.indexOf(x))};wheel.appendChild(b);return b});
+function off(i){return((i-pos)%N_+N_*1.5)%N_-N_/2}
+function place(){list.forEach(function(b,i){var d=off(i),a=Math.abs(d),o=a<=1?1:Math.max(0,1-(a-1)*2.2);
+b.style.transform='translate('+(-d*72)+'px,'+(Math.min(a,2)*Math.min(a,2)*9)+'px) scale('+Math.max(.7,1.1-a*.17)+')';b.style.opacity=o;b.style.visibility=o?'visible':'hidden';b.style.pointerEvents=o>.5?'auto':'none'})}
+function turn(to){pos=to;place()}
+var hint=document.createElement('button');hint.type='button';hint.className='deep';hint.textContent='‹ لِفّ ›';hint.onclick=function(e){e.stopPropagation();turn(Math.round(pos)+3)};sea.appendChild(hint);
+wheel.addEventListener('pointerdown',function(e){start=e.clientX;base=pos;moved=false});
+wheel.addEventListener('pointermove',function(e){if(start===null)return;var dx=e.clientX-start;if(!moved&&Math.abs(dx)<8)return;if(!moved){moved=true;sea.classList.add('drag');try{wheel.setPointerCapture(e.pointerId)}catch(x){}}pos=base+dx/72;place()});
+function drop(e){if(start===null)return;var dx=e.clientX-start;start=null;sea.classList.remove('drag');if(moved){turn(Math.round(base+dx/72+(Math.abs(dx)>30?Math.sign(dx)*.3:0)));setTimeout(function(){moved=false},50)}}
+wheel.addEventListener('pointerup',drop);wheel.addEventListener('pointercancel',drop);
+ui.appendChild(sea);root.classList.add('sm');place();
+function sync(){var open=!sheet.hidden;root.classList.toggle('smBar',open);sea.classList.toggle('off',open)}
+new MutationObserver(sync).observe(sheet,{attributes:true,attributeFilter:['hidden']});
+if(window.__glass)list.forEach(window.__glass);
+function playing(){return [typeof au!=='undefined'?au:null,window.qPlayerRef].concat([].slice.call(document.querySelectorAll('audio,video'))).some(function(a){return a&&!a.paused&&!a.muted&&a.currentTime>0})}
+function measure(){if(document.hidden)return;var p=playing()||document.body.classList.contains('quran-transition');window.fdSeaPlay=p;sea.classList.toggle('play',p);
+var shown=!sea.classList.contains('off')&&getComputedStyle(sea).visibility!=='hidden';
+window.fdSeaC=shown?list.filter(function(b){return b.style.pointerEvents==='auto'}).map(function(b){var r=b.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.width/2]}):[]}
+setInterval(measure,400);sync();
 })();</script>
 </body>
 </html>
