@@ -4613,7 +4613,7 @@ function nbUp(e){var a=String(e.name).split('|'),rc=a[0];if(other){if(!nbOn)nbc(
 function nbDown(){if(!nbOn)return;nbOn=false;dc=null;if(other){unpair();menu();say('الاتصال اتقطع، المسوا الموبايلين تاني')}}
 function nbSearch(){if(nbBusy)return;nbBusy=true;var my=run;
   nbc('perms').then(function(r){if(my!==run)return;if(!r.ok){nbBusy=false;return say('اسمح بالأذونات وبعدين المسوا تاني')}
-    say('بندوّر على التاني… (من غير نت)');return nbc('start',{name:cid+'|'+devId()+'|'+myName().slice(0,20)}).then(function(){later(function(){if(!other){nbBusy=false;nbc('stop');say('مالقيناش حد. شغّلوا الواي فاي والبلوتوث وجرّبوا تاني')}},20000)})})
+    say('بندوّر على التاني… (من غير نت)');return nbc('start',{name:cid+'|'+devId()+'|'+myName().slice(0,20)}).then(function(){later(function(){if(!other){nbBusy=false;nbc('stop');say('مالقيناش حد. شغّلوا الواي فاي والبلوتوث وجرّبوا تاني')}},60000)})})
   .catch(function(x){nbBusy=false;say('شغّلوا الواي فاي والبلوتوث والموقع وجرّبوا تاني');console.warn(x&&x.message)})}
 if(NB){CAP.addListener('FdNearby','up',nbUp);CAP.addListener('FdNearby','down',nbDown);CAP.addListener('FdNearby','data',nbData)}
 function mstr(s){var b=enc.encode(s);return[b.length>>8,b.length&255].concat([].slice.call(b))}
@@ -4924,6 +4924,7 @@ function duck(on){try{if(on){if(ptVol===null&&au){ptVol=au.volume;au.volume=ptVo
 function ptPlay(d){if(ls('fdPtOff'))return send({t:'x_ptoff'});var c=actx(),x=atob(d.b),u=new Uint8Array(x.length),i;for(i=0;i<x.length;i++)u[i]=x.charCodeAt(i);var w=new Int16Array(u.buffer,0,u.length>>1);if(!w.length)return;
   var f=c.createBuffer(1,w.length,16000),o=f.getChannelData(0);for(i=0;i<w.length;i++)o[i]=w[i]/32768;var n=c.createBufferSource();n.buffer=f;n.connect(c.destination);if(ptAt<c.currentTime+.02||ptAt>c.currentTime+1.5)ptAt=c.currentTime+.12;n.start(ptAt);ptAt+=f.duration;window.__ptHeard=(window.__ptHeard||0)+1;duck(true);island('🎙️ '+String(peerName||'صاحبك').slice(0,20)+' بيتكلم')}
 function xData(d){
+  if(/^x_nf/.test(d.t))return nfData(d);
   if(d.t==='x_offer'){var id=String(d.id);return island(String(peerName||'صاحبك').slice(0,20)+' عاوز يبعتلك '+(d.kind==='img'?'صورة 📷':'ملف 📎 '+String(d.name||'').slice(0,40)),null,[['قبول',function(){window.fdGlow&&fdGlow();send({t:'x_oa',id:id})},'y'],['رفض',function(){send({t:'x_orej',id:id})}]])}
   if(d.t==='x_oa'){var g=asks[d.id];if(g){delete asks[d.id];islandOff();window.fdGlow&&fdGlow();g()}return}
   if(d.t==='x_orej'){if(asks[d.id]){delete asks[d.id];island('صاحبك رفض');say('صاحبك رفض')}return}
@@ -4933,12 +4934,38 @@ function xData(d){
   if(d.t==='x_pt')return ptPlay(d);
   if(d.t==='x_pte'){return duck(true)}
   if(d.t==='x_ptoff'){say('صاحبك قافل الاستقبال');return island('🔕 صاحبك قافل الاستقبال')}}
-function xReset(){Q=[];qFiles={};qNow=null;asks={};handing=0;handed=false;ptStop();duck(false);islandOff()}
-function xButtons(){var a=card.querySelector('#bActs');if(!a||a.querySelector('#a_q'))return;[['a_q','🎶 قايمتنا',qView],['a_hand','⤴️ كمّل عنده',hand],['a_pt','🎙️ ووكي توكي',ptView]].forEach(function(x){var b=document.createElement('button');b.type='button';b.id=x[0];b.textContent=x[1];b.onclick=x[2];a.insertBefore(b,a.querySelector('#a_off'))})}
+function xReset(){nfBusy=false;nfAsked=false;nfHave={};Q=[];qFiles={};qNow=null;asks={};handing=0;handed=false;ptStop();duck(false);islandOff()}
+function xButtons(){var a=card.querySelector('#bActs');if(!a)return;if(NB&&nbOn){var fb=a.querySelector('#a_file');if(fb)fb.onclick=function(){nbc('pick').then(function(r){nfAdd(r.files)}).catch(function(){})};if(outQ.length)later(nfOffer,2800)}if(a.querySelector('#a_q'))return;[['a_q','🎶 قايمتنا',qView],['a_hand','⤴️ كمّل عنده',hand],['a_pt','🎙️ ووكي توكي',ptView]].forEach(function(x){var b=document.createElement('button');b.type='button';b.id=x[0];b.textContent=x[1];b.onclick=x[2];a.insertBefore(b,a.querySelector('#a_off'))})}
 function nudge(){root.className='on';var url=(window.FD_SITE||location.origin+location.pathname)+'?join='+myCode(),t=(myName()||'صاحبك')+' مستنيك على رقصة الأسماك 🐠 افتح: '+url;
   view('<span class="fish">📩</span><h3>صاحبك قافل؟</h3><p id="bSt">ابعتله رسالة، وأول ما يفتح اللينك تتوصلوا. سيب التطبيق فاتح.</p><button class="go" id="nW">واتساب</button><button id="nS">رسالة SMS</button><button id="nB">↩ رجوع</button>');
   on('nW',function(){var u='https://wa.me/?text='+encodeURIComponent(t);if(NB||!window.open(u,'_blank'))location.href=u});on('nS',function(){location.href='sms:?body='+encodeURIComponent(t)});on('nB',menu)}
-function nudgeBtn(){var x=card.querySelector('[data-x]');if(!x||card.querySelector('#fdNudge'))return;var dm=document.createElement('button');dm.type='button';dm.id='fdDemo';dm.textContent='✨ جرّب حركة التوصيل';dm.onclick=function(){window.fdDrop&&fdDrop(myName()||'صاحبك',true)};card.insertBefore(dm,x);var b=document.createElement('button');b.type='button';b.id='fdNudge';b.textContent='📩 صاحبك قافل؟ ابعتله رسالة';b.onclick=nudge;card.insertBefore(b,x)}
+function nudgeBtn(){var x=card.querySelector('[data-x]');if(!x||card.querySelector('#fdNudge'))return;var dm=document.createElement('button');dm.type='button';dm.id='fdDemo';dm.textContent='✨ جرّب حركة التوصيل';dm.onclick=function(){window.fdDrop&&fdDrop(myName()||'صاحبك',true)};card.insertBefore(dm,x);bgButton(x);var b=document.createElement('button');b.type='button';b.id='fdNudge';b.textContent='📩 صاحبك قافل؟ ابعتله رسالة';b.onclick=nudge;card.insertBefore(b,x)}
+/* ===== APK: ملفات كبيرة ومتعددة بتكمل من مكانها، مشاركة من برا، واستقبال والتطبيق مقفول ===== */
+var outQ=[],inExp={},nfHave={},nfBusy=false,nfAsked=false;
+function nfName(k){return String((inExp[k]||{}).name||'ملف').slice(0,30)}
+function nfAdd(list){var bad=0;[].forEach.call(list||[],function(f){if(!(f.size>=0))return bad++;if(!outQ.some(function(x){return x.key===f.key}))outQ.push(f)});if(bad)island('فيه ملف حجمه مش معروف، ماتضافش');if(outQ.length){nfAsked=false;nfOffer()}}
+function nfOffer(){if(!outQ.length||nfBusy||nfAsked)return;if(!other)return island('اتوصل بصاحبك علشان تبعت '+outQ.length+' ملف 📎');if(!nbOn)return island('الملفات الكبيرة بين أندرويد وأندرويد بس');
+  nfAsked=true;island('مستنيين صاحبك يقبل…');send({t:'x_nfb',list:outQ.slice(0,40).map(function(f){return{key:f.key,name:f.name,size:f.size,mime:f.mime}})})}
+function nfNext(){if(!outQ.length){nfBusy=false;return island('✓ كله اتبعت')}if(!nbOn){nfBusy=false;return}nfBusy=true;var f=outQ[0],my=run;
+  nbc('fileSend',{uri:f.uri,offset:String(nfHave[f.key]||0)}).then(function(r){if(my!==run)return;send({t:'x_nfs',pid:r.pid,key:f.key});return nbc('fileGo',{pid:r.pid})}).catch(function(){if(my!==run)return;outQ.shift();island('ملف ماتفتحش: '+String(f.name).slice(0,30));later(nfNext,800)})}
+function nfData(d){
+  if(d.t==='x_nfb'){if(!nbOn)return;var L=(d.list||[]).slice(0,40),mb=L.reduce(function(a,f){return a+(+f.size||0)},0)/1048576;
+    return island(String(peerName||'صاحبك').slice(0,20)+' عاوز يبعتلك '+(L.length>1?L.length+' ملفات':String((L[0]||{}).name||'ملف').slice(0,30))+' ('+(mb<1?'أقل من 1':Math.round(mb))+' ميجا)',null,[['قبول',function(){window.fdGlow&&fdGlow();var have={};
+      Promise.all(L.map(function(f){inExp[f.key]=f;return nbc('fileHave',{key:f.key}).then(function(r){have[f.key]=r.have})})).then(function(){send({t:'x_nfy',have:have})})},'y'],['رفض',function(){send({t:'x_nfn'})}]])}
+  if(d.t==='x_nfy'){nfHave=d.have||{};if(!nfBusy)nfNext();return}
+  if(d.t==='x_nfn'){outQ=[];nfAsked=false;return island('صاحبك رفض')}
+  if(d.t==='x_nfs'){var m=inExp[d.key];if(m)nbc('fileExpect',{pid:String(d.pid),key:d.key,name:m.name,mime:m.mime,size:String(m.size)});return}
+  if(d.t==='x_nfp')return island('بنبعت… '+String((outQ[0]||{}).name||'').slice(0,24),+d.pct||0);
+  if(d.t==='x_nfd'){if(outQ[0]&&outQ[0].key===d.key){outQ.shift();nfNext()}return}
+  if(d.t==='x_nfe'){nfBusy=false;nfAsked=false;return island('النقل وقف، اتوصلوا تاني وهيكمل من مكانه')}}
+function nfShared(){nbc('shared').then(function(r){if(r.files&&r.files.length)nfAdd(r.files);if(r.accept){menu();later(function(){if(!other){nbBusy=false;nbSearch()}},1200)}}).catch(function(){})}
+if(NB){CAP.addListener('FdNearby','prog',function(e){island('بنستقبل… '+nfName(e.key),e.pct);send({t:'x_nfp',key:e.key,pct:e.pct})});
+  CAP.addListener('FdNearby','got',function(e){island('✓ '+nfName(e.key)+' اتحفظ في التنزيلات');window.fdGlow&&fdGlow();send({t:'x_nfd',key:e.key})});
+  CAP.addListener('FdNearby','filefail',function(e){island('النقل وقف، اتوصلوا تاني وهيكمل من مكانه');if(other)send({t:'x_nfe'})});
+  CAP.addListener('FdNearby','shared',nfShared);setTimeout(nfShared,3000)}
+function bgButton(x){if(!NB||card.querySelector('#fdBg'))return;var b=document.createElement('button');b.type='button';b.id='fdBg';b.textContent='🔔 استقبل والتطبيق مقفول';card.insertBefore(b,x);
+  function lab(on){b.dataset.on=on?'1':'';b.textContent='🔔 استقبل والتطبيق مقفول: '+(on?'شغال ✓':'مقفول')}
+  nbc('background').then(function(r){lab(r.on)});b.onclick=function(){nbc('perms').then(function(){return nbc('background',{on:b.dataset.on?'0':'1',name:myName().slice(0,20)})}).then(function(r){lab(r.on)})}}
 window.fdSend=function(o){if(!other)return false;send(o);return true};
 function devId(){try{var v=localStorage.getItem('fdDev');if(!v){v=Math.random().toString(36).slice(2);localStorage.setItem('fdDev',v)}return v}catch(e){return''}}
 function receive(m,i){if(m.f===other)via=i;if(m.k==='bump'&&m.u){if(other&&m.u===peerDev&&m.f!==other){unpair();return}if(m.f!==cid)names['u'+m.f]=m.u}
@@ -5448,7 +5475,7 @@ function tidy(){var a=card.querySelector('#bActs');
       else if(!e.querySelector('button')&&e.tagName==='HR')e.style.display='none'});
     show(a);return}
   if(card.querySelector('#bTap')){var more=card.querySelector('details.fdMoreBox');
-    [].slice.call(card.children).forEach(function(e){if(e.matches('details.fdMoreBox,.fdMore,[data-x],h3,p,#bTap'))return;if(e.id!=='fdNudge'&&e.id!=='fdDemo'&&!/صاحبك بعيد|إزاي أستخدمها/.test(e.textContent))return;
+    [].slice.call(card.children).forEach(function(e){if(e.matches('details.fdMoreBox,.fdMore,[data-x],h3,p,#bTap'))return;if(e.id!=='fdNudge'&&e.id!=='fdDemo'&&e.id!=='fdBg'&&!/صاحبك بعيد|إزاي أستخدمها/.test(e.textContent))return;
       if(!more){more=document.createElement('details');more.className='fdMoreBox';more.open=moreOpen;var sm=document.createElement('summary');sm.textContent='المزيد ⌄';sm.onclick=function(){moreOpen=!sm.parentNode.open};more.appendChild(sm);card.insertBefore(more,card.querySelector('[data-x]'))}more.appendChild(e)})}}
 new MutationObserver(tidy).observe(card,{childList:true,subtree:true})})();
 </script>
