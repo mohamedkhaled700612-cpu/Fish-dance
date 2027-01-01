@@ -1,0 +1,715 @@
+name: APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare Android project
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/apk/www && cp index.html /tmp/apk/www/
+          grep -q "FdNearby" /tmp/apk/www/index.html || { echo "index.html is old: upload the new one"; exit 1; }
+          for f in manifest.json icon* ; do [ -f "$f" ] && cp "$f" /tmp/apk/www/ || true; done
+          sed -i "s#<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>##" /tmp/apk/www/index.html
+          python3 - <<'PY'
+          import os
+          owner, repo = os.environ['GITHUB_REPOSITORY'].split('/')
+          site = 'https://%s.github.io/' % owner.lower()
+          if repo.lower() != '%s.github.io' % owner.lower():
+              site += repo + '/'
+          p = '/tmp/apk/www/index.html'
+          s = open(p, encoding='utf-8').read()
+          s = s.replace('<head>', "<head><script>window.FD_SITE='%s'</script>" % site, 1)
+          assert 'window.FD_SITE=' in s
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+          cd /tmp/apk
+          npm init -y >/dev/null
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
+          npx cap init "Fish Dance" com.fishdance.app --web-dir www
+          npx cap add android
+          D=android/app/src/main/java/com/fishdance/app
+          cat > $D/FdNearbyPlugin.java <<'JAVA'
+          package com.fishdance.app;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.ClipData;
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.database.Cursor;
+          import android.provider.OpenableColumns;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+
+          import androidx.activity.result.ActivityResult;
+          import androidx.core.app.ActivityCompat;
+
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.annotation.ActivityCallback;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.google.android.gms.nearby.Nearby;
+          import com.google.android.gms.nearby.connection.*;
+
+          import java.io.File;
+          import java.io.FileInputStream;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.util.ArrayList;
+          import java.util.List;
+          import java.util.Map;
+          import java.util.concurrent.ConcurrentHashMap;
+
+          @CapacitorPlugin(name = "FdNearby")
+          public class FdNearbyPlugin extends Plugin {
+              private static final String SERVICE = "com.fishdance.app.nearby";
+              private final Map<Long, PluginCall> pending = new ConcurrentHashMap<>();
+              private final Map<String, String> names = new ConcurrentHashMap<>();
+              private final Map<Integer, OutputStream> files = new ConcurrentHashMap<>();
+              private volatile String peer = null;
+              private volatile String myName = "";
+              private volatile boolean searching = false;
+              private int nextFile = 1;
+
+              private ConnectionsClient client() {
+                  return Nearby.getConnectionsClient(getContext());
+              }
+
+              @PluginMethod
+              public void perms(PluginCall call) {
+                  List<String> want = new ArrayList<>();
+                  int v = Build.VERSION.SDK_INT;
+                  if (v >= 31) {
+                      want.add(Manifest.permission.BLUETOOTH_ADVERTISE);
+                      want.add(Manifest.permission.BLUETOOTH_CONNECT);
+                      want.add(Manifest.permission.BLUETOOTH_SCAN);
+                  }
+                  if (v >= 33) want.add(Manifest.permission.NEARBY_WIFI_DEVICES);
+                  if (v >= 29 && v <= 32) want.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                  if (v <= 32) want.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+                  List<String> missing = new ArrayList<>();
+                  for (String p : want) {
+                      if (getContext().checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
+                  }
+                  if (!missing.isEmpty()) {
+                      ActivityCompat.requestPermissions(getActivity(), missing.toArray(new String[0]), 9911);
+                  }
+                  JSObject r = new JSObject();
+                  r.put("ok", missing.isEmpty());
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void start(PluginCall call) {
+                  stopAll();
+                  getContext().stopService(new Intent(getContext(), FdReceiveService.class));
+                  myName = call.getString("name", "x");
+                  searching = true;
+                  client().startAdvertising(myName, SERVICE, lifecycle,
+                          new AdvertisingOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
+                      .addOnSuccessListener(a -> client().startDiscovery(SERVICE, discovery,
+                              new DiscoveryOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
+                          .addOnSuccessListener(b -> call.resolve())
+                          .addOnFailureListener(e -> { stopAll(); call.reject(e.getMessage()); }))
+                      .addOnFailureListener(e -> { stopAll(); call.reject(e.getMessage()); });
+              }
+
+              @PluginMethod
+              public void stop(PluginCall call) {
+                  stopAll();
+                  call.resolve();
+              }
+
+              private void stopAll() {
+                  searching = false;
+                  peer = null;
+                  client().stopAdvertising();
+                  client().stopDiscovery();
+                  client().stopAllEndpoints();
+                  for (PluginCall c : pending.values()) c.reject("stopped");
+                  pending.clear();
+              }
+
+              @PluginMethod
+              public void send(PluginCall call) {
+                  String to = peer;
+                  String data = call.getString("data");
+                  if (to == null || data == null) {
+                      call.reject("not connected");
+                      return;
+                  }
+                  Payload p = Payload.fromBytes(Base64.decode(data, Base64.NO_WRAP));
+                  pending.put(p.getId(), call);
+                  client().sendPayload(to, p).addOnFailureListener(e -> {
+                      if (pending.remove(p.getId()) != null) call.reject(e.getMessage());
+                  });
+              }
+
+              private final EndpointDiscoveryCallback discovery = new EndpointDiscoveryCallback() {
+                  @Override
+                  public void onEndpointFound(String id, DiscoveredEndpointInfo info) {
+                      if (!searching || peer != null) return;
+                      String mine = myName.split("\\|")[0];
+                      String his = info.getEndpointName().split("\\|")[0];
+                      // واحد بس من الاتنين يطلب الاتصال
+                      if (mine.compareTo(his) < 0) {
+                          client().requestConnection(myName, id, lifecycle).addOnFailureListener(e -> { });
+                      }
+                  }
+
+                  @Override
+                  public void onEndpointLost(String id) { }
+              };
+
+              private final ConnectionLifecycleCallback lifecycle = new ConnectionLifecycleCallback() {
+                  @Override
+                  public void onConnectionInitiated(String id, ConnectionInfo info) {
+                      if (!searching || peer != null) {
+                          client().rejectConnection(id);
+                          return;
+                      }
+                      names.put(id, info.getEndpointName());
+                      client().acceptConnection(id, payloads);
+                  }
+
+                  @Override
+                  public void onConnectionResult(String id, ConnectionResolution result) {
+                      if (!result.getStatus().isSuccess() || !searching || peer != null) return;
+                      peer = id;
+                      searching = false;
+                      client().stopAdvertising();
+                      client().stopDiscovery();
+                      JSObject o = new JSObject();
+                      o.put("name", names.get(id));
+                      notifyListeners("up", o);
+                  }
+
+                  @Override
+                  public void onDisconnected(String id) {
+                      if (!id.equals(peer)) return;
+                      stopAll();
+                      notifyListeners("down", new JSObject());
+                  }
+              };
+
+              private final PayloadCallback payloads = new PayloadCallback() {
+                  @Override
+                  public void onPayloadReceived(String id, Payload payload) {
+                      if (payload.getType() == Payload.Type.STREAM) {
+                          streams.put(payload.getId(), payload);
+                          startRead(payload.getId());
+                          return;
+                      }
+                      byte[] b = payload.asBytes();
+                      if (b == null) return;
+                      JSObject o = new JSObject();
+                      o.put("data", Base64.encodeToString(b, Base64.NO_WRAP));
+                      notifyListeners("data", o);
+                  }
+
+                  @Override
+                  public void onPayloadTransferUpdate(String id, PayloadTransferUpdate u) {
+                      int s = u.getStatus();
+                      if (s == PayloadTransferUpdate.Status.IN_PROGRESS) return;
+                      PluginCall c = pending.remove(u.getPayloadId());
+                      if (c == null) return;
+                      if (s == PayloadTransferUpdate.Status.SUCCESS) c.resolve();
+                      else c.reject("transfer failed");
+                  }
+              };
+
+              // ---------- ملفات كبيرة: تيار مباشر من غير حد للحجم، ويكمل من مكانه ----------
+              private final Map<Long, Payload> streams = new ConcurrentHashMap<>();
+              private final Map<Long, JSObject> expected = new ConcurrentHashMap<>();
+              private final Map<Long, Payload> outgoing = new ConcurrentHashMap<>();
+              private final List<JSObject> shared = new ArrayList<>();
+              private boolean accept = false;
+
+              private File part(String key) {
+                  File dir = new File(getContext().getFilesDir(), "parts");
+                  dir.mkdirs();
+                  return new File(dir, key.replaceAll("[^A-Za-z0-9_-]", "_"));
+              }
+
+              @PluginMethod
+              public void fileHave(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("have", part(call.getString("key", "x")).length());
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void fileExpect(PluginCall call) {
+                  long pid = Long.parseLong(call.getString("pid", "0"));
+                  JSObject o = new JSObject();
+                  o.put("key", call.getString("key", "x"));
+                  o.put("name", call.getString("name", "file"));
+                  o.put("mime", call.getString("mime", "application/octet-stream"));
+                  o.put("size", call.getString("size", "0"));
+                  expected.put(pid, o);
+                  startRead(pid);
+                  call.resolve();
+              }
+
+              private synchronized void startRead(long pid) {
+                  if (!streams.containsKey(pid) || !expected.containsKey(pid)) return;
+                  final Payload p = streams.remove(pid);
+                  final JSObject m = expected.remove(pid);
+                  new Thread(() -> {
+                      String key = m.getString("key");
+                      long size = Long.parseLong(m.getString("size"));
+                      File f = part(key);
+                      long done = f.length(), last = 0;
+                      try (InputStream in = p.asStream().asInputStream(); OutputStream out = new FileOutputStream(f, true)) {
+                          byte[] buf = new byte[262144];
+                          int n;
+                          while (done < size && (n = in.read(buf)) > 0) {
+                              out.write(buf, 0, n);
+                              done += n;
+                              if (System.currentTimeMillis() - last > 300) {
+                                  last = System.currentTimeMillis();
+                                  event("prog", key, size > 0 ? done * 100 / size : 0);
+                              }
+                          }
+                      } catch (Exception e) {
+                          event("filefail", key, 0);
+                          return;
+                      }
+                      if (done < size) {
+                          event("filefail", key, 0);
+                          return;
+                      }
+                      try (InputStream in = new FileInputStream(f); OutputStream out = download(m.getString("name"), m.getString("mime"))) {
+                          byte[] buf = new byte[262144];
+                          int n;
+                          while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                          f.delete();
+                          event("got", key, 100);
+                      } catch (Exception e) {
+                          event("filefail", key, 0);
+                      }
+                  }).start();
+              }
+
+              private void event(String name, String key, long pct) {
+                  JSObject o = new JSObject();
+                  o.put("key", key);
+                  o.put("pct", pct);
+                  notifyListeners(name, o);
+              }
+
+              private OutputStream download(String name, String mime) throws Exception {
+                  name = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                  mime = mime.split(";")[0];
+                  if (Build.VERSION.SDK_INT >= 29) {
+                      ContentValues v = new ContentValues();
+                      v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                      v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                      v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                      Uri uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                      return getContext().getContentResolver().openOutputStream(uri);
+                  }
+                  return new FileOutputStream(new File(getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name));
+              }
+
+              private JSObject describe(Uri uri) {
+                  String name = "file";
+                  long size = -1;
+                  try (Cursor c = getContext().getContentResolver().query(uri, null, null, null, null)) {
+                      if (c != null && c.moveToFirst()) {
+                          int n = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                          int s = c.getColumnIndex(OpenableColumns.SIZE);
+                          if (n >= 0) name = c.getString(n);
+                          if (s >= 0 && !c.isNull(s)) size = c.getLong(s);
+                      }
+                  } catch (Exception ignored) { }
+                  String mime = getContext().getContentResolver().getType(uri);
+                  JSObject o = new JSObject();
+                  o.put("uri", uri.toString());
+                  o.put("name", name);
+                  o.put("size", size);
+                  o.put("mime", mime == null ? "application/octet-stream" : mime);
+                  o.put("key", Integer.toHexString((name + "|" + size).hashCode()) + "_" + size);
+                  return o;
+              }
+
+              private List<JSObject> urisOf(Intent i) {
+                  List<JSObject> list = new ArrayList<>();
+                  if (i == null) return list;
+                  ClipData clip = i.getClipData();
+                  if (clip != null) {
+                      for (int k = 0; k < clip.getItemCount(); k++) {
+                          if (clip.getItemAt(k).getUri() != null) list.add(describe(clip.getItemAt(k).getUri()));
+                      }
+                  } else if (i.getData() != null) {
+                      list.add(describe(i.getData()));
+                  } else {
+                      Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+                      if (u != null) list.add(describe(u));
+                  }
+                  return list;
+              }
+
+              // اختيار أكتر من ملف
+              @PluginMethod
+              public void pick(PluginCall call) {
+                  Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                  i.addCategory(Intent.CATEGORY_OPENABLE);
+                  i.setType("*/*");
+                  i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                  startActivityForResult(call, i, "picked");
+              }
+
+              @ActivityCallback
+              private void picked(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+                  JSArray a = new JSArray();
+                  if (result.getResultCode() == Activity.RESULT_OK) {
+                      for (JSObject o : urisOf(result.getData())) a.put(o);
+                  }
+                  JSObject r = new JSObject();
+                  r.put("files", a);
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void fileSend(PluginCall call) {
+                  try {
+                      InputStream in = getContext().getContentResolver().openInputStream(Uri.parse(call.getString("uri")));
+                      long skip = Long.parseLong(call.getString("offset", "0"));
+                      while (skip > 0) {
+                          long n = in.skip(skip);
+                          if (n <= 0) throw new Exception("skip failed");
+                          skip -= n;
+                      }
+                      Payload p = Payload.fromStream(in);
+                      outgoing.put(p.getId(), p);
+                      JSObject r = new JSObject();
+                      r.put("pid", Long.toString(p.getId()));
+                      call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject(e.getMessage());
+                  }
+              }
+
+              @PluginMethod
+              public void fileGo(PluginCall call) {
+                  Payload p = outgoing.remove(Long.parseLong(call.getString("pid", "0")));
+                  if (p == null || peer == null) {
+                      call.reject("not connected");
+                      return;
+                  }
+                  client().sendPayload(peer, p);
+                  call.resolve();
+              }
+
+              // ---------- المشاركة من برا التطبيق ----------
+              private void take(Intent i) {
+                  if (i == null) return;
+                  String act = i.getAction();
+                  if (Intent.ACTION_SEND.equals(act) || Intent.ACTION_SEND_MULTIPLE.equals(act)) {
+                      shared.addAll(urisOf(i));
+                      i.setAction(Intent.ACTION_MAIN);
+                  }
+                  if (i.getBooleanExtra("fdAccept", false)) {
+                      accept = true;
+                      i.removeExtra("fdAccept");
+                  }
+              }
+
+              @Override
+              public void load() {
+                  take(getActivity().getIntent());
+              }
+
+              @Override
+              protected void handleOnNewIntent(Intent intent) {
+                  super.handleOnNewIntent(intent);
+                  take(intent);
+                  notifyListeners("shared", new JSObject());
+              }
+
+              @PluginMethod
+              public void shared(PluginCall call) {
+                  JSArray a = new JSArray();
+                  for (JSObject o : shared) a.put(o);
+                  shared.clear();
+                  JSObject r = new JSObject();
+                  r.put("files", a);
+                  r.put("accept", accept);
+                  accept = false;
+                  call.resolve(r);
+              }
+
+              // ---------- الاستقبال والتطبيق مقفول ----------
+              @PluginMethod
+              public void background(PluginCall call) {
+                  android.content.SharedPreferences sp = getContext().getSharedPreferences("fd", Context.MODE_PRIVATE);
+                  String on = call.getString("on");
+                  if (on != null) {
+                      sp.edit().putBoolean("bg", on.equals("1")).putString("name", call.getString("name", "")).apply();
+                      if (on.equals("1") && Build.VERSION.SDK_INT >= 33
+                              && getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                          ActivityCompat.requestPermissions(getActivity(), new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9912);
+                      }
+                  }
+                  JSObject r = new JSObject();
+                  r.put("on", sp.getBoolean("bg", false));
+                  call.resolve(r);
+              }
+
+              @Override
+              protected void handleOnPause() {
+                  super.handleOnPause();
+                  if (peer != null || searching || !getContext().getSharedPreferences("fd", Context.MODE_PRIVATE).getBoolean("bg", false)) return;
+                  try {
+                      Intent i = new Intent(getContext(), FdReceiveService.class);
+                      if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
+                      else getContext().startService(i);
+                  } catch (Exception ignored) { }
+              }
+
+              @Override
+              protected void handleOnResume() {
+                  super.handleOnResume();
+                  getContext().stopService(new Intent(getContext(), FdReceiveService.class));
+              }
+
+              // حفظ الملفات اللي وصلت في مجلد التنزيلات
+              @PluginMethod
+              public void open(PluginCall call) {
+                  try {
+                      String name = call.getString("name", "file").replaceAll("[\\\\/:*?\"<>|]", "_");
+                      String mime = call.getString("mime", "application/octet-stream").split(";")[0];
+                      OutputStream out;
+                      if (Build.VERSION.SDK_INT >= 29) {
+                          ContentValues v = new ContentValues();
+                          v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                          v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                          v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                          Uri uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                          out = getContext().getContentResolver().openOutputStream(uri);
+                      } else {
+                          File dir = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                          out = new FileOutputStream(new File(dir, name));
+                      }
+                      int id = nextFile++;
+                      files.put(id, out);
+                      JSObject r = new JSObject();
+                      r.put("id", id);
+                      call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject(e.getMessage());
+                  }
+              }
+
+              @PluginMethod
+              public void write(PluginCall call) {
+                  try {
+                      files.get(call.getInt("id")).write(Base64.decode(call.getString("data"), Base64.DEFAULT));
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(e.getMessage());
+                  }
+              }
+
+              @PluginMethod
+              public void close(PluginCall call) {
+                  try {
+                      files.remove(call.getInt("id")).close();
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(e.getMessage());
+                  }
+              }
+
+              @Override
+              protected void handleOnDestroy() {
+                  stopAll();
+              }
+          }
+          JAVA
+          cat > $D/FdReceiveService.java <<'JAVA'
+          package com.fishdance.app;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.os.Build;
+          import android.os.IBinder;
+
+          import com.google.android.gms.nearby.Nearby;
+          import com.google.android.gms.nearby.connection.*;
+
+          // بيفضل معلن عن الموبايل والتطبيق مقفول، ولما حد يحاول يبعت بيطلع إشعار قبول / رفض
+          public class FdReceiveService extends Service {
+              private static final String SERVICE = "com.fishdance.app.nearby";
+              private static final String CHANNEL = "fd_receive";
+
+              private Notification.Builder builder() {
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      getSystemService(NotificationManager.class).createNotificationChannel(
+                              new NotificationChannel(CHANNEL, "استقبال Fish Dance", NotificationManager.IMPORTANCE_HIGH));
+                      return new Notification.Builder(this, CHANNEL);
+                  }
+                  return new Notification.Builder(this);
+              }
+
+              private PendingIntent open(boolean accept) {
+                  Intent i = new Intent(this, MainActivity.class).putExtra("fdAccept", accept)
+                          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  return PendingIntent.getActivity(this, accept ? 1 : 0, i,
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  if (intent != null && "no".equals(intent.getAction())) {
+                      getSystemService(NotificationManager.class).cancel(2);
+                      return START_STICKY;
+                  }
+                  Notification n = builder().setSmallIcon(getApplicationInfo().icon)
+                          .setContentTitle("Fish Dance مستني").setContentText("هيجيلك إشعار لو صاحبك حب يبعتلك")
+                          .setContentIntent(open(false)).build();
+                  try {
+                      if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+                      else startForeground(1, n);
+                  } catch (Exception e) {
+                      stopSelf();
+                      return START_NOT_STICKY;
+                  }
+                  String me = "~bg|" + getSharedPreferences("fd", MODE_PRIVATE).getString("name", "");
+                  ConnectionsClient c = Nearby.getConnectionsClient(this);
+                  c.stopAdvertising();
+                  c.startAdvertising(me, SERVICE, lifecycle,
+                          new AdvertisingOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
+                          .addOnFailureListener(e -> stopSelf());
+                  return START_STICKY;
+              }
+
+              private final ConnectionLifecycleCallback lifecycle = new ConnectionLifecycleCallback() {
+                  @Override
+                  public void onConnectionInitiated(String id, ConnectionInfo info) {
+                      Nearby.getConnectionsClient(FdReceiveService.this).rejectConnection(id);
+                      String[] a = info.getEndpointName().split("\\|", 3);
+                      String who = a.length > 2 ? a[2] : "صاحبك";
+                      PendingIntent no = PendingIntent.getService(FdReceiveService.this, 2,
+                              new Intent(FdReceiveService.this, FdReceiveService.class).setAction("no"),
+                              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      Notification n = builder().setSmallIcon(getApplicationInfo().icon)
+                              .setContentTitle(who + " عاوز يبعتلك").setContentText("دوس قبول، وهو يلمس الموبايل تاني لو لزم")
+                              .setAutoCancel(true).setContentIntent(open(true))
+                              .addAction(new Notification.Action.Builder(null, "قبول", open(true)).build())
+                              .addAction(new Notification.Action.Builder(null, "رفض", no).build())
+                              .build();
+                      getSystemService(NotificationManager.class).notify(2, n);
+                  }
+
+                  @Override
+                  public void onConnectionResult(String id, ConnectionResolution r) { }
+
+                  @Override
+                  public void onDisconnected(String id) { }
+              };
+
+              @Override
+              public void onDestroy() {
+                  Nearby.getConnectionsClient(this).stopAdvertising();
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+          }
+          JAVA
+          cat > $D/MainActivity.java <<'JAVA'
+          package com.fishdance.app;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(FdNearbyPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
+          python3 - <<'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          perms = """
+              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+              <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+              <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:minSdkVersion="29" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+              <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+          """
+          filters = """
+              <intent-filter><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="*/*" /></intent-filter>
+              <intent-filter><action android:name="android.intent.action.SEND_MULTIPLE" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="*/*" /></intent-filter>
+          """
+          assert s.count('</activity>') == 1 and '</application>' in s
+          s = s.replace('</activity>', filters + '</activity>')
+          s = s.replace('</application>', '<service android:name=".FdReceiveService" android:exported="false" android:foregroundServiceType="connectedDevice" /></application>')
+          perms += """
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+          """
+          assert '</manifest>' in s
+          open(p, 'w').write(s.replace('</manifest>', perms + '</manifest>'))
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          assert 'dependencies {' in s
+          open(p, 'w').write(s.replace('dependencies {', "dependencies {\n    implementation 'com.google.android.gms:play-services-nearby:19.3.0'", 1))
+          PY
+          if [ -f www/icon-512.png ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for d in android/app/src/main/res/mipmap-*; do for n in ic_launcher ic_launcher_round ic_launcher_foreground; do cp www/icon-512.png $d/$n.png; done; done
+          fi
+          npx cap sync android
+      - name: Build APK
+        run: |
+          cd /tmp/apk/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/apk/FishDance.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FishDance-APK
+          path: /tmp/apk/FishDance.apk
