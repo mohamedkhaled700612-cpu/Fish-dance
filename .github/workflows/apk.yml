@@ -88,6 +88,9 @@ jobs:
               private volatile String peer = null;
               private volatile String myName = "";
               private volatile boolean searching = false;
+              // التوصيل المسبق: الموبايلات بتلاقي بعض من بدري، ومابتتوصلش غير باللي خبط
+              private volatile boolean bumped = false;
+              private final Map<String, String> found = new ConcurrentHashMap<>();
               private int nextFile = 1;
 
               private ConnectionsClient client() {
@@ -134,6 +137,35 @@ jobs:
               }
 
               @PluginMethod
+              public void bump(PluginCall call) {
+                  if (!searching || peer != null) {
+                      call.reject("not searching");
+                      return;
+                  }
+                  bumped = "1".equals(call.getString("on", "1"));
+                  client().stopAdvertising();
+                  client().startAdvertising((bumped ? "*" : "") + myName, SERVICE, lifecycle,
+                          new AdvertisingOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
+                      .addOnSuccessListener(a -> {
+                          for (Map.Entry<String, String> e : found.entrySet()) tryConnect(e.getKey(), e.getValue());
+                          call.resolve();
+                      })
+                      .addOnFailureListener(e -> call.reject(e.getMessage()));
+              }
+
+              private void tryConnect(String id, String theirs) {
+                  if (!bumped || peer != null || theirs == null) return;
+                  boolean sleeping = theirs.startsWith("~");
+                  if (!sleeping && !theirs.startsWith("*")) return;
+                  String mine = myName.split("\\|")[0];
+                  String his = (sleeping ? theirs : theirs.substring(1)).split("\\|")[0];
+                  // واحد بس من الاتنين يطلب الاتصال
+                  if (sleeping || mine.compareTo(his) < 0) {
+                      client().requestConnection("*" + myName, id, lifecycle).addOnFailureListener(e -> { });
+                  }
+              }
+
+              @PluginMethod
               public void stop(PluginCall call) {
                   stopAll();
                   call.resolve();
@@ -141,6 +173,8 @@ jobs:
 
               private void stopAll() {
                   searching = false;
+                  bumped = false;
+                  found.clear();
                   peer = null;
                   client().stopAdvertising();
                   client().stopDiscovery();
@@ -168,26 +202,25 @@ jobs:
                   @Override
                   public void onEndpointFound(String id, DiscoveredEndpointInfo info) {
                       if (!searching || peer != null) return;
-                      String mine = myName.split("\\|")[0];
-                      String his = info.getEndpointName().split("\\|")[0];
-                      // واحد بس من الاتنين يطلب الاتصال
-                      if (mine.compareTo(his) < 0) {
-                          client().requestConnection(myName, id, lifecycle).addOnFailureListener(e -> { });
-                      }
+                      found.put(id, info.getEndpointName());
+                      tryConnect(id, info.getEndpointName());
                   }
 
                   @Override
-                  public void onEndpointLost(String id) { }
+                  public void onEndpointLost(String id) {
+                      found.remove(id);
+                  }
               };
 
               private final ConnectionLifecycleCallback lifecycle = new ConnectionLifecycleCallback() {
                   @Override
                   public void onConnectionInitiated(String id, ConnectionInfo info) {
-                      if (!searching || peer != null) {
+                      if (!searching || peer != null || !bumped) {
                           client().rejectConnection(id);
                           return;
                       }
-                      names.put(id, info.getEndpointName());
+                      String n = info.getEndpointName();
+                      names.put(id, n.startsWith("*") ? n.substring(1) : n);
                       client().acceptConnection(id, payloads);
                   }
 
@@ -480,7 +513,8 @@ jobs:
               @Override
               protected void handleOnPause() {
                   super.handleOnPause();
-                  if (peer != null || searching || !getContext().getSharedPreferences("fd", Context.MODE_PRIVATE).getBoolean("bg", false)) return;
+                  if (peer == null && searching && !bumped) stopAll();
+                  if (peer != null || bumped || !getContext().getSharedPreferences("fd", Context.MODE_PRIVATE).getBoolean("bg", false)) return;
                   try {
                       Intent i = new Intent(getContext(), FdReceiveService.class);
                       if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
