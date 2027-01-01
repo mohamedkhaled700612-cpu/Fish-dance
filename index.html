@@ -176,13 +176,15 @@ body.quran-transition #c{filter:saturate(.78) brightness(.88)}
 (function(){
 if(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone)return;
 try{if(Date.now()-(+localStorage.getItem('fishInstallNo')||0)<2592e5)return}catch(e){}
-var ev=null,box=null,ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),app=/FBAN|FBAV|Instagram|TikTok|musical_ly|Snapchat|; wv\)/.test(ua),mob=ios||/Android/.test(ua);
+var ev=null,box=null,ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),app=/FBAN|FBAV|Instagram|TikTok|musical_ly|Snapchat|; wv\)/.test(ua),mob=ios||/Android/.test(ua),apk=/Android/.test(ua)&&!app,APK='https://github.com/mohamedkhaled700612-cpu/Fish-dance/releases/latest/download/FishDance.apk';
+if(window.Capacitor)return;
 function close(save){if(box){var o=box;box=null;o.style.pointerEvents='none';if(o.animate){o.animate([{transform:'none',opacity:1},{transform:'translateY(6px) scale(1.02)',opacity:1,offset:.2},{transform:'translateY(-120%) scale(.6)',opacity:0}],{duration:420,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).onfinish=function(){o.remove()}}else o.remove()}if(save)try{localStorage.setItem('fishInstallNo',String(Date.now()))}catch(e){}}
 function show(){if(document.getElementById('intro')){setTimeout(show,700);return}if(box||!document.body)return;box=document.createElement('div');box.setAttribute('role','dialog');box.setAttribute('aria-label','تثبيت التطبيق');box.dir='rtl';
 box.style.cssText='position:fixed;z-index:2147483600;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;max-width:460px;margin:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:22px;font-family:Cairo,sans-serif';
 box.innerHTML='<img src="icon-192.png" alt="" width="44" height="44" style="border-radius:12px"><div style="flex:1;min-width:0;font-size:.82rem;line-height:1.5"><b>ثبّت رقصة الأسماك</b><div></div></div><button type="button" style="border:0;border-radius:99px;padding:9px 16px;background:#d8c28a;color:#182016;font:700 .85rem Cairo,sans-serif">تثبيت</button><button type="button" aria-label="إغلاق" style="border:0;background:none;color:#fff;font-size:1.1rem;padding:6px">✕</button>';
 var t=box.querySelector('b+div'),b=box.querySelectorAll('button');t.textContent='يفتح من الشاشة الرئيسية زي أي تطبيق';
-b[0].onclick=function(){if(ev){var e=ev;ev=null;e.prompt();e.userChoice.then(function(c){close(c.outcome!=='accepted')});return}
+if(apk){box.querySelector('b').textContent='نزّل تطبيق رقصة الأسماك';t.textContent='تطبيق أندرويد APK، بينقل من غير نت';b[0].textContent='تنزيل'}
+b[0].onclick=function(){if(apk){t.textContent='لما ينزل افتح FishDance.apk واسمح بالتثبيت';b[0].style.display='none';location.href=APK;return}if(ev){var e=ev;ev=null;e.prompt();e.userChoice.then(function(c){close(c.outcome!=='accepted')});return}
  t.textContent=app?'افتح القايمة ⋮ أو … واختار «فتح في المتصفح»، وبعدها ثبّت':ios?'دوس زرار المشاركة، وبعدين «إضافة إلى الشاشة الرئيسية»':'افتح قايمة المتصفح ⋮ واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»';b[0].style.display='none'};
 b[1].onclick=function(){close(true)};document.body.appendChild(box);
 box.id='installGlass';var bar=document.getElementById('lgBar');if(bar){var cs=getComputedStyle(bar);box.style.boxShadow=cs.boxShadow;box.style.borderRadius=cs.borderTopLeftRadius;box.style.outline=cs.outlineWidth+' '+cs.outlineStyle+' '+cs.outlineColor;box.style.backgroundColor=cs.backgroundColor;if(cs.backgroundImage!=='none')box.style.backgroundImage=cs.backgroundImage}
@@ -191,7 +193,7 @@ box.animate([{transform:'translateY(-90%) scale(.32,.7)',opacity:0},{opacity:1,o
 [].forEach.call(box.children,function(c,i){c.animate([{opacity:0,transform:'translateY(-8px) scale(.85)'},{opacity:1,transform:'none'}],{duration:420,delay:200+i*60,easing:'cubic-bezier(.32,1.4,.42,1)',fill:'backwards'})})}}
 addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;show()});
 addEventListener('appinstalled',function(){close(false)});
-if(mob)addEventListener('load',function(){setTimeout(show,ios||app?1500:8000)});
+if(mob)addEventListener('load',function(){setTimeout(show,ios||app||apk?1500:8000)});
 })();
 </script>
 <style id="installGlassCss">#installGlass{border-radius:32px;background:linear-gradient(rgba(255,255,255,.14),rgba(8,30,50,.34));-webkit-backdrop-filter:blur(3px) saturate(180%) brightness(1.08);backdrop-filter:blur(3px) saturate(180%) brightness(1.08);outline:1px solid rgba(0,8,20,.42);text-shadow:0 1px 3px #000c;box-shadow:inset 0 1.5px 1px -.5px rgba(255,255,255,.95),inset 0 -1px 1px -.5px rgba(255,255,255,.65),inset 0 0 10px rgba(255,255,255,.08),0 0 3px rgba(0,8,20,.35),0 10px 30px rgba(0,10,30,.28)}
@@ -2865,6 +2867,7 @@ if(typeof window.setQuran==='function'){const _sq=window.setQuran;window.setQura
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.textContent='📲 تثبيت كتطبيق';installBtn.disabled=false;});
  window.addEventListener('appinstalled',()=>{deferredPrompt=null;installBtn.textContent='✅ التطبيق مثبت';installBtn.disabled=true;});
  installBtn.addEventListener('click',()=>{
+  if(/Android/.test(ua)&&!/FBAN|FBAV|Instagram|TikTok|musical_ly|Snapchat|; wv\)/.test(ua)){location.href='https://github.com/mohamedkhaled700612-cpu/Fish-dance/releases/latest/download/FishDance.apk';return;}
   if(isStandalone()){installBtn.textContent='✅ التطبيق مثبت';installBtn.disabled=true;return;}
   if(deferredPrompt){
    const promptEvent=deferredPrompt;deferredPrompt=null;
